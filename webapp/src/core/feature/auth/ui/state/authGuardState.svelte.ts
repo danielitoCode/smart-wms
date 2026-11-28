@@ -83,6 +83,15 @@ export function createAuthGuardState() {
 		}
 	}
 
+	/** Apply a logout initiated in another tab without calling Flask again. */
+	function invalidateFromAnotherTab(): void {
+		deps.invalidateLocalSession();
+		user = null;
+		message = null;
+		status = 'anonymous';
+		authBootHint.clear();
+	}
+
 	async function logout(): Promise<LogoutResult> {
 		let result: LogoutResult;
 		try {
@@ -115,6 +124,7 @@ export function createAuthGuardState() {
 		},
 		verify,
 		revalidatePermissions,
+		invalidateFromAnotherTab,
 		logout
 	};
 }
