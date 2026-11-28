@@ -24,9 +24,7 @@ export class EnsureAuthenticatedUseCase {
 				return {
 					ok: false,
 					reason: 'unauthorized',
-					message: err.status === 403
-						? 'No autorizado. Inicia sesión de nuevo.'
-						: 'Sesión expirada o no válida'
+					message: 'Sesión expirada o no válida'
 				};
 			}
 			if (err instanceof ApiError && err.status === 403) {
