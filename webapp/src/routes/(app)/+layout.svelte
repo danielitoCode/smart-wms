@@ -240,7 +240,11 @@
 		if (guard.status === 'anonymous') return;
 		guard.invalidateFromAnotherTab();
 		sidebarOpen = false;
-		await warehouseSelection.syncFromUser(null);
+		try {
+			await warehouseSelection.syncFromUser(null);
+		} catch {
+			// Authentication is already invalidated; do not keep protected content mounted.
+		}
 		const redirect = encodeURIComponent(page.url.pathname + page.url.search);
 		await goto(`/login?notice=session-ended&redirect=${redirect}`, { replaceState: true });
 	}
