@@ -53,6 +53,12 @@ export class AuthRepositoryImpl implements AuthRepository {
 		await this.datasource.refresh();
 	}
 
+	/** Invalidate pending auth requests without making a remote logout call. */
+	invalidateLocalSession(): void {
+		this.sessionEpoch += 1;
+		authSession.clear();
+	}
+
 	async logout(): Promise<LogoutResult> {
 		// Invalidate pending login /me operations before contacting the server.
 		// The local identity is removed immediately and remains removed on failure.
