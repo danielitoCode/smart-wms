@@ -13,6 +13,7 @@
 	import { createWarehouseSelectionState } from '../../core/feature/warehouses/ui/state/warehouseSelectionState.svelte';
 	import { createSessionTabCoordinator } from '../../core/infrastructure/auth/SessionTabCoordinator';
 	import { subscribeSessionExpired } from '../../core/infrastructure/auth/SessionExpiration';
+	import { getSafeInternalReturnTo } from '$lib/navigation/routeAliases';
 	import { canAccessAdminRoute, canAccessAnyPages, canAccessOperationalFunction, canAccessPages, routeAccessPolicyForPath } from '../../core/feature/auth/domain/policy/AccessPolicy';
 
 	const i18n = getContext<I18nState>('i18n');
@@ -170,6 +171,19 @@
 
 	let previousPathname = page.url.pathname;
 
+	/**
+	 * Preserve the complete protected destination across auth transitions.
+	 * URL fragments are client-only, so this is built in the hydrated browser layout.
+	 */
+	function buildLoginUrl(notice?: 'session-expired' | 'session-ended') {
+		const params = new URLSearchParams();
+		if (notice) params.set('notice', notice);
+		const returnTo = getSafeInternalReturnTo(page.url);
+		if (returnTo) params.set('redirect', returnTo);
+		const query = params.toString();
+		return query ? `/login?${query}` : '/login';
+	}
+
 	function toWarehouseAuthUser(user: NonNullable<typeof guard.user>) {
 		return {
 			userId: user.userId,
@@ -192,8 +206,7 @@
 		}
 		if (guard.status === 'anonymous') {
 			await warehouseSelection.syncFromUser(null);
-			const redirect = encodeURIComponent(page.url.pathname + page.url.search);
-			await goto('/login?redirect=' + redirect, { replaceState: true });
+			await goto(buildLoginUrl(), { replaceState: true });
 		}
 	}
 
@@ -219,8 +232,7 @@
 			await warehouseSelection.load(toWarehouseAuthUser(guard.user));
 		}
 		if (guard.status === 'anonymous') {
-			const redirect = encodeURIComponent(page.url.pathname + page.url.search);
-			await goto('/login?redirect=' + redirect);
+			await goto(buildLoginUrl());
 		}
 	}
 
@@ -251,8 +263,7 @@
 		} catch {
 			// Authentication is already invalidated; do not keep protected content mounted.
 		}
-		const redirect = encodeURIComponent(page.url.pathname + page.url.search);
-		await goto(`/login?notice=${notice}&redirect=${redirect}`, { replaceState: true });
+		await goto(buildLoginUrl(notice), { replaceState: true });
 	}
 
 	onMount(() => {
