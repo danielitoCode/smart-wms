@@ -19,7 +19,7 @@ export class EnsureAuthenticatedUseCase {
 			}
 			return { ok: true, user };
 		} catch (err) {
-			if (err instanceof ApiError && err.isAuth) {
+			if (err instanceof ApiError && err.status === 401) {
 				authSession.clear();
 				return {
 					ok: false,
@@ -28,6 +28,11 @@ export class EnsureAuthenticatedUseCase {
 						? 'No autorizado. Inicia sesión de nuevo.'
 						: 'Sesión expirada o no válida'
 				};
+			}
+			if (err instanceof ApiError && err.status === 403) {
+				// A forbidden response is an authorization decision, not an expired cookie.
+				// Preserve the last validated in-memory identity.
+				return { ok: false, reason: 'forbidden', message: 'No tienes permiso para validar este recurso.' };
 			}
 			// A network/5xx failure must not erase a previously validated
 			// in-memory identity. Flask remains authoritative on every request.
