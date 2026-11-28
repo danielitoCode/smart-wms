@@ -203,6 +203,23 @@ export function canAccessAdminRoute(role: AccessRole): boolean {
 	return role === 'ADMIN';
 }
 
+/** Evaluate the same route policy for both navigation visibility and route content. */
+export function canAccessRoutePolicy(
+	role: AccessRole,
+	allowedPages: readonly string[],
+	allowedFunctions: readonly string[],
+	policy: RouteAccessPolicy | null
+): boolean {
+	if (!policy) return false;
+	if (policy.kind === 'authenticated') return true;
+	if (policy.kind === 'admin') return canAccessAdminRoute(role);
+	if (policy.kind === 'function') return canAccessOperationalFunction(role, allowedFunctions, policy.functionKey);
+	if (policy.kind === 'all') return canAccessPages(role, allowedPages, policy.pageKeys);
+	if (policy.kind === 'any') return canAccessAnyPages(role, allowedPages, policy.pageKeys);
+	return canAccessPages(role, allowedPages, policy.allPageKeys) &&
+		canAccessAnyPages(role, allowedPages, policy.anyPageKeys);
+}
+
 export function canAccessAnyPages(
 	role: AccessRole,
 	allowedPages: readonly string[],
