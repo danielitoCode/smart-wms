@@ -32,4 +32,4 @@ export type AuthFailureReason =
 
 export type EnsureAuthenticatedResult =
 	| { ok: true; user: User }
-	| { ok: false; reason: 'unauthorized' | 'unavailable' | 'inactive'; message: string };
+	| { ok: false; reason: 'unauthorized' | 'forbidden' | 'unavailable' | 'inactive'; message: string };
