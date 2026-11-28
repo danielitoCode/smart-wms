@@ -12,6 +12,7 @@
 	import { createAuthGuardState } from '../../core/feature/auth/ui/state/authGuardState.svelte';
 	import { createWarehouseSelectionState } from '../../core/feature/warehouses/ui/state/warehouseSelectionState.svelte';
 	import { createSessionTabCoordinator } from '../../core/infrastructure/auth/SessionTabCoordinator';
+	import { subscribeSessionExpired } from '../../core/infrastructure/auth/SessionExpiration';
 	import { canAccessAdminRoute, canAccessAnyPages, canAccessOperationalFunction, canAccessPages, routeAccessPolicyForPath } from '../../core/feature/auth/domain/policy/AccessPolicy';
 
 	const i18n = getContext<I18nState>('i18n');
@@ -30,6 +31,8 @@
 	}
 	const guard = createAuthGuardState();
 	let sessionTabCoordinator: ReturnType<typeof createSessionTabCoordinator> | null = null;
+	let unsubscribeSessionExpired: (() => void) | null = null;
+	let handlingSessionInvalidation = false;
 	setContext('authGuard', guard);
 	const warehouseSelection = createWarehouseSelectionState();
 	setContext('warehouseSelection', warehouseSelection);
@@ -236,8 +239,11 @@
 
 	async function retry() { await bootstrap(); }
 
-	async function handleCrossTabSessionInvalidation() {
-		if (guard.status === 'anonymous') return;
+	async function handleSessionInvalidation(notice: 'session-expired' | 'session-ended', broadcastToOtherTabs: boolean) {
+		// Concurrent protected requests can all return 401; only one may transition the shell.
+		if (handlingSessionInvalidation || guard.status !== 'authenticated') return;
+		handlingSessionInvalidation = true;
+		if (broadcastToOtherTabs) sessionTabCoordinator?.publishSessionInvalidation();
 		guard.invalidateFromAnotherTab();
 		sidebarOpen = false;
 		try {
@@ -246,12 +252,15 @@
 			// Authentication is already invalidated; do not keep protected content mounted.
 		}
 		const redirect = encodeURIComponent(page.url.pathname + page.url.search);
-		await goto(`/login?notice=session-ended&redirect=${redirect}`, { replaceState: true });
+		await goto(`/login?notice=${notice}&redirect=${redirect}`, { replaceState: true });
 	}
 
 	onMount(() => {
 		sessionTabCoordinator = createSessionTabCoordinator(() => {
-			void handleCrossTabSessionInvalidation();
+			void handleSessionInvalidation('session-ended', false);
+		});
+		unsubscribeSessionExpired = subscribeSessionExpired(() => {
+			void handleSessionInvalidation('session-expired', true);
 		});
 		try {
 			navCollapsed = localStorage.getItem('smartwms-nav-collapsed') === '1';
@@ -260,6 +269,8 @@
 		}
 		void bootstrap();
 		return () => {
+			unsubscribeSessionExpired?.();
+			unsubscribeSessionExpired = null;
 			sessionTabCoordinator?.dispose();
 			sessionTabCoordinator = null;
 		};
