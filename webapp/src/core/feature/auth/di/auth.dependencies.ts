@@ -19,7 +19,8 @@ export function createAuthDependencies() {
 		loadCurrentUser: new GetCurrentUserUseCase(repository),
 		ensureAuthenticated: new EnsureAuthenticatedUseCase(repository),
 		refreshSession: new RefreshSessionUseCase(repository),
-		changePassword: new ChangePasswordUseCase(repository)
+		changePassword: new ChangePasswordUseCase(repository),
+		invalidateLocalSession: () => repository.invalidateLocalSession()
 	};
 }
 
