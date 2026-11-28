@@ -2,6 +2,7 @@ import { apiConfig } from '../config/ApiConfig';
 import { ApiError } from '../errors/ApiError';
 import { buildApiPath, type QueryParams } from './buildApiPath';
 import { emitApiDiagnostic, nextRequestId } from './ApiDiagnostics';
+import { publishSessionExpired } from '../auth/SessionExpiration';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -34,6 +35,12 @@ function readCsrfCookie(): string | null {
  * - Concurrent requests supported; each has its own controller
  * - Diagnostics never log cookies / Authorization / CSRF / bodies
  */
+function shouldPublishSessionExpired(path: string): boolean {
+	const pathname = path.split('?')[0].replace(/\/+$/, '');
+	// Auth endpoints own their flow and must not trigger a second global transition.
+	return !['/api/auth/login', '/api/auth/me', '/api/auth/logout', '/api/auth/refresh'].includes(pathname);
+}
+
 export class ApiClient {
 	constructor(private readonly baseUrl: string = apiConfig.baseUrl) {}
 
@@ -101,6 +108,7 @@ export class ApiClient {
 
 			if (!response.ok) {
 				const err = ApiError.fromResponse(response.status, body);
+				if (response.status === 401 && shouldPublishSessionExpired(resolvedPath)) publishSessionExpired();
 				emitApiDiagnostic({
 					requestId,
 					method,
