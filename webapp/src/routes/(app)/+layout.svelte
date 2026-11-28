@@ -13,7 +13,7 @@
 	import { createWarehouseSelectionState } from '../../core/feature/warehouses/ui/state/warehouseSelectionState.svelte';
 	import { createSessionTabCoordinator } from '../../core/infrastructure/auth/SessionTabCoordinator';
 	import { subscribeSessionExpired } from '../../core/infrastructure/auth/SessionExpiration';
-	import { getSafeInternalReturnTo } from '$lib/navigation/routeAliases';
+	import { getSafeInternalReturnTo } from '#lib/navigation/routeAliases';
 	import { canAccessAdminRoute, canAccessAnyPages, canAccessOperationalFunction, canAccessPages, routeAccessPolicyForPath } from '../../core/feature/auth/domain/policy/AccessPolicy';
 
 	const i18n = getContext<I18nState>('i18n');
