@@ -59,8 +59,8 @@ function browserEnvironment(): SessionTabEnvironment {
 		createChannel:
 			typeof BroadcastChannel === 'undefined'
 				? undefined
-				: (name) => new BroadcastChannel(name),
-		eventTarget: window,
+				: (name) => new BroadcastChannel(name) as unknown as BroadcastChannelPort,
+		eventTarget: window as unknown as EventTargetPort,
 		storage
 	};
 }
