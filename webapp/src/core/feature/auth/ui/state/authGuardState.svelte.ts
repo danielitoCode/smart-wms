@@ -37,7 +37,7 @@ export function createAuthGuardState() {
 				}
 				user = null;
 				message = result.message;
-				status = result.reason === 'unavailable' ? 'unavailable' : 'anonymous';
+				status = result.reason === 'unauthorized' || result.reason === 'inactive' ? 'anonymous' : 'unavailable';
 			} catch (err) {
 				if (epoch !== stateEpoch) return;
 				user = null;
