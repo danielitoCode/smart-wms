@@ -11,6 +11,7 @@
 	import type { I18nState } from '../../lib/i18n/i18n.svelte';
 	import { createAuthGuardState } from '../../core/feature/auth/ui/state/authGuardState.svelte';
 	import { createWarehouseSelectionState } from '../../core/feature/warehouses/ui/state/warehouseSelectionState.svelte';
+	import { createSessionTabCoordinator } from '../../core/infrastructure/auth/SessionTabCoordinator';
 	import { canAccessAdminRoute, canAccessAnyPages, canAccessOperationalFunction, canAccessPages, routeAccessPolicyForPath } from '../../core/feature/auth/domain/policy/AccessPolicy';
 
 	const i18n = getContext<I18nState>('i18n');
@@ -28,6 +29,7 @@
 		}
 	}
 	const guard = createAuthGuardState();
+	let sessionTabCoordinator: ReturnType<typeof createSessionTabCoordinator> | null = null;
 	setContext('authGuard', guard);
 	const warehouseSelection = createWarehouseSelectionState();
 	setContext('warehouseSelection', warehouseSelection);
@@ -221,6 +223,8 @@
 
 	async function logout() {
 		sidebarOpen = false;
+		// Notify sibling tabs before the remote request; local logout is immediate.
+		sessionTabCoordinator?.publishSessionInvalidation();
 		const result = await guard.logout();
 		await warehouseSelection.syncFromUser(null);
 		if (!result.confirmed) {
@@ -232,13 +236,29 @@
 
 	async function retry() { await bootstrap(); }
 
+	async function handleCrossTabSessionInvalidation() {
+		if (guard.status === 'anonymous') return;
+		guard.invalidateFromAnotherTab();
+		sidebarOpen = false;
+		await warehouseSelection.syncFromUser(null);
+		const redirect = encodeURIComponent(page.url.pathname + page.url.search);
+		await goto(`/login?notice=session-ended&redirect=${redirect}`, { replaceState: true });
+	}
+
 	onMount(() => {
+		sessionTabCoordinator = createSessionTabCoordinator(() => {
+			void handleCrossTabSessionInvalidation();
+		});
 		try {
 			navCollapsed = localStorage.getItem('smartwms-nav-collapsed') === '1';
 		} catch {
 			/* ignore */
 		}
 		void bootstrap();
+		return () => {
+			sessionTabCoordinator?.dispose();
+			sessionTabCoordinator = null;
+		};
 	});
 </script>
 
