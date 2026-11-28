@@ -58,7 +58,7 @@ describe('EnsureAuthenticatedUseCase', () => {
 		expect(authSession.getUser()).toEqual(current);
 	});
 
-	it('treats 403 as unauthorized and clears session', async () => {
+	it('treats 403 as forbidden and preserves the current session snapshot', async () => {
 		authSession.setUser({
 			userId: 1, username: 'admin', fullName: 'Admin', role: 'ADMIN',
 			warehouseIds: [1], allowedPages: [], allowedFunctions: [], allowedOverrides: [], mustChangePassword: false
@@ -67,9 +67,9 @@ describe('EnsureAuthenticatedUseCase', () => {
 			getCurrentUser: vi.fn().mockRejectedValue(new ApiError(403, 'Forbidden'))
 		});
 		const result = await new EnsureAuthenticatedUseCase(repo).execute();
-		expect(result).toMatchObject({ ok: false, reason: 'unauthorized' });
+		expect(result).toMatchObject({ ok: false, reason: 'forbidden' });
 		expect(repo.refreshToken).not.toHaveBeenCalled();
-		expect(authSession.getUser()).toBeNull();
+		expect(authSession.getUser()).not.toBeNull();
 	});
 
 	it('rejects inactive users even when /me succeeds', async () => {
