@@ -14,7 +14,7 @@
 	import { createSessionTabCoordinator } from '../../core/infrastructure/auth/SessionTabCoordinator';
 	import { subscribeSessionExpired } from '../../core/infrastructure/auth/SessionExpiration';
 	import { getSafeInternalReturnTo } from '#lib/navigation/routeAliases';
-	import { canAccessAdminRoute, canAccessAnyPages, canAccessOperationalFunction, canAccessPages, routeAccessPolicyForPath } from '../../core/feature/auth/domain/policy/AccessPolicy';
+	import { canAccessRoutePolicy, routeAccessPolicyForPath } from '../../core/feature/auth/domain/policy/AccessPolicy';
 
 	const i18n = getContext<I18nState>('i18n');
 	let { children } = $props();
@@ -102,40 +102,25 @@
 	]);
 
 	const routeAccess = $derived(routeAccessPolicyForPath(page.url.pathname));
-	const hasRouteAccess = $derived.by(() => {
-		if (guard.user?.mustChangePassword) return page.url.pathname === '/change-password';
-		if (!routeAccess) return false;
-		if (routeAccess.kind === 'authenticated') return true;
-		if (routeAccess.kind === 'admin') return canAccessAdminRoute(guard.user?.role ?? 'USER');
-		if (routeAccess.kind === 'function') return canAccessOperationalFunction(guard.user?.role ?? 'USER', guard.user?.allowedFunctions ?? [], routeAccess.functionKey);
-		if (routeAccess.kind === 'all') {
-			return canAccessPages(guard.user?.role ?? 'USER', guard.user?.allowedPages ?? [], routeAccess.pageKeys);
-		}
-		if (routeAccess.kind === 'allAndAny') {
-			const role = guard.user?.role ?? 'USER';
-			const allowed = guard.user?.allowedPages ?? [];
-			return canAccessPages(role, allowed, routeAccess.allPageKeys) && canAccessAnyPages(role, allowed, routeAccess.anyPageKeys);
-		}
-		return canAccessAnyPages(guard.user?.role ?? 'USER', guard.user?.allowedPages ?? [], routeAccess.pageKeys);
-	});
+	const hasRouteAccess = $derived(
+		guard.user?.mustChangePassword
+			? page.url.pathname === '/change-password'
+			: canAccessRoutePolicy(
+					guard.user?.role ?? 'USER',
+					guard.user?.allowedPages ?? [],
+					guard.user?.allowedFunctions ?? [],
+					routeAccess
+				)
+	);
 
 	function canSeeNavItem(item: NavItem) {
-		if (item.href === '/management/audit-log' || item.href === '/data/warehouses') {
-			return canAccessAdminRoute(guard.user?.role ?? 'USER');
-		}
-		if (item.functionKey) return canAccessOperationalFunction(guard.user?.role ?? 'USER', guard.user?.allowedFunctions ?? [], item.functionKey);
-		if (item.pageKey) {
-			const role = guard.user?.role ?? 'USER';
-			const allowed = guard.user?.allowedPages ?? [];
-			if (item.href === '/picking-tickets') return canAccessPages(role, allowed, ['picking-tickets']) && canAccessAnyPages(role, allowed, ['sales-orders', 'fraud']);
-			return canAccessPages(role, allowed, [item.pageKey]);
-		}
-		if (item.href === '/data') {
-			return canAccessAnyPages(guard.user?.role ?? 'USER', guard.user?.allowedPages ?? [], [
-				'bins', 'zones', 'preferred-bins'
-			]);
-		}
-		return true;
+		const policy = routeAccessPolicyForPath(item.href);
+		return canAccessRoutePolicy(
+			guard.user?.role ?? 'USER',
+			guard.user?.allowedPages ?? [],
+			guard.user?.allowedFunctions ?? [],
+			policy
+		);
 	}
 
 	function isActive(href: string) {
