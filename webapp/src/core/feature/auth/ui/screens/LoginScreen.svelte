@@ -30,7 +30,7 @@
 			case 'logout-unconfirmed':
 				return i18n.t('El cierre local se completó, pero el servidor no confirmó la revocación de la sesión. La sesión remota podría seguir activa.');
 			case 'session-ended':
-				return i18n.t('Tu sesión se cerró desde otra pestaña. Inicia sesión nuevamente para continuar.');
+				return i18n.t('La sesión local se cerró desde otra pestaña. Inicia sesión nuevamente para continuar.');
 			default:
 				return null;
 		}
