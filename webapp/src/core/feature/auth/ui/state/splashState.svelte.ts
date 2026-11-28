@@ -1,6 +1,7 @@
 import { createAuthDependencies } from '../../di/auth.dependencies';
 import { resolveHomePath } from '../../domain/policy/AccessPolicy';
 import type { User } from '../../domain/entity/User';
+import type { EnsureAuthenticatedResult } from '../../domain/entity/User';
 import { authSession } from '#core/infrastructure/auth/AuthSession.ts';
 import { authBootHint } from '#core/infrastructure/auth/AuthBootHint.ts';
 
@@ -15,6 +16,29 @@ export type SplashOutcome =
 	| { kind: 'error'; message: string };
 
 export type SplashStatus = 'idle' | 'checking' | 'done' | 'error';
+
+type SplashFailureReason = Extract<EnsureAuthenticatedResult, { ok: false }>['reason'];
+
+/** Keep authorization denials distinct from expired sessions during cold-start restoration. */
+export function resolveSplashFailureOutcome(
+	reason: SplashFailureReason,
+	hasKnownSession: boolean
+): SplashOutcome {
+	switch (reason) {
+		case 'inactive':
+			return { kind: 'login', notice: 'account-inactive' };
+		case 'unauthorized':
+			return hasKnownSession
+				? { kind: 'login', notice: 'session-expired' }
+				: { kind: 'landing' };
+		case 'forbidden':
+			return { kind: 'error', message: 'No tienes permiso para validar la sesión. Contacta al administrador.' };
+		case 'unavailable':
+			return hasKnownSession
+				? { kind: 'login', notice: 'service-unavailable' }
+				: { kind: 'landing' };
+	}
+}
 
 /**
  * Arranque en `/`:
@@ -50,41 +74,21 @@ export function createSplashState() {
 				}
 
 				const known = authBootHint.hasKnownSession();
-
-				if (result.reason === 'inactive') {
+				if (result.reason === 'inactive' || result.reason === 'unauthorized') {
 					authSession.clear();
-					outcome = { kind: 'login', notice: 'account-inactive' };
-					status = 'done';
-					return;
 				}
-
-				if (result.reason === 'unauthorized') {
-					authSession.clear();
-					if (known) {
-						outcome = { kind: 'login', notice: 'session-expired' };
-					} else {
-						outcome = { kind: 'landing' };
-					}
-					status = 'done';
-					return;
-				}
-
-				// unavailable (red / 5xx): no borrar hint; decidir con contexto
-				if (known) {
-					outcome = { kind: 'login', notice: 'service-unavailable' };
+				outcome = resolveSplashFailureOutcome(result.reason, known);
+				if (outcome.kind === 'error') {
+					message = outcome.message;
+					status = 'error';
 				} else {
-					outcome = { kind: 'landing' };
+					status = 'done';
 				}
-				status = 'done';
 			} catch {
-				authSession.clear();
-				const known = authBootHint.hasKnownSession();
-				if (known) {
-					outcome = { kind: 'login', notice: 'service-unavailable' };
-				} else {
-					outcome = { kind: 'landing' };
-				}
-				status = 'done';
+				// Unexpected client errors are not proof that the HttpOnly session expired.
+				message = 'No se pudo validar la sesión. Inténtalo nuevamente.';
+				outcome = { kind: 'error', message };
+				status = 'error';
 			}
 		})();
 
