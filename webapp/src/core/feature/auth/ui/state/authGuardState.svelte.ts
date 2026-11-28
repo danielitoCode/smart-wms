@@ -18,14 +18,17 @@ export function createAuthGuardState() {
 	let message = $state<string | null>(null);
 	let inFlight: Promise<void> | null = null;
 	let revalidateInFlight: Promise<void> | null = null;
+	let stateEpoch = 0;
 
 	async function verify() {
 		if (inFlight) return inFlight;
+		const epoch = stateEpoch;
 		inFlight = (async () => {
 			status = 'checking';
 			message = null;
 			try {
 				const result: EnsureAuthenticatedResult = await deps.ensureAuthenticated.execute();
+				if (epoch !== stateEpoch) return;
 				if (result.ok) {
 					user = result.user;
 					status = 'authenticated';
@@ -36,6 +39,7 @@ export function createAuthGuardState() {
 				message = result.message;
 				status = result.reason === 'unavailable' ? 'unavailable' : 'anonymous';
 			} catch (err) {
+				if (epoch !== stateEpoch) return;
 				user = null;
 				message = err instanceof Error ? err.message : 'Error inesperado al validar sesión';
 				status = 'unavailable';
@@ -56,9 +60,11 @@ export function createAuthGuardState() {
 	async function revalidatePermissions() {
 		if (status !== 'authenticated') return;
 		if (revalidateInFlight) return revalidateInFlight;
+		const epoch = stateEpoch;
 		revalidateInFlight = (async () => {
 			try {
 				const result: EnsureAuthenticatedResult = await deps.ensureAuthenticated.execute();
+				if (epoch !== stateEpoch) return;
 				if (result.ok) {
 					user = result.user;
 					status = 'authenticated';
@@ -85,6 +91,7 @@ export function createAuthGuardState() {
 
 	/** Apply a logout initiated in another tab without calling Flask again. */
 	function invalidateFromAnotherTab(): void {
+		stateEpoch += 1;
 		deps.invalidateLocalSession();
 		user = null;
 		message = null;
@@ -93,6 +100,7 @@ export function createAuthGuardState() {
 	}
 
 	async function logout(): Promise<LogoutResult> {
+		stateEpoch += 1;
 		let result: LogoutResult;
 		try {
 			result = await deps.logout.execute();
