@@ -1,7 +1,6 @@
 import { createAuthDependencies } from '../../di/auth.dependencies';
 import { resolveHomePath } from '../../domain/policy/AccessPolicy';
-import type { User } from '../../domain/entity/User';
-import type { EnsureAuthenticatedResult } from '../../domain/entity/User';
+import type { EnsureAuthenticatedResult, User } from '../../domain/entity/User';
 import { authSession } from '#core/infrastructure/auth/AuthSession.ts';
 import { authBootHint } from '#core/infrastructure/auth/AuthBootHint.ts';
 
