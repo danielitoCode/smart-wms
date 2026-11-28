@@ -83,9 +83,7 @@
 		}
 
 		if (result.kind === 'login') {
-			const q = result.message
-				? `?notice=${encodeURIComponent(result.message)}`
-				: '';
+			const q = `?notice=${encodeURIComponent(result.notice)}`;
 			await goto(`/login${q}`, { replaceState: true });
 			return;
 		}
