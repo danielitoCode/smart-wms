@@ -44,6 +44,11 @@ export function getCanonicalRouteRedirect(url: URL): string | null {
 	return target ? `${target}${url.search}${url.hash}` : null;
 }
 
+/** Build a safe post-authentication return target from the current browser URL. */
+export function getSafeInternalReturnTo(url: URL): string | null {
+	return resolveSafeInternalRedirect(`${url.pathname}${url.search}${url.hash}`);
+}
+
 /** Accept only same-origin absolute paths as post-login return destinations. */
 export function resolveSafeInternalRedirect(candidate: string | null | undefined): string | null {
 	if (!candidate || !candidate.startsWith('/') || candidate.startsWith('//') || candidate.includes('\\')) {
