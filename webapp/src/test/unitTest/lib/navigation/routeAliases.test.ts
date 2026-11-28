@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	getCanonicalRouteRedirect,
+	getSafeInternalReturnTo,
 	resolveSafeInternalRedirect
 } from '../../../../lib/navigation/routeAliases';
 
@@ -53,6 +54,18 @@ describe('canonical route redirects', () => {
 	it('leaves canonical and unreviewed routes unchanged', () => {
 		expect(getCanonicalRouteRedirect(new URL('https://smart-wms.invalid/management/returns'))).toBeNull();
 		expect(getCanonicalRouteRedirect(new URL('https://smart-wms.invalid/unknown'))).toBeNull();
+	});
+});
+
+describe('current route return target', () => {
+	it('preserves the current deep link query and fragment', () => {
+		expect(
+			getSafeInternalReturnTo(new URL('https://smart-wms.invalid/management/sales-orders/42?tab=lines#detail'))
+		).toBe('/management/sales-orders/42?tab=lines#detail');
+	});
+
+	it('does not create a recursive login return target', () => {
+		expect(getSafeInternalReturnTo(new URL('https://smart-wms.invalid/login?notice=session-expired'))).toBeNull();
 	});
 });
 
