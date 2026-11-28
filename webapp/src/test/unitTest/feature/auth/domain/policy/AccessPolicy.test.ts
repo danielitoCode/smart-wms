@@ -7,6 +7,7 @@ import {
 	requiredPageKeysForPath,
 	resolveHomePath,
 	canAccessAnyPages,
+	canAccessRoutePolicy,
 	routeAccessPolicyForPath
 } from '../../../../../../core/feature/auth/domain/policy/AccessPolicy';
 import { ALL_PAGE_KEYS, isKnownPageKey } from '../../../../../../core/feature/auth/domain/policy/PermissionCatalog';
@@ -207,5 +208,31 @@ describe('route matcher boundaries', () => {
 	it('does not treat a similarly prefixed but unknown path as a granted feature route', () => {
 		expect(routeAccessPolicyForPath('/management/fraudulent')).toBeNull();
 		expect(routeAccessPolicyForPath('/data/bins-archive')).toBeNull();
+	});
+});
+
+
+describe('shared navigation and route permission evaluation', () => {
+	it('hides admin-only webhook and warehouse routes from non-admins even when page grants exist', () => {
+		const webhookPolicy = routeAccessPolicyForPath('/management/webhooks');
+		const warehousePolicy = routeAccessPolicyForPath('/data/warehouses');
+		expect(canAccessRoutePolicy('USER', ['webhooks', 'warehouses'], [], webhookPolicy)).toBe(false);
+		expect(canAccessRoutePolicy('USER', ['webhooks', 'warehouses'], [], warehousePolicy)).toBe(false);
+		expect(canAccessRoutePolicy('ADMIN', [], [], webhookPolicy)).toBe(true);
+		expect(canAccessRoutePolicy('ADMIN', [], [], warehousePolicy)).toBe(true);
+	});
+
+	it('uses one policy for page grants, compound routes and operational functions', () => {
+		expect(canAccessRoutePolicy('USER', ['fraud'], [], routeAccessPolicyForPath('/management/fraud'))).toBe(true);
+		expect(canAccessRoutePolicy('USER', ['sales-orders'], [], routeAccessPolicyForPath('/management/fraud'))).toBe(false);
+		expect(canAccessRoutePolicy('USER', ['picking-tickets'], [], routeAccessPolicyForPath('/picking-tickets/42'))).toBe(false);
+		expect(canAccessRoutePolicy('USER', ['picking-tickets', 'fraud'], [], routeAccessPolicyForPath('/picking-tickets/42'))).toBe(true);
+		expect(canAccessRoutePolicy('USER', [], ['pick'], routeAccessPolicyForPath('/picking'))).toBe(true);
+		expect(canAccessRoutePolicy('USER', [], ['pick'], routeAccessPolicyForPath('/packing'))).toBe(false);
+	});
+
+	it('denies unknown route policies for both navigation and direct route rendering', () => {
+		expect(canAccessRoutePolicy('ADMIN', [], [], routeAccessPolicyForPath('/unregistered-route'))).toBe(false);
+		expect(canAccessRoutePolicy('USER', ['inventory'], [], null)).toBe(false);
 	});
 });
