@@ -34,6 +34,9 @@
 		!showLanding && (splash.status === 'checking' || splash.status === 'idle')
 	);
 	const isError = $derived(splash.status === 'error');
+	const errorMessage = $derived(
+		splash.errorCode === 'forbidden' ? i18n.t('Acceso denegado') : i18n.t('No se pudo iniciar la aplicación')
+	);
 	const phaseLabel = $derived(i18n.t(PHASE_KEYS[phaseIndex] ?? PHASE_KEYS[0]));
 	const progress = $derived(
 		isLoading ? ((phaseIndex + 1) / PHASE_KEYS.length) * 100 : isError ? 0 : 100
@@ -121,7 +124,7 @@
 					</div>
 					<p class="phase"><span>{phaseLabel}</span></p>
 				{:else if isError}
-					<p class="error">{splash.message ?? i18n.t('No se pudo iniciar la aplicación')}</p>
+					<p class="error">{errorMessage}</p>
 					<div class="actions">
 						<button type="button" class="primary" onclick={() => void retry()}>{i18n.t('Reintentar')}</button>
 						<button type="button" class="ghost" onclick={() => goto('/login')}>{i18n.t('Ir al login')}</button>
