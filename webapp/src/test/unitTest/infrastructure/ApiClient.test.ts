@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClient } from '../../../core/infrastructure/api/ApiClient';
 import { buildApiPath } from '../../../core/infrastructure/api/buildApiPath';
 import { subscribeApiDiagnostics } from '../../../core/infrastructure/api/ApiDiagnostics';
+import { subscribeSessionExpired } from '../../../core/infrastructure/auth/SessionExpiration';
 
 afterEach(() => {
 	vi.useRealTimers();
@@ -105,6 +106,33 @@ describe('ApiClient browser cookie contract', () => {
 			const client = new ApiClient('http://localhost:5000');
 			await expect(client.get('/api/x')).rejects.toMatchObject({ status, code });
 		}
+	});
+
+	it('publishes a global expiration signal for protected 401 responses', async () => {
+		const expired = vi.fn();
+		const unsubscribe = subscribeSessionExpired(expired);
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, text: async () => '{"error":"expired"}' }));
+		await expect(new ApiClient('https://wms.test').get('/api/items')).rejects.toMatchObject({ status: 401 });
+		expect(expired).toHaveBeenCalledOnce();
+		unsubscribe();
+	});
+
+	it.each(['/api/auth/login', '/api/auth/me', '/api/auth/logout', '/api/auth/refresh'])('excludes %s from the global expiration signal', async (path) => {
+		const expired = vi.fn();
+		const unsubscribe = subscribeSessionExpired(expired);
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, text: async () => '{"error":"unauthorized"}' }));
+		await expect(new ApiClient('https://wms.test').get(path)).rejects.toMatchObject({ status: 401 });
+		expect(expired).not.toHaveBeenCalled();
+		unsubscribe();
+	});
+
+	it('does not publish a global expiration signal for 403 responses', async () => {
+		const expired = vi.fn();
+		const unsubscribe = subscribeSessionExpired(expired);
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, text: async () => '{"error":"forbidden"}' }));
+		await expect(new ApiClient('https://wms.test').get('/api/items')).rejects.toMatchObject({ status: 403 });
+		expect(expired).not.toHaveBeenCalled();
+		unsubscribe();
 	});
 
 	it('emits diagnostics without cookies or secrets', async () => {
