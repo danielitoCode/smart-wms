@@ -30,4 +30,22 @@ describe('AuthRepositoryImpl login', () => {
 		expect(result.user.allowedOverrides).toEqual(['so-full-edit']);
 		expect(authSession.getUser()?.allowedPages).toEqual(['receiving']);
 	});
+	it('does not restore a stale /me response after local invalidation from another tab', async () => {
+		let resolveMe!: (value: unknown) => void;
+		const me = vi.fn(() => new Promise((resolve) => { resolveMe = resolve; }));
+		const repository = new AuthRepositoryImpl({ me } as never);
+		const pending = repository.getCurrentUser();
+
+		repository.invalidateLocalSession();
+		resolveMe({
+			user_id: 7, username: 'operator', full_name: 'Operator', role: 'USER',
+			warehouse_id: 2, warehouse_ids: [2], allowed_functions: ['receive'],
+			allowed_pages: ['receiving'], allowed_overrides: [],
+			is_active: true, must_change_password: false
+		});
+
+		await expect(pending).rejects.toThrow('La sesión cambió durante la validación.');
+		expect(authSession.getUser()).toBeNull();
+	});
+
 });
