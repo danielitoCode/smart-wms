@@ -23,7 +23,7 @@ describe('resolveSplashFailureOutcome', () => {
 	it('does not convert a 403 into an expired-session login redirect', () => {
 		expect(resolveSplashFailureOutcome('forbidden', true)).toEqual({
 			kind: 'error',
-			message: 'No tienes permiso para validar la sesión. Contacta al administrador.'
+			code: 'forbidden'
 		});
 		expect(resolveSplashFailureOutcome('forbidden', false).kind).toBe('error');
 	});
