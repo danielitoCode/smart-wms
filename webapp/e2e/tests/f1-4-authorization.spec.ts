@@ -23,13 +23,15 @@ async function login(page: Page, username: string) {
 	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready');
 }
 
-async function revokeAdjustmentsGrant() {
+async function setAdjustmentsGrant(enabled: boolean) {
 	const composeFile = resolve(repoRoot, 'docker-compose.r2-e2e.yml');
+	const statement = enabled
+		? "INSERT INTO user_page_permissions (user_id, page_key) SELECT user_id, 'adjustments' FROM users WHERE username = 'r2_approver' ON CONFLICT (user_id, page_key) DO NOTHING;"
+		: "DELETE FROM user_page_permissions WHERE user_id = (SELECT user_id FROM users WHERE username = 'r2_approver') AND page_key = 'adjustments';";
 	execFileSync('docker', [
 		'compose', '-f', composeFile, '-p', 'smart-wms-r2-e2e',
 		'exec', '-T', 'db', 'psql', '-v', 'ON_ERROR_STOP=1',
-		'-U', 'sentry', '-d', 'sentry_test', '-c',
-		"DELETE FROM user_page_permissions WHERE user_id = (SELECT user_id FROM users WHERE username = 'r2_approver') AND page_key = 'adjustments';"
+		'-U', 'sentry', '-d', 'sentry_test', '-c', statement
 	], { cwd: repoRoot, stdio: 'pipe', timeout: 15_000 });
 }
 
@@ -74,12 +76,15 @@ test.describe('F1.4 — autorización de aprobaciones de conteo', () => {
 	});
 
 	test('la revocación de adjustments se aplica al revalidar /me y bloquea la pantalla', async ({ page }) => {
+		// The isolated DB survives repeated Playwright runs. Restore the
+		// fixture precondition so a previous revocation cannot poison this run.
+		await setAdjustmentsGrant(true);
 		await login(page, 'r2_approver');
 		await page.goto('/management/count-approvals', { waitUntil: 'domcontentloaded' });
 		await expect(page.locator('.page-header h1')).toBeVisible();
 		await expect(page.getByRole('alert')).toHaveCount(0);
 
-		await revokeAdjustmentsGrant();
+		await setAdjustmentsGrant(false);
 
 		// A pathname transition invokes the shell's permission revalidation.
 		const refreshedMe = page.waitForResponse((response) =>
