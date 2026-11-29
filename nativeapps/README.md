@@ -1,5 +1,7 @@
 This is a Kotlin Multiplatform project targeting Android, iOS, Desktop (JVM).
 
+> **Estructura objetivo (features + multi-app):** ver [STRUCTURE.md](./STRUCTURE.md).
+
 * [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
   you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
 
@@ -11,6 +13,15 @@ This is a Kotlin Multiplatform project targeting Android, iOS, Desktop (JVM).
     the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
     Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
     folder is the appropriate location.
+
+### Scaffold añadido (aún sin Gradle)
+
+- `feature/` — receiving, putaway, picking, packing, shipping, inventory, transfer
+- `ui-common/` — componentes UI compartidos
+- `app-floor/`, `app-inventory/`, `app-supervisor/` — aplicaciones por rol
+- Carpetas de dominio/data dentro de `shared/src/commonMain/kotlin/`
+
+Los módulos nuevos **no** están todavía en `settings.gradle.kts`. Ver `STRUCTURE.md`.
 
 ### Running the apps
 
@@ -32,4 +43,4 @@ Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 
 ---
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html).
