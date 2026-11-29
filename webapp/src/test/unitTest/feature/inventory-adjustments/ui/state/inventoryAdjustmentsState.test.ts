@@ -96,6 +96,19 @@ describe('Inventory adjustments state — request invalidation', () => {
 		expect(state.error).toBeNull();
 	});
 
+	it('discards an adjustment detail response that resolves after clear', async () => {
+		const request = deferred<typeof adjustment>();
+		dependencies.detail.execute.mockReturnValueOnce(request.promise);
+		const state = createInventoryAdjustmentsState();
+
+		const detail = state.getDetail(7, 1);
+		state.clear();
+		request.resolve(adjustment);
+		await expect(detail).resolves.toBeNull();
+
+		expect(state.error).toBeNull();
+	});
+
 	it('only commits the newest response when requests overlap', async () => {
 		const first = deferred<typeof adjustment[]>();
 		const second = deferred<typeof adjustment[]>();
