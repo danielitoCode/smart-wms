@@ -55,17 +55,22 @@ test.describe('F1.4 — autorización de aprobaciones de conteo', () => {
 				credentials: 'include',
 				cache: 'no-store'
 			});
+			const csrfCookie = document.cookie.match(/(?:^|;\\s*)sentry_csrf=([^;]+)/);
+			const csrfToken = csrfCookie ? decodeURIComponent(csrfCookie[1]) : null;
 			const review = await fetch('/api/admin/adjustments/review', {
 				method: 'POST',
 				credentials: 'include',
-				headers: { 'Content-Type': 'application/json' },
+				headers: {
+					'Content-Type': 'application/json',
+					...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {})
+				},
 				body: JSON.stringify({
 					decisions: [{ adjustment_id: 999999, action: 'approve' }]
 				})
 			});
-			return { pending: pending.status, review: review.status };
+			return { pending: pending.status, review: review.status, csrfPresent: Boolean(csrfToken) };
 		});
-		expect(serverDenials).toEqual({ pending: 403, review: 403 });
+		expect(serverDenials).toEqual({ pending: 403, review: 403, csrfPresent: true });
 	});
 
 	test('la revocación de adjustments se aplica al revalidar /me y bloquea la pantalla', async ({ page }) => {
