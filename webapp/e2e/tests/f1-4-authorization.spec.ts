@@ -55,7 +55,7 @@ test.describe('F1.4 — autorización de aprobaciones de conteo', () => {
 				credentials: 'include',
 				cache: 'no-store'
 			});
-			const csrfCookie = document.cookie.match(/(?:^|;\\s*)sentry_csrf=([^;]+)/);
+			const csrfCookie = document.cookie.match(/(?:^|;\s*)sentry_csrf=([^;]+)/);
 			const csrfToken = csrfCookie ? decodeURIComponent(csrfCookie[1]) : null;
 			const review = await fetch('/api/admin/adjustments/review', {
 				method: 'POST',
