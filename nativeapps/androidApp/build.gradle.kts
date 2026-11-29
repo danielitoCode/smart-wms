@@ -18,6 +18,9 @@ dependencies {
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+
+    // Android-facing DI entry (Koin Android)
+    implementation(libs.koin.android)
 }
 
 android {
