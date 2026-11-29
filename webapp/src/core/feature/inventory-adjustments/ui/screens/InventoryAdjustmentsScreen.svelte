@@ -23,6 +23,10 @@
 		const warehouseId = selection?.warehouseId ?? null;
 		const isApprovals = approvals;
 		const selectedStatus = status;
+		if (isApprovals && !canReview()) {
+			vm.clear();
+			return;
+		}
 		void vm.load(warehouseId, {
 			pendingOnly: isApprovals && selectedStatus === 'PENDING',
 			status: selectedStatus !== 'ALL' ? selectedStatus : null
@@ -39,10 +43,20 @@
 	}
 
 	async function openDetail(row: InventoryAdjustment) {
+		if (approvals && !canReview()) {
+			detail = null;
+			vm.clear();
+			return;
+		}
 		detail = await vm.getDetail(row.adjustmentId, selection?.warehouseId ?? null);
 	}
 
 	async function decide(row: InventoryAdjustment, action: 'approve' | 'reject') {
+		if (!canReview()) {
+			detail = null;
+			vm.clear();
+			return;
+		}
 		if (!AdjustmentApprovalPolicy.canTransition(row.status, action)) return;
 		const rejectionReason = action === 'reject'
 			? window.prompt(i18n.t('Indica el motivo del rechazo (obligatorio, máximo 500 caracteres):'))?.trim()
@@ -57,6 +71,13 @@
 			? 'La aprobación modificará las existencias del almacén. ¿Deseas continuar?'
 			: 'El ajuste quedará rechazado y no modificará las existencias. ¿Deseas continuar?';
 		if (!window.confirm(`¿Confirmas ${label} el ajuste #${row.adjustmentId}?\\n\\n${confirmation}`)) return;
+		// Re-check after prompts/confirmation: the grant may have been revoked
+		// while the decision dialog was open. Flask remains authoritative.
+		if (!canReview()) {
+			detail = null;
+			vm.clear();
+			return;
+		}
 		const succeeded = await vm.review(
 			{ adjustmentId: row.adjustmentId, action, rejectionReason },
 			selection?.warehouseId ?? null
