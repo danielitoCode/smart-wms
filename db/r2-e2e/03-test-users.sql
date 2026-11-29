@@ -77,3 +77,60 @@ ON CONFLICT (username) DO UPDATE SET
 
 DELETE FROM user_page_permissions
 WHERE user_id = (SELECT user_id FROM users WHERE username = 'r2_limited');
+
+-- A page-visible approver without the action grant proves that opening the
+-- count-approvals route does not implicitly authorize adjustment reads/reviews.
+INSERT INTO users (
+    username, password_hash, full_name, role, warehouse_id,
+    warehouse_ids, allowed_functions, must_change_password, external_id
+)
+VALUES (
+    'r2_approvals_limited', crypt('admin', gen_salt('bf')), 'R2 E2E Approvals Read-Only',
+    'USER',
+    (SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E'),
+    ARRAY[(SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E')],
+    '{}', FALSE, gen_random_uuid()
+)
+ON CONFLICT (username) DO UPDATE SET
+    password_hash = EXCLUDED.password_hash,
+    full_name = EXCLUDED.full_name,
+    role = EXCLUDED.role,
+    warehouse_id = EXCLUDED.warehouse_id,
+    warehouse_ids = EXCLUDED.warehouse_ids,
+    allowed_functions = EXCLUDED.allowed_functions,
+    must_change_password = FALSE;
+
+DELETE FROM user_page_permissions
+WHERE user_id = (SELECT user_id FROM users WHERE username = 'r2_approvals_limited');
+INSERT INTO user_page_permissions (user_id, page_key)
+SELECT user_id, 'count-approvals' FROM users WHERE username = 'r2_approvals_limited';
+
+-- This account starts with both grants. The E2E revocation case removes only
+-- adjustments from the isolated database, then checks the next /me refresh.
+INSERT INTO users (
+    username, password_hash, full_name, role, warehouse_id,
+    warehouse_ids, allowed_functions, must_change_password, external_id
+)
+VALUES (
+    'r2_approver', crypt('admin', gen_salt('bf')), 'R2 E2E Count Approver',
+    'USER',
+    (SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E'),
+    ARRAY[(SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E')],
+    '{}', FALSE, gen_random_uuid()
+)
+ON CONFLICT (username) DO UPDATE SET
+    password_hash = EXCLUDED.password_hash,
+    full_name = EXCLUDED.full_name,
+    role = EXCLUDED.role,
+    warehouse_id = EXCLUDED.warehouse_id,
+    warehouse_ids = EXCLUDED.warehouse_ids,
+    allowed_functions = EXCLUDED.allowed_functions,
+    must_change_password = FALSE;
+
+DELETE FROM user_page_permissions
+WHERE user_id = (SELECT user_id FROM users WHERE username = 'r2_approver');
+INSERT INTO user_page_permissions (user_id, page_key)
+SELECT user_id, page_key
+FROM users
+CROSS JOIN (VALUES ('count-approvals'), ('adjustments'), ('inventory')) AS grants(page_key)
+WHERE username = 'r2_approver';
