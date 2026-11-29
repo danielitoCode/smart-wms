@@ -56,6 +56,10 @@ describe('Inventory adjustments state — request invalidation', () => {
 		expect(state.rows).toEqual([adjustment]);
 		expect(state.pendingOnly).toBe(true);
 
+		dependencies.detail.execute.mockRejectedValueOnce(new Error('detail failed'));
+		await state.getDetail(7, 1);
+		expect(state.error).not.toBeNull();
+
 		state.clear();
 
 		expect(state.rows).toEqual([]);
