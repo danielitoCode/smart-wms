@@ -35,7 +35,7 @@ async function createUser(
 	await fields.nth(2).fill('admin');
 	await form.locator('.form-grid select').selectOption(role);
 	for (const grant of pageGrants) {
-		await form.locator('.group .check').filter({ hasText: grant }).locator('input').check();
+		await form.getByRole('checkbox', { name: grant, exact: true }).check();
 	}
 	await form.locator('button[type="submit"]').click();
 	await expect(form).toHaveCount(0, { timeout: 10_000 });
@@ -65,12 +65,21 @@ test.describe('F1.4-B — gestión de usuarios y ciclo de vida de grants', () =>
 		await login(page, 'admin');
 		await openUsers(page);
 		const username = `f14b_admin_transition_${Date.now()}`;
-		await createUser(page, username, 'ADMIN');
+		// Create a normal account first, then promote it through the same
+		// management workflow. This avoids relying on whether the backend
+		// permits direct ADMIN creation while still exercising ADMIN -> USER.
+		await createUser(page, username, 'USER');
 
 		const row = userRow(page, username);
 		await expect(row).toBeVisible();
 		await row.locator('.row-actions button').first().click();
 		const form = page.locator('form.editor');
+		await expect(form).toBeVisible();
+		await form.locator('.form-grid select').selectOption('ADMIN');
+		await form.locator('button[type="submit"]').click();
+		await expect(form).toHaveCount(0, { timeout: 10_000 });
+
+		await row.locator('.row-actions button').first().click();
 		await expect(form).toBeVisible();
 		await expect(form.getByText(/ADMIN ha accesso completo|ADMIN tiene acceso completo|ADMIN has full access/i)).toBeVisible();
 		await form.locator('.form-grid select').selectOption('USER');
@@ -136,7 +145,7 @@ test.describe('F1.4-B — gestión de usuarios y ciclo de vida de grants', () =>
 		await fields.nth(0).fill(username);
 		await fields.nth(1).fill('F1.4-B Partial Save');
 		await fields.nth(2).fill('admin');
-		await form.locator('.group .check').filter({ hasText: 'Inventory' }).locator('input').check();
+		await form.getByRole('checkbox', { name: 'Inventory', exact: true }).check();
 		await form.locator('button[type="submit"]').click();
 
 		await expect(form).toBeVisible();
