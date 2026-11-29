@@ -26,6 +26,7 @@
 		const isApprovals = approvals;
 		const selectedStatus = status;
 		if (isApprovals && !canReview()) {
+			detail = null;
 			vm.clear();
 			return;
 		}
@@ -50,7 +51,13 @@
 			vm.clear();
 			return;
 		}
-		detail = await vm.getDetail(row.adjustmentId, selection?.warehouseId ?? null);
+		const result = await vm.getDetail(row.adjustmentId, selection?.warehouseId ?? null);
+		if (approvals && !canReview()) {
+			detail = null;
+			vm.clear();
+			return;
+		}
+		detail = result;
 	}
 
 	async function decide(row: InventoryAdjustment, action: 'approve' | 'reject') {
