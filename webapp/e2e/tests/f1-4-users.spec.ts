@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+
+const TEST_USER_PASSWORD = 'F1.4-B!Strong2026';
 async function login(page: Page, username: string, password = 'admin') {
 	await page.goto('/login', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready');
@@ -32,7 +34,7 @@ async function createUser(
 	const fields = form.locator('.form-grid label input');
 	await fields.nth(0).fill(username);
 	await fields.nth(1).fill(`F1.4-B ${username}`);
-	await fields.nth(2).fill('admin');
+	await fields.nth(2).fill(TEST_USER_PASSWORD);
 	await form.locator('.form-grid select').selectOption(role);
 	for (const grant of pageGrants) {
 		await form.getByRole('checkbox', { name: grant, exact: true }).check();
@@ -144,7 +146,7 @@ test.describe('F1.4-B — gestión de usuarios y ciclo de vida de grants', () =>
 		const fields = form.locator('.form-grid label input');
 		await fields.nth(0).fill(username);
 		await fields.nth(1).fill('F1.4-B Partial Save');
-		await fields.nth(2).fill('admin');
+		await fields.nth(2).fill(TEST_USER_PASSWORD);
 		await form.getByRole('checkbox', { name: 'Inventory', exact: true }).check();
 		await form.locator('button[type="submit"]').click();
 
@@ -172,7 +174,7 @@ test.describe('F1.4-B — gestión de usuarios y ciclo de vida de grants', () =>
 
 		await page.getByRole('button', { name: /Cerrar sesión|Sign out|Esci|Disconnetti/i }).click();
 		await expect(page).toHaveURL(/\/login/);
-		await login(page, username);
+		await login(page, username, TEST_USER_PASSWORD);
 		await openUsers(page);
 
 		const row = userRow(page, username);
