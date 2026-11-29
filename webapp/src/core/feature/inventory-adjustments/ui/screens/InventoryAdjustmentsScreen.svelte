@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import type { I18nState } from '../../../../../lib/i18n/i18n.svelte';
 	import { createInventoryAdjustmentsState } from '../state/inventoryAdjustmentsState.svelte';
-	import { authSession } from '../../../../infrastructure/auth/AuthSession';
+	import type { AuthUser } from '../../../../infrastructure/auth/AuthSession';
 	import { canPerform } from '../../../auth/domain/policy/AccessPolicy';
 	import { AdjustmentApprovalPolicy } from '../../domain/policy/AdjustmentApprovalPolicy';
 	import type {
@@ -12,6 +12,8 @@
 		InventoryAdjustmentStatus
 	} from '../../domain/entity/InventoryAdjustment';
 
+	type AuthGuardContext = { user: AuthUser | null };
+	const authGuard = getContext<AuthGuardContext>('authGuard');
 	const i18n = getContext<I18nState>('i18n');
 	const selection = getContext<{ warehouseId: number | null }>('warehouseSelection');
 	const vm = createInventoryAdjustmentsState();
@@ -34,7 +36,7 @@
 	});
 
 	function canReview(): boolean {
-		const user = authSession.getUser();
+		const user = authGuard.user;
 		if (!user) return false;
 		return canPerform(user.role, user.allowedPages, user.allowedOverrides ?? [], {
 			pageKey: 'adjustments',
