@@ -16,9 +16,11 @@ export function createInventoryAdjustmentsState() {
 	let error = $state<string | null>(null);
 	let pendingOnly = $state(false);
 	let loadRequestSequence = 0;
+	let detailRequestSequence = 0;
 
 	function clear(): void {
 		loadRequestSequence += 1;
+		detailRequestSequence += 1;
 		rows = [];
 		loading = false;
 		error = null;
@@ -26,11 +28,15 @@ export function createInventoryAdjustmentsState() {
 	}
 
 	async function getDetail(adjustmentId: number, warehouseId: number | null) {
+		const requestId = ++detailRequestSequence;
 		error = null;
 		try {
-			return await dependencies.detail.execute(adjustmentId, warehouseId);
+			const result = await dependencies.detail.execute(adjustmentId, warehouseId);
+			return requestId === detailRequestSequence ? result : null;
 		} catch (cause) {
-			error = toUserMessage(cause, 'No se pudo cargar el detalle del ajuste');
+			if (requestId === detailRequestSequence) {
+				error = toUserMessage(cause, 'No se pudo cargar el detalle del ajuste');
+			}
 			return null;
 		}
 	}
