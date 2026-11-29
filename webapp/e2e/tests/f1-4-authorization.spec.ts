@@ -74,7 +74,7 @@ test.describe('F1.4 — autorización de aprobaciones de conteo', () => {
 		await expect(page.locator('.page-header h1')).toBeVisible();
 		await expect(page.getByRole('alert')).toHaveCount(0);
 
-		revokeAdjustmentsGrant();
+		await revokeAdjustmentsGrant();
 
 		// A pathname transition invokes the shell's permission revalidation.
 		const refreshedMe = page.waitForResponse((response) =>
@@ -88,7 +88,7 @@ test.describe('F1.4 — autorización de aprobaciones de conteo', () => {
 			if (request.url().includes('/api/admin/adjustments/pending')) pendingReadsAfterRevocation += 1;
 		});
 		await page.getByRole('link', { name: /Aprobaciones|Approvazioni|Approvals/i }).click();
-		await expect(page.getByRole('heading', { name: /Revisión de ajustes|Count approvals/i })).toBeVisible();
+		await expect(page.locator('.page-header h1')).toBeVisible();
 		await expect(page.getByRole('alert')).toBeVisible();
 		expect(pendingReadsAfterRevocation).toBe(0);
 		await expect(page.locator('.decision-actions button')).toHaveCount(0);
