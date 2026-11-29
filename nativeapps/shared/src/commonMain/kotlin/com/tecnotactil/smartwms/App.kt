@@ -14,8 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.tecnotactil.smartwms.feature.receiving.ReceivingFeature
 import org.jetbrains.compose.resources.painterResource
-
 import smartwms.shared.generated.resources.Res
 import smartwms.shared.generated.resources.compose_multiplatform
 
@@ -31,6 +31,8 @@ fun App() {
                 .fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            Text("Smart WMS · floor bootstrap")
+            Text("Feature loaded: ${ReceivingFeature.displayName} (${ReceivingFeature.id})")
             Button(onClick = { showContent = !showContent }) {
                 Text("Click me!")
             }
