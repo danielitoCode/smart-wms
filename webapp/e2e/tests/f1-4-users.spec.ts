@@ -161,7 +161,7 @@ test.describe('F1.4-B — gestión de usuarios y ciclo de vida de grants', () =>
 		const username = 'f14b_self_revocation';
 		await createUser(page, username, 'USER', ['Users', 'Inventory']);
 
-		await page.getByRole('button', { name: /Cerrar sesión|Sign out|Esci/i }).click();
+		await page.getByRole('button', { name: /Cerrar sesión|Sign out|Esci|Disconnetti/i }).click();
 		await expect(page).toHaveURL(/\/login/);
 		await login(page, username);
 		await openUsers(page);
