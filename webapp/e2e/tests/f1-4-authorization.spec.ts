@@ -1,0 +1,96 @@
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+
+type R2E2EConfig = { apiBaseUrl: string; };
+const config = JSON.parse(
+	readFileSync(new URL('../../../scripts/r2-e2e/config.json', import.meta.url), 'utf8')
+) as R2E2EConfig;
+const apiBase = process.env.R2_E2E_API_URL ?? config.apiBaseUrl;
+const repoRoot = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
+
+async function login(page: Page, username: string) {
+	await page.goto('/login', { waitUntil: 'domcontentloaded' });
+	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready');
+	await page.locator('#login-username').fill(username);
+	await page.locator('#login-password').fill('admin');
+	const submit = page.getByRole('main').getByRole('button');
+	await expect(submit).toHaveCount(1);
+	await submit.click();
+	await expect(page.locator('.shell')).toBeVisible({ timeout: 15_000 });
+	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready');
+}
+
+async function revokeAdjustmentsGrant() {
+	const composeFile = resolve(repoRoot, 'docker-compose.r2-e2e.yml');
+	execFileSync('docker', [
+		'compose', '-f', composeFile, '-p', 'smart-wms-r2-e2e',
+		'exec', '-T', 'db', 'psql', '-v', 'ON_ERROR_STOP=1',
+		'-U', 'sentry', '-d', 'sentry_test', '-c',
+		"DELETE FROM user_page_permissions WHERE user_id = (SELECT user_id FROM users WHERE username = 'r2_approver') AND page_key = 'adjustments';"
+	], { cwd: repoRoot, stdio: 'pipe', timeout: 15_000 });
+}
+
+test.describe('F1.4 — autorización de aprobaciones de conteo', () => {
+	test('USER con count-approvals pero sin adjustments no carga ni aprueba ajustes', async ({ page }) => {
+		await login(page, 'r2_approvals_limited');
+
+		let pendingReads = 0;
+		page.on('request', (request) => {
+			if (request.url().includes('/api/admin/adjustments/pending')) pendingReads += 1;
+		});
+
+		await page.goto('/management/count-approvals', { waitUntil: 'domcontentloaded' });
+		await expect(page.getByRole('heading', { name: /Revisión de ajustes|Count approvals/i })).toBeVisible();
+		await expect(page.getByRole('alert')).toContainText(/permiso Ajustes|adjustments/i);
+		await expect(page.getByRole('button', { name: /Aprobar y aplicar|Approve and apply/i })).toHaveCount(0);
+		expect(pendingReads).toBe(0);
+
+		// UI denial is not the security boundary: Flask must independently deny
+		// the protected read and the approval mutation for this same cookie.
+		const serverDenials = await page.evaluate(async () => {
+			const pending = await fetch('/api/admin/adjustments/pending?page=1&per_page=200', {
+				credentials: 'include',
+				cache: 'no-store'
+			});
+			const review = await fetch('/api/admin/adjustments/review', {
+				method: 'POST',
+				credentials: 'include',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					decisions: [{ adjustment_id: 999999, action: 'approve' }]
+				})
+			});
+			return { pending: pending.status, review: review.status };
+		});
+		expect(serverDenials).toEqual({ pending: 403, review: 403 });
+	});
+
+	test('la revocación de adjustments se aplica al revalidar /me y bloquea la pantalla', async ({ page }) => {
+		await login(page, 'r2_approver');
+		await page.goto('/management/count-approvals', { waitUntil: 'domcontentloaded' });
+		await expect(page.getByRole('heading', { name: /Revisión de ajustes|Count approvals/i })).toBeVisible();
+		await expect(page.getByRole('alert')).toHaveCount(0);
+
+		revokeAdjustmentsGrant();
+
+		// A pathname transition invokes the shell's permission revalidation.
+		const refreshedMe = page.waitForResponse((response) =>
+			response.url().includes('/api/auth/me') && response.request().method() === 'GET'
+		);
+		await page.getByRole('link', { name: /Inventario|Inventory/i }).click();
+		expect((await refreshedMe).status()).toBe(200);
+
+		let pendingReadsAfterRevocation = 0;
+		page.on('request', (request) => {
+			if (request.url().includes('/api/admin/adjustments/pending')) pendingReadsAfterRevocation += 1;
+		});
+		await page.getByRole('link', { name: /Aprobaciones|Approvals/i }).click();
+		await expect(page.getByRole('heading', { name: /Revisión de ajustes|Count approvals/i })).toBeVisible();
+		await expect(page.getByRole('alert')).toContainText(/permiso Ajustes|adjustments/i);
+		expect(pendingReadsAfterRevocation).toBe(0);
+		await expect(page.getByRole('button', { name: /Aprobar y aplicar|Approve and apply/i })).toHaveCount(0);
+	});
+});
