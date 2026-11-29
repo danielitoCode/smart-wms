@@ -1,11 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-
-type R2E2EConfig = { apiBaseUrl: string };
-const config = JSON.parse(
-	readFileSync(new URL('../../../scripts/r2-e2e/config.json', import.meta.url), 'utf8')
-) as R2E2EConfig;
-
 async function login(page: Page, username: string, password = 'admin') {
 	await page.goto('/login', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready');
