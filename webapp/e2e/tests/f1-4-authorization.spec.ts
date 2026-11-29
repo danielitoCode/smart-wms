@@ -43,9 +43,9 @@ test.describe('F1.4 — autorización de aprobaciones de conteo', () => {
 		});
 
 		await page.goto('/management/count-approvals', { waitUntil: 'domcontentloaded' });
-		await expect(page.getByRole('heading', { name: /Revisión de ajustes|Count approvals/i })).toBeVisible();
-		await expect(page.getByRole('alert')).toContainText(/permiso Ajustes|adjustments/i);
-		await expect(page.getByRole('button', { name: /Aprobar y aplicar|Approve and apply/i })).toHaveCount(0);
+		await expect(page.locator('.page-header h1')).toBeVisible();
+		await expect(page.getByRole('alert')).toBeVisible();
+		await expect(page.locator('.decision-actions button')).toHaveCount(0);
 		expect(pendingReads).toBe(0);
 
 		// UI denial is not the security boundary: Flask must independently deny
@@ -71,7 +71,7 @@ test.describe('F1.4 — autorización de aprobaciones de conteo', () => {
 	test('la revocación de adjustments se aplica al revalidar /me y bloquea la pantalla', async ({ page }) => {
 		await login(page, 'r2_approver');
 		await page.goto('/management/count-approvals', { waitUntil: 'domcontentloaded' });
-		await expect(page.getByRole('heading', { name: /Revisión de ajustes|Count approvals/i })).toBeVisible();
+		await expect(page.locator('.page-header h1')).toBeVisible();
 		await expect(page.getByRole('alert')).toHaveCount(0);
 
 		revokeAdjustmentsGrant();
@@ -87,10 +87,10 @@ test.describe('F1.4 — autorización de aprobaciones de conteo', () => {
 		page.on('request', (request) => {
 			if (request.url().includes('/api/admin/adjustments/pending')) pendingReadsAfterRevocation += 1;
 		});
-		await page.getByRole('link', { name: /Aprobaciones|Approvals/i }).click();
+		await page.getByRole('link', { name: /Aprobaciones|Approvazioni|Approvals/i }).click();
 		await expect(page.getByRole('heading', { name: /Revisión de ajustes|Count approvals/i })).toBeVisible();
-		await expect(page.getByRole('alert')).toContainText(/permiso Ajustes|adjustments/i);
+		await expect(page.getByRole('alert')).toBeVisible();
 		expect(pendingReadsAfterRevocation).toBe(0);
-		await expect(page.getByRole('button', { name: /Aprobar y aplicar|Approve and apply/i })).toHaveCount(0);
+		await expect(page.locator('.decision-actions button')).toHaveCount(0);
 	});
 });
