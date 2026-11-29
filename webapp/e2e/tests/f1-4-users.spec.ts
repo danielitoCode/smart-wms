@@ -64,7 +64,7 @@ test.describe('F1.4-B — gestión de usuarios y ciclo de vida de grants', () =>
 	test('ADMIN -> USER no convierte el catálogo sintético en grants persistidos', async ({ page }) => {
 		await login(page, 'admin');
 		await openUsers(page);
-		const username = 'f14b_admin_transition';
+		const username = `f14b_admin_transition_${Date.now()}`;
 		await createUser(page, username, 'ADMIN');
 
 		const row = userRow(page, username);
@@ -89,7 +89,7 @@ test.describe('F1.4-B — gestión de usuarios y ciclo de vida de grants', () =>
 	test('si falla la carga de grants, el editor no permite guardar una lista vacía aparente', async ({ page }) => {
 		await login(page, 'admin');
 		await openUsers(page);
-		const username = 'f14b_load_failure';
+		const username = `f14b_load_failure_${Date.now()}`;
 		await createUser(page, username, 'USER', ['Inventory']);
 
 		await page.route('**/api/admin/users/*/permissions', async (route) => {
@@ -129,7 +129,7 @@ test.describe('F1.4-B — gestión de usuarios y ciclo de vida de grants', () =>
 			await route.continue();
 		});
 
-		const username = 'f14b_partial_save';
+		const username = `f14b_partial_save_${Date.now()}`;
 		await page.getByRole('button', { name: /Nuevo usuario|Nuovo utente|New user/i }).click();
 		const form = page.locator('form.editor');
 		const fields = form.locator('.form-grid label input');
@@ -158,7 +158,7 @@ test.describe('F1.4-B — gestión de usuarios y ciclo de vida de grants', () =>
 	test('revocar el grant users del propio usuario revalida y bloquea la ruta activa', async ({ page }) => {
 		await login(page, 'admin');
 		await openUsers(page);
-		const username = 'f14b_self_revocation';
+		const username = `f14b_self_revocation_${Date.now()}`;
 		await createUser(page, username, 'USER', ['Users', 'Inventory']);
 
 		await page.getByRole('button', { name: /Cerrar sesión|Sign out|Esci|Disconnetti/i }).click();
