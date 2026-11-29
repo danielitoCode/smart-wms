@@ -15,6 +15,15 @@ export function createInventoryAdjustmentsState() {
 	let saving = $state(false);
 	let error = $state<string | null>(null);
 	let pendingOnly = $state(false);
+	let loadRequestSequence = 0;
+
+	function clear(): void {
+		loadRequestSequence += 1;
+		rows = [];
+		loading = false;
+		error = null;
+		pendingOnly = false;
+	}
 
 	async function getDetail(adjustmentId: number, warehouseId: number | null) {
 		error = null;
@@ -30,19 +39,23 @@ export function createInventoryAdjustmentsState() {
 		warehouseId: number | null,
 		options: { pendingOnly?: boolean; status?: InventoryAdjustmentStatus | null } = {}
 	) {
+		const requestId = ++loadRequestSequence;
 		loading = true;
 		error = null;
 		pendingOnly = options.pendingOnly ?? false;
 		try {
 			const query = { warehouseId, page: 1, perPage: 200 };
-			rows = pendingOnly
+			const result = pendingOnly
 				? await dependencies.pending.execute(query)
 				: await dependencies.list.execute({ ...query, status: options.status ?? null });
+			if (requestId === loadRequestSequence) rows = result;
 		} catch (cause) {
-			error = toUserMessage(cause, 'No se pudieron cargar los ajustes');
-			rows = [];
+			if (requestId === loadRequestSequence) {
+				error = toUserMessage(cause, 'No se pudieron cargar los ajustes');
+				rows = [];
+			}
 		} finally {
-			loading = false;
+			if (requestId === loadRequestSequence) loading = false;
 		}
 	}
 
@@ -86,6 +99,7 @@ export function createInventoryAdjustmentsState() {
 		get saving() { return saving; },
 		get error() { return error; },
 		get pendingOnly() { return pendingOnly; },
+		clear,
 		load,
 		getDetail,
 		createDirect,
