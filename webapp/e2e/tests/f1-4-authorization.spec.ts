@@ -26,7 +26,7 @@ async function login(page: Page, username: string) {
 async function setAdjustmentsGrant(enabled: boolean) {
 	const composeFile = resolve(repoRoot, 'docker-compose.r2-e2e.yml');
 	const statement = enabled
-		? "INSERT INTO user_page_permissions (user_id, page_key) SELECT user_id, 'adjustments' FROM users WHERE username = 'r2_approver' ON CONFLICT (user_id, page_key) DO NOTHING;"
+		? "INSERT INTO user_page_permissions (user_id, page_key) SELECT user_id, 'adjustments' FROM users WHERE username = 'r2_approver' ON CONFLICT DO NOTHING;"
 		: "DELETE FROM user_page_permissions WHERE user_id = (SELECT user_id FROM users WHERE username = 'r2_approver') AND page_key = 'adjustments';";
 	execFileSync('docker', [
 		'compose', '-f', composeFile, '-p', 'smart-wms-r2-e2e',
