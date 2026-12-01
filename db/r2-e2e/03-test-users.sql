@@ -179,5 +179,5 @@ FROM users WHERE username = 'r2_so_page_only';
 INSERT INTO user_page_permissions (user_id, page_key)
 SELECT user_id, page_key
 FROM users
-CROSS JOIN (VALUES ('sales-orders'), ('so-full-edit')) AS grants(page_key)
+CROSS JOIN (VALUES ('sales-orders'), ('so-full-edit'), ('inventory')) AS grants(page_key)
 WHERE username = 'r2_so_full_edit';
