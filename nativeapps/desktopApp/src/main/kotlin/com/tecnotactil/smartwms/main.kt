@@ -15,6 +15,7 @@ import com.tecnotactil.smartwms.feature.auth.ui.screens.LoginScreen
 import com.tecnotactil.smartwms.feature.auth.ui.state.LoginState
 import com.tecnotactil.smartwms.feature.receiving.di.receivingModule
 import com.tecnotactil.smartwms.feature.receiving.domain.usecase.LookupPurchaseOrderUseCase
+import com.tecnotactil.smartwms.feature.receiving.domain.usecase.ReceiveGoodsUseCase
 import com.tecnotactil.smartwms.feature.receiving.ui.screens.ReceivingLookupScreen
 import com.tecnotactil.smartwms.feature.receiving.ui.state.ReceivingLookupState
 import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
@@ -78,7 +79,13 @@ private fun AuthGate() {
         LoginScreen(stateHolder = loginState)
     } else {
         val lookup: LookupPurchaseOrderUseCase = koinInject()
-        val receivingState = remember(lookup) { ReceivingLookupState(lookup) }
+        val receive: ReceiveGoodsUseCase = koinInject()
+        val receivingState = remember(lookup, receive) {
+            ReceivingLookupState(
+                lookupPurchaseOrder = lookup,
+                receiveGoods = receive,
+            )
+        }
         ReceivingLookupScreen(stateHolder = receivingState)
     }
 }
