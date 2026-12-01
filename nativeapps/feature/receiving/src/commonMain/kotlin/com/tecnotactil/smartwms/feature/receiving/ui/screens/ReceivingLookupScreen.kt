@@ -76,7 +76,7 @@ fun ReceivingLookupScreen(
             Text("PO ${po.poNumber}", style = MaterialTheme.typography.titleMedium)
             Text("Vendor: ${po.vendorName}")
             Text("Status: ${po.status} · WH ${po.warehouseId}")
-            Spacer(Modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(detail.lines, key = { it.poLineId }) { line ->
                     Text(
