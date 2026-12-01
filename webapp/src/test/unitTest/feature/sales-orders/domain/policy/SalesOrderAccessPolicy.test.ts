@@ -9,9 +9,9 @@ import {
   hasSalesOrderFullEdit
 } from '../../../../../../core/feature/sales-orders/domain/policy/SalesOrderAccessPolicy';
 
-const openOrder = { status: 'OPEN', orderType: 'standard' };
-const pickedOrder = { status: 'PICKED', orderType: 'standard' };
-const shippedOrder = { status: 'SHIPPED', orderType: 'standard' };
+const openOrder = { status: 'OPEN', orderType: 'standard' } as const;
+const pickedOrder = { status: 'PICKED', orderType: 'standard' } as const;
+const shippedOrder = { status: 'SHIPPED', orderType: 'standard' } as const;
 const userWithoutOverride = { role: 'USER', allowedPages: ['sales-orders'], allowedOverrides: [] };
 const userWithOverride = { role: 'USER', allowedPages: ['sales-orders'], allowedOverrides: ['so-full-edit'] };
 const overrideWithoutPage = { role: 'USER', allowedPages: [], allowedOverrides: ['so-full-edit'] };
