@@ -92,6 +92,9 @@ async function mockSalesOrderApi(page: Page, status: 'OPEN' | 'PICKED') {
 	let updateRequests = 0;
 	let salesOrderReads = 0;
 
+	await page.route('**/api/admin/source-systems', async (route) => {
+		await route.fulfill({ json: { source_systems: [] } });
+	});
 	await page.route('**/api/admin/sales-orders**', async (route: Route) => {
 		const request = route.request();
 		const url = new URL(request.url());
@@ -134,7 +137,7 @@ async function mockSalesOrderApi(page: Page, status: 'OPEN' | 'PICKED') {
 		}
 		if (request.method() === 'PUT' && path === `/api/admin/sales-orders/${ORDER_ID}`) {
 			updateRequests += 1;
-			await route.fulfill({ status: 204, body: '' });
+			await route.fulfill({ status: 200, json: { message: 'updated' } });
 			return;
 		}
 		await route.continue();
@@ -147,7 +150,11 @@ async function mockSalesOrderApi(page: Page, status: 'OPEN' | 'PICKED') {
 }
 
 async function openOrder(page: Page, status: 'OPEN' | 'PICKED') {
-	await page.goto('/sales-orders', { waitUntil: 'domcontentloaded' });
+	if (new URL(page.url()).pathname === '/sales-orders') {
+		await page.reload({ waitUntil: 'domcontentloaded' });
+	} else {
+		await page.goto('/sales-orders', { waitUntil: 'domcontentloaded' });
+	}
 	await expect(page.getByRole('button', { name: `SO-F1-4-${status}` })).toBeVisible();
 	await page.getByRole('button', { name: `SO-F1-4-${status}` }).click();
 	const dialog = page.getByRole('dialog');
