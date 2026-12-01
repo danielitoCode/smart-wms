@@ -12,6 +12,7 @@
     canEditSalesOrderLines,
     canPartialFulfillSalesOrder,
     canRemoveSalesOrderLine,
+    hasSalesOrderFullEdit,
     hasSalesOrdersAccess,
     type SalesOrderAccessUser
   } from '../../domain/policy/SalesOrderAccessPolicy';
@@ -296,7 +297,7 @@
       ...(editCarrier !== (order.carrier ?? '') ? { carrier: editCarrier || null } : {}),
       ...(editTrackingNumber !== (order.trackingNumber ?? '') ? { trackingNumber: editTrackingNumber || null } : {}),
       ...(editShippedDate !== (order.shippedDateLocal ?? '') ? { shippedAt: editShippedDate || null } : {}),
-      ...(hasFullEditPermission() && editSourceSystem !== (order.sourceSystem ?? '')
+      ...(hasSalesOrderFullEdit(accessUser()) && editSourceSystem !== (order.sourceSystem ?? '')
         ? { sourceSystem: editSourceSystem || null }
         : {})
     };
@@ -743,7 +744,7 @@
             
             <label>{i18n.t('Enviar antes de')}<input type="date" bind:value={editShipByDate} /></label>
             <label>{i18n.t('Prioridad (0–10)')}<input type="number" min="0" max="10" step="1" bind:value={editPriority} /></label>
-            <label>{i18n.t('Sistema de origen')}<select disabled={!hasFullEditPermission()} bind:value={editSourceSystem}><option value="">{i18n.t('Sin asignar')}</option>{#each vm.sourceSystems as source}<option value={source.sourceSystem}>{source.sourceSystem} · {source.kind}</option>{/each}</select></label>
+            <label>{i18n.t('Sistema de origen')}<select disabled={!hasSalesOrderFullEdit(accessUser())} bind:value={editSourceSystem}><option value="">{i18n.t('Sin asignar')}</option>{#each vm.sourceSystems as source}<option value={source.sourceSystem}>{source.sourceSystem} · {source.kind}</option>{/each}</select></label>
             <label>{i18n.t('Origen externo')}<input maxlength="64" bind:value={editOrderOrigin} /></label>
             <label>{i18n.t('Transportista')}<input maxlength="64" bind:value={editCarrier} /></label>
             <label>{i18n.t('Tracking')}<input maxlength="128" bind:value={editTrackingNumber} /></label>
