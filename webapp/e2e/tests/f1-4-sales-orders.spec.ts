@@ -135,7 +135,19 @@ async function mockSalesOrderApi(page: Page, status: 'OPEN' | 'PICKED') {
 				json: {
 					sales_order: orderProjection(status),
 					lines: [orderLine(status)],
-					pick_tasks: []
+					pick_tasks: status === 'PICKED' ? [{
+						pick_task_id: 94004,
+						so_line_id: LINE_ID,
+						item_id: 94003,
+						sku: 'F14-E2E-SKU',
+						item_name: 'F1.4 authorization item',
+						bin_id: 94005,
+						bin_code: 'F14-BIN',
+						quantity_picked: 1,
+						picked_at: '2026-12-01T10:30:00Z',
+						picked_by: 'e2e',
+						status: 'PICKED'
+					}] : []
 				}
 			});
 			return;
@@ -227,6 +239,7 @@ test.describe('F1.4-C — override so-full-edit en Sales Orders', () => {
 		const pickedDialog = await openOrder(page, 'PICKED');
 		const pickedSave = await attemptHeaderUpdate(pickedDialog, false);
 		await expect(pickedSave).toBeDisabled();
+		await expect(pickedDialog.getByRole('button', { name: /Liberar|Rilascia|Release/i })).toHaveCount(0);
 		const pickedLines = pickedDialog.locator('.so-section').filter({ hasText: /Líneas|Linee|Lines/ });
 		await expect(pickedLines.locator('tbody input[type="number"]')).toHaveCount(0);
 		expect(pickedApi.updateCount()).toBe(0);
@@ -238,6 +251,7 @@ test.describe('F1.4-C — override so-full-edit en Sales Orders', () => {
 		const dialog = await openOrder(page, 'PICKED');
 		const save = await attemptHeaderUpdate(dialog);
 		await expect(save).toBeEnabled();
+		await expect(dialog.getByRole('button', { name: /Liberar|Rilascia|Release/i })).toBeVisible();
 		const pickedLines = dialog.locator('.so-section').filter({ hasText: /Líneas|Linee|Lines/ });
 		await expect(pickedLines.locator('tbody input[type="number"]')).toHaveCount(1);
 		await save.click();
@@ -262,6 +276,7 @@ test.describe('F1.4-C — override so-full-edit en Sales Orders', () => {
 		const pickedDialog = await openOrder(page, 'PICKED');
 		const saveAfterRevocation = await attemptHeaderUpdate(pickedDialog, false);
 		await expect(saveAfterRevocation).toBeDisabled();
+		await expect(pickedDialog.getByRole('button', { name: /Liberar|Rilascia|Release/i })).toHaveCount(0);
 		expect(api.updateCount()).toBe(0);
 	});
 
