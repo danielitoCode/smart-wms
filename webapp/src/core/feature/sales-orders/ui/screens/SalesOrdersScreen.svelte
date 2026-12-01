@@ -5,6 +5,16 @@
   import { goto } from '$app/navigation';
   import type { I18nState } from '../../../../../lib/i18n/i18n.svelte';
   import { createSalesOrdersState } from '../state/salesOrdersState.svelte';
+  import {
+    canAdminFulfillSalesOrder,
+    canEditSalesOrderAddress,
+    canEditSalesOrderHeader,
+    canEditSalesOrderLines,
+    canPartialFulfillSalesOrder,
+    canRemoveSalesOrderLine,
+    hasSalesOrdersAccess,
+    type SalesOrderAccessUser
+  } from '../../domain/policy/SalesOrderAccessPolicy';
   import type {
     CreateSalesOrder,
     SalesOrder,
@@ -43,41 +53,35 @@
   const itemsVm = createItemsState();
   const warehouseSelection = getContext<{ warehouseId: number | null }>('warehouseSelection');
   const authGuard = getContext<{
-    user: { role: string; allowedOverrides: string[] } | null;
+    user: SalesOrderAccessUser | null;
   }>('authGuard');
 
-  function hasFullEditPermission(): boolean {
-    const user = authGuard?.user;
-    return user?.role === 'ADMIN' || user?.allowedOverrides?.includes('so-full-edit') === true;
+  function accessUser(): SalesOrderAccessUser | null {
+    return authGuard?.user ?? null;
   }
 
   function canEditHeader(order: SalesOrder): boolean {
-    return hasFullEditPermission() || order.status === 'OPEN';
+    return canEditSalesOrderHeader(accessUser(), order);
   }
 
   function canEditLines(order: SalesOrder): boolean {
-    return canEditHeader(order) && !['SHIPPED', 'CANCELLED', 'REFUNDED'].includes(order.status);
+    return canEditSalesOrderLines(accessUser(), order);
   }
 
   function canEditAddress(order: SalesOrder): boolean {
-    return authGuard?.user?.role === 'ADMIN' || order.status === 'OPEN';
+    return canEditSalesOrderAddress(accessUser(), order);
   }
 
   function canPartialFulfill(order: SalesOrder): boolean {
-    return ['OPEN', 'PICKED'].includes(order.status)
-      && !['return', 'backorder', 'refund'].includes(order.orderType ?? '')
-      && (order.status === 'OPEN' || hasFullEditPermission());
+    return canPartialFulfillSalesOrder(accessUser(), order);
   }
 
   function canAdminFulfillment(order: SalesOrder): boolean {
-    return hasFullEditPermission() && order.orderType !== 'return' && order.orderType !== 'refund';
+    return canAdminFulfillSalesOrder(accessUser(), order);
   }
 
   function canRemoveLine(order: SalesOrder, line: SalesOrder['lines'][number]): boolean {
-    return canEditLines(order)
-      && line.quantityPicked === 0
-      && line.quantityPacked === 0
-      && line.quantityShipped === 0;
+    return canRemoveSalesOrderLine(accessUser(), order, line);
   }
 
   let showCreate = $state(false);
@@ -267,6 +271,7 @@
   }
 
   async function saveHeader(order: SalesOrder): Promise<void> {
+    if (!canEditHeader(order)) return;
     const statusOrder: Record<string, number> = { OPEN: 0, PICKED: 1, PACKED: 2, SHIPPED: 3 };
     const currentRank = statusOrder[order.status];
     const targetRank = statusOrder[editStatus];
@@ -303,6 +308,7 @@
   }
 
   async function saveAddresses(order: SalesOrder): Promise<void> {
+    if (!canEditAddress(order)) return;
     const ok = await vm.updateAddress(order.salesOrderId, {
       billingAddress,
       shippingAddress
@@ -314,6 +320,7 @@
   }
 
   async function applyAllocation(lineId: number, delta: number): Promise<void> {
+    if (!vm.selected || !canEditLines(vm.selected)) return;
     const result = await vm.updateAllocation(lineId, delta);
     if (result) {
       feedback = result.unchanged
@@ -324,6 +331,7 @@
   }
 
   async function submitPartialFulfill(): Promise<void> {
+    if (!vm.selected || !canPartialFulfill(vm.selected)) return;
     const lines = Object.entries(partialShorts)
       .map(([soLineId, shortQuantity]) => ({ soLineId: Number(soLineId), shortQuantity: Number(shortQuantity) }))
       .filter((line) => Number.isInteger(line.shortQuantity) && line.shortQuantity > 0);
@@ -338,6 +346,7 @@
   }
 
   async function submitRevert(): Promise<void> {
+    if (!vm.selected || !canAdminFulfillment(vm.selected)) return;
     const targetStatus = revertTargetStatus;
     const ok = await vm.revertStatus({ newStatus: targetStatus, releasePickTaskIds });
     if (ok) {
@@ -418,6 +427,7 @@
   }
 
   async function addLine(): Promise<void> {
+    if (!vm.selected || !canEditLines(vm.selected)) return;
     const ok = await vm.addLine(Number(newItemId), Number(newItemQuantity));
     if (ok) {
       newItemId = '';
@@ -429,6 +439,7 @@
   }
 
   async function updateLine(lineId: number): Promise<void> {
+    if (!vm.selected || !canEditLines(vm.selected)) return;
     const quantity = Number(lineQuantity[lineId]);
     const line = vm.selected?.lines.find((candidate) => candidate.soLineId === lineId);
     if (!line || !Number.isInteger(quantity) || quantity < Math.max(1, line.quantityPicked)) return;
@@ -460,6 +471,7 @@
   }
 
   async function confirmLineRelease(): Promise<void> {
+    if (!vm.selected || !canEditLines(vm.selected)) return;
     const pending = lineReleaseConfirm;
     if (!pending) return;
     lineReleaseConfirm = null;
@@ -475,7 +487,7 @@
   }
 
   async function cancelOrder(order: SalesOrder): Promise<void> {
-    if (order.status !== 'OPEN') return;
+    if (!hasSalesOrdersAccess(accessUser()) || order.status !== 'OPEN') return;
     if (!confirm(i18n.t('¿Confirmas la cancelación del pedido?'))) return;
     const ok = await vm.cancel(order.salesOrderId);
     if (ok) {
@@ -485,6 +497,7 @@
   }
 
   async function shipOrder(order: SalesOrder): Promise<void> {
+    if (!canAdminFulfillment(order)) return;
     if (!confirm(i18n.t('¿Registrar el despacho administrativo de las cantidades recogidas?'))) return;
     const ok = await vm.adminShip();
     if (ok) {
@@ -497,7 +510,7 @@
   let pickEntriesByLine = $state<Record<number, Array<{ binId: string; quantity: string }>>>({});
 
   async function openAdminPick(order: SalesOrder): Promise<void> {
-    if (order.status !== 'OPEN') return;
+    if (!canAdminFulfillment(order) || order.status !== 'OPEN') return;
     showAdminPick = true;
     pickEntriesByLine = {};
     const eligibleLines = order.lines.filter((line) => line.quantityOrdered > line.quantityPicked);
@@ -508,6 +521,7 @@
   }
 
   async function submitAdminPick(order: SalesOrder): Promise<void> {
+    if (!canAdminFulfillment(order) || order.status !== 'OPEN') return;
     const picks = order.lines.flatMap((line) =>
       (pickEntriesByLine[line.soLineId] ?? []).flatMap((entry) => {
         const binId = Number(entry.binId);
@@ -527,6 +541,16 @@
       feedback = i18n.t('Picking administrativo registrado.');
       pushToast(feedback, 'success');
     }
+  }
+
+  async function confirmAdminShipShortfall(): Promise<void> {
+    const order = vm.selected;
+    if (!order || !canAdminFulfillment(order)) return;
+    const ok = await vm.adminShip(true);
+    if (ok) {
+      feedback = i18n.t('Despacho registrado.');
+      pushToast(feedback, 'success');
+    } else if (vm.error) pushToast(vm.error, 'error');
   }
 
   function updatePickEntry(lineId: number, index: number, field: 'binId' | 'quantity', value: string): void {
@@ -804,7 +828,7 @@
           <h3>{i18n.t('Faltantes que requieren confirmación')}</h3>
           <p class="so-hint">{i18n.t('El servidor bloqueó el despacho porque estas líneas no tienen una marca SHORT. Si confirmas, solo se despachará la cantidad ya recogida; el resto quedará sin enviar.')}</p>
           <ul>{#each vm.adminShipShortfall as shortfall (shortfall.sku)}<li><strong>{shortfall.sku}</strong>: {i18n.t('pedidas')} {shortfall.ordered}, {i18n.t('recogidas')} {shortfall.picked}</li>{/each}</ul>
-          <button class="so-danger" type="button" disabled={vm.saving} onclick={() => void vm.adminShip(true)}>{vm.saving ? i18n.t('Despachando…') : i18n.t('Confirmar despacho de cantidades recogidas')}</button>
+          <button class="so-danger" type="button" disabled={vm.saving} onclick={() => void confirmAdminShipShortfall()}>{vm.saving ? i18n.t('Despachando…') : i18n.t('Confirmar despacho de cantidades recogidas')}</button>
         </section>
       {/if}
 
