@@ -1,4 +1,9 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+
+const repoRoot = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 
 const ORDER_ID = 94001;
 const LINE_ID = 94002;
@@ -149,6 +154,19 @@ async function mockSalesOrderApi(page: Page, status: 'OPEN' | 'PICKED') {
 	};
 }
 
+
+async function setFullEditGrant(enabled: boolean) {
+	const composeFile = resolve(repoRoot, 'docker-compose.r2-e2e.yml');
+	const statement = enabled
+		? "INSERT INTO user_page_permissions (user_id, page_key) SELECT user_id, 'so-full-edit' FROM users WHERE username = 'r2_so_full_edit' ON CONFLICT DO NOTHING;"
+		: "DELETE FROM user_page_permissions WHERE user_id = (SELECT user_id FROM users WHERE username = 'r2_so_full_edit') AND page_key = 'so-full-edit';";
+	execFileSync('docker', [
+		'compose', '-f', composeFile, '-p', 'smart-wms-r2-e2e',
+		'exec', '-T', 'db', 'psql', '-v', 'ON_ERROR_STOP=1',
+		'-U', 'sentry', '-d', 'sentry_test', '-c', statement
+	], { cwd: repoRoot, stdio: 'pipe', timeout: 15_000 });
+}
+
 async function openOrder(page: Page, status: 'OPEN' | 'PICKED') {
 	if (new URL(page.url()).pathname === '/sales-orders') {
 		await page.reload({ waitUntil: 'domcontentloaded' });
@@ -163,7 +181,7 @@ async function openOrder(page: Page, status: 'OPEN' | 'PICKED') {
 	return dialog;
 }
 
-async function attemptHeaderUpdate(dialog: ReturnType<Page['getByRole']>) {
+async function attemptHeaderUpdate(dialog: Locator) {
 	await dialog.getByRole('button', { name: /Modifica|Editar|Edit/i }).click();
 	const customer = dialog.getByLabel(/Cliente|Customer/i);
 	await expect(customer).toBeVisible();
