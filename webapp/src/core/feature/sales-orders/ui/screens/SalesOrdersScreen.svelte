@@ -928,7 +928,7 @@
 {/if}
 
 <style>
-  .so-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 1rem; background: rgb(15 23 42 / 52%); }
+  .so-overlay { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: 1rem; background: rgb(15 23 42 / 52%); }
   .so-nested { z-index: 90; }
   .so-dialog { width: min(760px, 100%); max-height: min(92vh, 980px); overflow: auto; padding: 1.25rem; border: 1px solid var(--line, #dce3eb); border-radius: 14px; background: var(--card, #fff); box-shadow: 0 24px 80px rgb(0 0 0 / 22%); }
   .so-detail { width: min(1180px, 100%); }
