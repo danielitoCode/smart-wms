@@ -160,6 +160,7 @@ ON CONFLICT (username) DO UPDATE SET
     warehouse_id = EXCLUDED.warehouse_id,
     warehouse_ids = EXCLUDED.warehouse_ids,
     allowed_functions = '{}',
+    is_active = TRUE,
     must_change_password = FALSE;
 
 DELETE FROM user_page_permissions
