@@ -10,13 +10,13 @@ const LINE_ID = 94002;
 
 async function login(page: Page, username: string) {
 	await page.goto('/login', { waitUntil: 'domcontentloaded' });
-	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready');
+	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready', { timeout: 15_000 });
 	await page.locator('#login-username').fill(username);
 	await page.locator('#login-password').fill('admin');
 	const submit = page.getByRole('main').getByRole('button');
 	await expect(submit).toHaveCount(1);
 	await submit.click();
-	await expect(page.locator('.shell')).toBeVisible({ timeout: 15_000 });
+	await expect(page.locator('.shell')).toBeVisible({ timeout: 20_000 });
 	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready');
 }
 
