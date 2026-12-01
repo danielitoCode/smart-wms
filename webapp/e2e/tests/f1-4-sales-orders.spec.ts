@@ -203,6 +203,14 @@ test.describe('F1.4-C — override so-full-edit en Sales Orders', () => {
 		await page.goto('/sales-orders', { waitUntil: 'domcontentloaded' });
 		await expect(page.locator('.content')).toContainText(/Accesso negato|Acceso denegado|Access denied/i);
 		expect(listReads).toBe(0);
+		const serverStatus = await page.evaluate(async () => {
+			const response = await fetch('/api/admin/sales-orders', {
+				credentials: 'include',
+				cache: 'no-store'
+			});
+			return response.status;
+		});
+		expect(serverStatus).toBe(403);
 	});
 
 	test('USER con solo sales-orders puede editar OPEN pero no modificar PICKED', async ({ page }) => {
@@ -257,7 +265,7 @@ test.describe('F1.4-C — override so-full-edit en Sales Orders', () => {
 		expect(api.updateCount()).toBe(0);
 	});
 
-	test('ADMIN conserva bypass de full-edit sin grants persistidos', async ({ page }) => {
+	test('ADMIN conserva el bypass de full-edit', async ({ page }) => {
 		await login(page, 'admin');
 		const api = await mockSalesOrderApi(page, 'PICKED');
 		const dialog = await openOrder(page, 'PICKED');
