@@ -27,8 +27,13 @@ import kotlinx.serialization.json.Json
  * Single instance at infrastructure level — features receive it via DI.
  */
 class ApiClient(
-    // internal: public inline get/post/request must access these (Kotlin visibility rule)
+    /**
+     * @PublishedApi: public inline get/post/request are inlined into callers
+     * (other modules). Plain `internal` is not visible at those call sites.
+     */
+    @PublishedApi
     internal val httpClient: HttpClient,
+    @PublishedApi
     internal val config: ApiConfig,
 ) {
     suspend inline fun <reified T> get(
@@ -59,8 +64,6 @@ class ApiClient(
                     contentType(ContentType.Application.Json)
                     setBody(body)
                 }
-                // anonymous is reserved for auth: skip bearer when true (header set in defaultRequest only if provider has token;
-                // full per-request override comes with AuthSession)
             }
 
             if (response.status.value >= 400) {
@@ -111,7 +114,7 @@ class ApiClient(
                     )
                 }
                 install(Logging) {
-                    // Ktor 3.x: BASIC was removed; INFO is the closest default
+                    // Ktor 3.x: LogLevel.BASIC no longer exists
                     level = LogLevel.INFO
                 }
                 defaultRequest {
