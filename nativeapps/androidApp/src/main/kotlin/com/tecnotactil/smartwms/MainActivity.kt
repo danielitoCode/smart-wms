@@ -21,9 +21,14 @@ import com.tecnotactil.smartwms.feature.receiving.domain.usecase.LookupPurchaseO
 import com.tecnotactil.smartwms.feature.receiving.domain.usecase.ReceiveGoodsUseCase
 import com.tecnotactil.smartwms.feature.receiving.ui.screens.ReceivingLookupScreen
 import com.tecnotactil.smartwms.feature.receiving.ui.state.ReceivingLookupState
+import com.tecnotactil.smartwms.feature.warehouses.di.warehousesModule
+import com.tecnotactil.smartwms.feature.warehouses.domain.usecase.ListWarehousesUseCase
+import com.tecnotactil.smartwms.feature.warehouses.ui.screens.WarehousePickerScreen
+import com.tecnotactil.smartwms.feature.warehouses.ui.state.WarehousePickerState
 import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
 import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
+import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
@@ -47,6 +52,7 @@ class MainActivity : ComponentActivity() {
                         apiConfig = ApiConfig(baseUrl = "http://10.0.2.2:5000"),
                     ),
                     authModule,
+                    warehousesModule,
                     receivingModule,
                 )
             }
@@ -63,37 +69,62 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AuthGate() {
     val session: AuthSession = koinInject()
+    val warehouseContext: WarehouseContext = koinInject()
     var ready by remember { mutableStateOf(false) }
     var authenticated by remember { mutableStateOf(false) }
+    var warehouseReady by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         session.restore()
+        warehouseContext.restore()
         authenticated = session.isAuthenticated()
+        if (authenticated) {
+            session.getUser()?.warehouseIds?.let { warehouseContext.syncFromUser(it) }
+            warehouseReady = warehouseContext.activeWarehouseId != null
+        }
         ready = true
     }
 
     if (!ready) return
 
-    if (!authenticated) {
-        val login: LoginUseCase = koinInject()
-        val loginState = remember(login) { LoginState(login) }
-        val loginUi by loginState.state.collectAsState()
-        LaunchedEffect(loginUi.loggedInUser) {
-            if (loginUi.loggedInUser != null) {
-                authenticated = true
+    when {
+        !authenticated -> {
+            val login: LoginUseCase = koinInject()
+            val loginState = remember(login) { LoginState(login) }
+            val loginUi by loginState.state.collectAsState()
+            LaunchedEffect(loginUi.loggedInUser) {
+                if (loginUi.loggedInUser != null) {
+                    authenticated = true
+                    warehouseReady = warehouseContext.activeWarehouseId != null
+                }
             }
+            LoginScreen(stateHolder = loginState)
         }
-        LoginScreen(stateHolder = loginState)
-    } else {
-        val lookup: LookupPurchaseOrderUseCase = koinInject()
-        val receive: ReceiveGoodsUseCase = koinInject()
-        val receivingState = remember(lookup, receive) {
-            ReceivingLookupState(
-                lookupPurchaseOrder = lookup,
-                receiveGoods = receive,
-            )
+        !warehouseReady -> {
+            val listWh: ListWarehousesUseCase = koinInject()
+            val pickerState = remember(listWh, warehouseContext) {
+                WarehousePickerState(
+                    listWarehouses = listWh,
+                    warehouseContext = warehouseContext,
+                )
+            }
+            val pickerUi by pickerState.state.collectAsState()
+            LaunchedEffect(pickerUi.confirmed) {
+                if (pickerUi.confirmed) warehouseReady = true
+            }
+            WarehousePickerScreen(stateHolder = pickerState)
         }
-        ReceivingLookupScreen(stateHolder = receivingState)
+        else -> {
+            val lookup: LookupPurchaseOrderUseCase = koinInject()
+            val receive: ReceiveGoodsUseCase = koinInject()
+            val receivingState = remember(lookup, receive) {
+                ReceivingLookupState(
+                    lookupPurchaseOrder = lookup,
+                    receiveGoods = receive,
+                )
+            }
+            ReceivingLookupScreen(stateHolder = receivingState)
+        }
     }
 }
 

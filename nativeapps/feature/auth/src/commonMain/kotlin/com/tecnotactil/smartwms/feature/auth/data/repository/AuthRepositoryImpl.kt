@@ -7,10 +7,12 @@ import com.tecnotactil.smartwms.feature.auth.domain.entity.LoginResult
 import com.tecnotactil.smartwms.feature.auth.domain.entity.User
 import com.tecnotactil.smartwms.feature.auth.domain.repository.AuthRepository
 import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
+import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 
 class AuthRepositoryImpl(
     private val remote: AuthRemoteDataSource,
     private val authSession: AuthSession,
+    private val warehouseContext: WarehouseContext,
 ) : AuthRepository {
 
     override suspend fun login(credentials: Credentials): LoginResult {
@@ -29,6 +31,7 @@ class AuthRepositoryImpl(
                 warehouseIds = user.warehouseIds,
             ),
         )
+        warehouseContext.syncFromUser(user.warehouseIds)
         return LoginResult(token = dto.token, user = user)
     }
 
@@ -48,6 +51,7 @@ class AuthRepositoryImpl(
                 ),
             )
         }
+        warehouseContext.syncFromUser(user.warehouseIds)
         return user
     }
 
@@ -68,5 +72,6 @@ class AuthRepositoryImpl(
 
     override suspend fun logout() {
         authSession.clear()
+        warehouseContext.clear()
     }
 }

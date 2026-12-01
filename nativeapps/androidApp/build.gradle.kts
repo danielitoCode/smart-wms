@@ -13,6 +13,7 @@ kotlin {
 dependencies {
     implementation(project(":shared"))
     implementation(project(":feature:auth"))
+    implementation(project(":feature:warehouses"))
     implementation(project(":feature:receiving"))
 
     implementation(libs.androidx.activity.compose)

@@ -6,6 +6,7 @@ import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.auth.AuthTokenProvider
 import com.tecnotactil.smartwms.infrastructure.cache.InMemoryPreferencesStore
 import com.tecnotactil.smartwms.infrastructure.cache.PreferencesStore
+import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngineFactory
 import org.koin.core.module.Module
@@ -23,6 +24,7 @@ fun infrastructureModule(
     single { apiConfig }
     single<PreferencesStore> { InMemoryPreferencesStore() }
     single { AuthSession(preferences = get()) } binds arrayOf(AuthTokenProvider::class)
+    single { WarehouseContext(preferences = get()) }
     single<HttpClient> {
         ApiClient.createHttpClient(
             engineFactory = engineFactory,

@@ -15,6 +15,7 @@ val authModule = module {
         AuthRepositoryImpl(
             remote = get(),
             authSession = get(),
+            warehouseContext = get(),
         )
     }
     factory { LoginUseCase(repository = get()) }
