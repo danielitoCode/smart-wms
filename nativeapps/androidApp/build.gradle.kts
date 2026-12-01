@@ -19,8 +19,10 @@ dependencies {
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
 
-    // Android-facing DI entry (Koin Android)
+    // DI + HTTP engine (app entry owns platform engine; client is built in infrastructure)
     implementation(libs.koin.android)
+    implementation(libs.koin.compose)
+    implementation(libs.ktor.client.okhttp)
 }
 
 android {

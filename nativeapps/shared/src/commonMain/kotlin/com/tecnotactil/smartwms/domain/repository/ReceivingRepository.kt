@@ -1,10 +1,4 @@
 package com.tecnotactil.smartwms.domain.repository
 
-import com.tecnotactil.smartwms.domain.entity.PurchaseOrder
-
-/**
- * Port for receiving operations. Implemented later in data layer.
- */
-interface ReceivingRepository {
-    suspend fun lookupPurchaseOrder(query: String): PurchaseOrder?
-}
+// Removed: ReceivingRepository port is owned by feature:receiving.
+// See com.tecnotactil.smartwms.feature.receiving.domain.repository.ReceivingRepository

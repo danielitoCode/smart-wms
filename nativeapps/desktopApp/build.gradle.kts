@@ -14,6 +14,9 @@ dependencies {
     implementation(libs.kotlinx.coroutinesSwing)
 
     implementation(libs.compose.uiToolingPreview)
+
+    implementation(libs.koin.compose)
+    implementation(libs.ktor.client.cio)
 }
 
 compose.desktop {

@@ -4,14 +4,17 @@ import com.tecnotactil.smartwms.infrastructure.api.ApiClient
 import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
 import com.tecnotactil.smartwms.infrastructure.auth.AuthTokenProvider
 import com.tecnotactil.smartwms.infrastructure.auth.EmptyAuthTokenProvider
+import com.tecnotactil.smartwms.infrastructure.cache.InMemoryPreferencesStore
+import com.tecnotactil.smartwms.infrastructure.cache.PreferencesStore
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngineFactory
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * App-wide infrastructure: one ApiConfig, one token provider, one HttpClient, one ApiClient.
- * Features must not create their own clients.
+ * App-wide infrastructure: ApiConfig, token provider, HttpClient, ApiClient, PreferencesStore.
+ * Features must not create their own HTTP clients, DB, or preference stores.
+ * Mirrors webapp core/infrastructure (api + auth + config).
  */
 fun infrastructureModule(
     engineFactory: HttpClientEngineFactory<*>,
@@ -19,6 +22,7 @@ fun infrastructureModule(
 ): Module = module {
     single { apiConfig }
     single<AuthTokenProvider> { EmptyAuthTokenProvider() }
+    single<PreferencesStore> { InMemoryPreferencesStore() }
     single<HttpClient> {
         ApiClient.createHttpClient(
             engineFactory = engineFactory,

@@ -2,7 +2,7 @@ package com.tecnotactil.smartwms.feature.receiving.ui.state
 
 import com.tecnotactil.smartwms.feature.receiving.domain.entity.PurchaseOrderDetail
 import com.tecnotactil.smartwms.feature.receiving.domain.usecase.LookupPurchaseOrderUseCase
-import com.tecnotactil.smartwms.infrastructure.api.ApiError
+import com.tecnotactil.smartwms.infrastructure.api.toUserMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,6 +21,7 @@ data class ReceivingLookupUiState(
 
 /**
  * UI state for PO lookup — mirrors webapp receivingState responsibilities for lookup only.
+ * Does not hold ApiClient or repository; only the use case.
  */
 class ReceivingLookupState(
     private val lookupPurchaseOrder: LookupPurchaseOrderUseCase,
@@ -46,10 +47,13 @@ class ReceivingLookupState(
             try {
                 val detail = lookupPurchaseOrder.execute(q)
                 _state.update { it.copy(loading = false, detail = detail) }
-            } catch (e: ApiError) {
-                _state.update { it.copy(loading = false, error = e.message ?: "Request failed") }
-            } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.message ?: "Unexpected error") }
+            } catch (e: Throwable) {
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        error = toUserMessage(e, "No se pudo consultar el pedido"),
+                    )
+                }
             }
         }
     }
