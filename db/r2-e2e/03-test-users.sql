@@ -134,3 +134,50 @@ SELECT user_id, page_key
 FROM users
 CROSS JOIN (VALUES ('count-approvals'), ('adjustments'), ('inventory')) AS grants(page_key)
 WHERE username = 'r2_approver';
+
+-- F1.4-C Sales Orders authorization fixtures.
+-- All accounts use the lab-only password "admin" in the isolated R2 E2E DB.
+-- so-full-edit is an override key stored in the same page-permission table;
+-- it must never grant route access without the sales-orders page key.
+INSERT INTO users (
+    username, password_hash, full_name, role, warehouse_id,
+    warehouse_ids, allowed_functions, must_change_password, external_id
+)
+VALUES
+    ('r2_so_override_only', crypt('admin', gen_salt('bf')), 'F1.4 SO Override Without Page', 'USER',
+     (SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E'),
+     ARRAY[(SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E')], '{}', FALSE, gen_random_uuid()),
+    ('r2_so_page_only', crypt('admin', gen_salt('bf')), 'F1.4 SO Page Only', 'USER',
+     (SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E'),
+     ARRAY[(SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E')], '{}', FALSE, gen_random_uuid()),
+    ('r2_so_full_edit', crypt('admin', gen_salt('bf')), 'F1.4 SO Full Edit', 'USER',
+     (SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E'),
+     ARRAY[(SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E')], '{}', FALSE, gen_random_uuid())
+ON CONFLICT (username) DO UPDATE SET
+    password_hash = EXCLUDED.password_hash,
+    full_name = EXCLUDED.full_name,
+    role = 'USER',
+    warehouse_id = EXCLUDED.warehouse_id,
+    warehouse_ids = EXCLUDED.warehouse_ids,
+    allowed_functions = '{}',
+    must_change_password = FALSE;
+
+DELETE FROM user_page_permissions
+WHERE user_id IN (
+    SELECT user_id FROM users
+    WHERE username IN ('r2_so_override_only', 'r2_so_page_only', 'r2_so_full_edit')
+);
+
+INSERT INTO user_page_permissions (user_id, page_key)
+SELECT user_id, 'so-full-edit'
+FROM users WHERE username = 'r2_so_override_only';
+
+INSERT INTO user_page_permissions (user_id, page_key)
+SELECT user_id, 'sales-orders'
+FROM users WHERE username = 'r2_so_page_only';
+
+INSERT INTO user_page_permissions (user_id, page_key)
+SELECT user_id, page_key
+FROM users
+CROSS JOIN (VALUES ('sales-orders'), ('so-full-edit')) AS grants(page_key)
+WHERE username = 'r2_so_full_edit';
