@@ -24,17 +24,15 @@ import kotlinx.serialization.json.Json
 
 /**
  * Shared HTTP client for all features (equivalent to webapp ApiClient).
- * Single instance at infrastructure level — features receive it via DI.
+ * Bearer is applied per request when [anonymous] is false.
  */
 class ApiClient(
-    /**
-     * @PublishedApi: public inline get/post/request are inlined into callers
-     * (other modules). Plain `internal` is not visible at those call sites.
-     */
     @PublishedApi
     internal val httpClient: HttpClient,
     @PublishedApi
     internal val config: ApiConfig,
+    @PublishedApi
+    internal val tokenProvider: AuthTokenProvider,
 ) {
     suspend inline fun <reified T> get(
         path: String,
@@ -63,6 +61,11 @@ class ApiClient(
                 if (body != null) {
                     contentType(ContentType.Application.Json)
                     setBody(body)
+                }
+                if (!anonymous) {
+                    tokenProvider.getToken()?.let { token ->
+                        header(HttpHeaders.Authorization, "Bearer $token")
+                    }
                 }
             }
 
@@ -95,7 +98,6 @@ class ApiClient(
         fun createHttpClient(
             engineFactory: HttpClientEngineFactory<*>,
             config: ApiConfig,
-            tokenProvider: AuthTokenProvider,
         ): HttpClient {
             return HttpClient(engineFactory) {
                 expectSuccess = false
@@ -114,14 +116,10 @@ class ApiClient(
                     )
                 }
                 install(Logging) {
-                    // Ktor 3.x: LogLevel.BASIC no longer exists
                     level = LogLevel.INFO
                 }
                 defaultRequest {
                     header(HttpHeaders.Accept, "application/json")
-                    tokenProvider.getToken()?.let { token ->
-                        header(HttpHeaders.Authorization, "Bearer $token")
-                    }
                 }
             }
         }

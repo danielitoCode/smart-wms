@@ -5,13 +5,23 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.tecnotactil.smartwms.feature.auth.di.authModule
+import com.tecnotactil.smartwms.feature.auth.domain.usecase.LoginUseCase
+import com.tecnotactil.smartwms.feature.auth.ui.screens.LoginScreen
+import com.tecnotactil.smartwms.feature.auth.ui.state.LoginState
 import com.tecnotactil.smartwms.feature.receiving.di.receivingModule
 import com.tecnotactil.smartwms.feature.receiving.domain.usecase.LookupPurchaseOrderUseCase
 import com.tecnotactil.smartwms.feature.receiving.ui.screens.ReceivingLookupScreen
 import com.tecnotactil.smartwms.feature.receiving.ui.state.ReceivingLookupState
 import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
+import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.android.ext.koin.androidContext
@@ -33,11 +43,9 @@ class MainActivity : ComponentActivity() {
                 modules(
                     infrastructureModule(
                         engineFactory = OkHttp,
-                        apiConfig = ApiConfig(
-                            // Emulator → host machine Flask API
-                            baseUrl = "http://10.0.2.2:5000",
-                        ),
+                        apiConfig = ApiConfig(baseUrl = "http://10.0.2.2:5000"),
                     ),
+                    authModule,
                     receivingModule,
                 )
             }
@@ -45,19 +53,41 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             KoinContext {
-                App {
-                    ReceivingRoot()
-                }
+                App { AuthGate() }
             }
         }
     }
 }
 
 @Composable
-private fun ReceivingRoot() {
-    val lookup: LookupPurchaseOrderUseCase = koinInject()
-    val stateHolder = remember(lookup) { ReceivingLookupState(lookup) }
-    ReceivingLookupScreen(stateHolder = stateHolder)
+private fun AuthGate() {
+    val session: AuthSession = koinInject()
+    var ready by remember { mutableStateOf(false) }
+    var authenticated by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        session.restore()
+        authenticated = session.isAuthenticated()
+        ready = true
+    }
+
+    if (!ready) return
+
+    if (!authenticated) {
+        val login: LoginUseCase = koinInject()
+        val loginState = remember(login) { LoginState(login) }
+        val loginUi by loginState.state.collectAsState()
+        LaunchedEffect(loginUi.loggedInUser) {
+            if (loginUi.loggedInUser != null) {
+                authenticated = true
+            }
+        }
+        LoginScreen(stateHolder = loginState)
+    } else {
+        val lookup: LookupPurchaseOrderUseCase = koinInject()
+        val receivingState = remember(lookup) { ReceivingLookupState(lookup) }
+        ReceivingLookupScreen(stateHolder = receivingState)
+    }
 }
 
 @Preview

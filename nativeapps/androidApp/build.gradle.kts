@@ -12,6 +12,7 @@ kotlin {
 }
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":feature:auth"))
     implementation(project(":feature:receiving"))
 
     implementation(libs.androidx.activity.compose)
@@ -19,7 +20,6 @@ dependencies {
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
 
-    // DI + HTTP engine (app entry owns platform engine; client is built in infrastructure)
     implementation(libs.koin.android)
     implementation(libs.koin.compose)
     implementation(libs.ktor.client.okhttp)
