@@ -27,8 +27,9 @@ import kotlinx.serialization.json.Json
  * Single instance at infrastructure level — features receive it via DI.
  */
 class ApiClient(
-    private val httpClient: HttpClient,
-    private val config: ApiConfig,
+    // internal: public inline get/post/request must access these (Kotlin visibility rule)
+    internal val httpClient: HttpClient,
+    internal val config: ApiConfig,
 ) {
     suspend inline fun <reified T> get(
         path: String,
@@ -58,6 +59,8 @@ class ApiClient(
                     contentType(ContentType.Application.Json)
                     setBody(body)
                 }
+                // anonymous is reserved for auth: skip bearer when true (header set in defaultRequest only if provider has token;
+                // full per-request override comes with AuthSession)
             }
 
             if (response.status.value >= 400) {
@@ -108,7 +111,8 @@ class ApiClient(
                     )
                 }
                 install(Logging) {
-                    level = LogLevel.BASIC
+                    // Ktor 3.x: BASIC was removed; INFO is the closest default
+                    level = LogLevel.INFO
                 }
                 defaultRequest {
                     header(HttpHeaders.Accept, "application/json")
