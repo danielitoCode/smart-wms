@@ -155,6 +155,7 @@
   });
 
   function openCreateForm(): void {
+    if (!hasSalesOrdersAccess(accessUser())) return;
     showCreate = true;
     orderNumber = '';
     warehouseId = String(warehouseSelection?.warehouseId ?? '');
@@ -185,6 +186,7 @@
   }
 
   async function submitCreate(): Promise<void> {
+    if (!hasSalesOrdersAccess(accessUser())) return;
     const ok = await vm.create(createPayload());
     if (ok) {
       showCreate = false;
@@ -363,7 +365,7 @@
 
   async function submitRma(): Promise<void> {
     const order = vm.selected;
-    if (!order) return;
+    if (!order || !hasSalesOrdersAccess(accessUser())) return;
     const lines = Object.entries(rmaQuantities)
       .map(([soLineId, quantity]) => {
         const line = order.lines.find((candidate) => candidate.soLineId === Number(soLineId));
@@ -387,7 +389,7 @@
 
   async function submitReceiveReturn(): Promise<void> {
     const order = vm.selected;
-    if (!order) return;
+    if (!order || !hasSalesOrdersAccess(accessUser())) return;
     const ok = await vm.receiveReturn({
       itemId: Number(returnItemId),
       quantity: Number(returnQuantity),
