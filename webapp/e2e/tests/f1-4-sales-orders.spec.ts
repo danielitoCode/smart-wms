@@ -219,6 +219,8 @@ test.describe('F1.4-C — override so-full-edit en Sales Orders', () => {
 		const pickedDialog = await openOrder(page, 'PICKED');
 		const pickedSave = await attemptHeaderUpdate(pickedDialog);
 		await expect(pickedSave).toBeDisabled();
+		const pickedLines = pickedDialog.locator('.so-section').filter({ hasText: /Líneas|Linee|Lines/ });
+		await expect(pickedLines.locator('tbody input[type="number"]')).toHaveCount(0);
 		expect(pickedApi.updateCount()).toBe(0);
 	});
 
