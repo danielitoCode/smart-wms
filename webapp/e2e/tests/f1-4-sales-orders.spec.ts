@@ -181,11 +181,11 @@ async function openOrder(page: Page, status: 'OPEN' | 'PICKED') {
 	return dialog;
 }
 
-async function attemptHeaderUpdate(dialog: Locator) {
+async function attemptHeaderUpdate(dialog: Locator, fillCustomer = true) {
 	await dialog.getByRole('button', { name: /Modifica|Editar|Edit/i }).click();
 	const customer = dialog.getByLabel(/Cliente|Customer/i);
 	await expect(customer).toBeVisible();
-	await customer.fill('Changed by F1.4 E2E');
+	if (fillCustomer) await customer.fill('Changed by F1.4 E2E');
 	return dialog.getByRole('button', { name: /Salva modifiche|Guardar cambios|Save changes/i });
 }
 
@@ -217,7 +217,7 @@ test.describe('F1.4-C — override so-full-edit en Sales Orders', () => {
 		await openDialog.getByRole('button', { name: /Chiudi|Cerrar|Close/i }).click();
 		const pickedApi = await mockSalesOrderApi(page, 'PICKED');
 		const pickedDialog = await openOrder(page, 'PICKED');
-		const pickedSave = await attemptHeaderUpdate(pickedDialog);
+		const pickedSave = await attemptHeaderUpdate(pickedDialog, false);
 		await expect(pickedSave).toBeDisabled();
 		const pickedLines = pickedDialog.locator('.so-section').filter({ hasText: /Líneas|Linee|Lines/ });
 		await expect(pickedLines.locator('tbody input[type="number"]')).toHaveCount(0);
@@ -230,8 +230,31 @@ test.describe('F1.4-C — override so-full-edit en Sales Orders', () => {
 		const dialog = await openOrder(page, 'PICKED');
 		const save = await attemptHeaderUpdate(dialog);
 		await expect(save).toBeEnabled();
+		const pickedLines = dialog.locator('.so-section').filter({ hasText: /Líneas|Linee|Lines/ });
+		await expect(pickedLines.locator('tbody input[type="number"]')).toHaveCount(1);
 		await save.click();
 		await expect.poll(api.updateCount).toBe(1);
+	});
+
+	test('revocar so-full-edit y revalidar /me bloquea las modificaciones post-OPEN', async ({ page }) => {
+		await setFullEditGrant(true);
+		await login(page, 'r2_so_full_edit');
+		const api = await mockSalesOrderApi(page, 'PICKED');
+		const dialog = await openOrder(page, 'PICKED');
+		const initialSave = await attemptHeaderUpdate(dialog);
+		await expect(initialSave).toBeEnabled();
+
+		await setFullEditGrant(false);
+		const refreshedMe = page.waitForResponse((response) =>
+			response.url().includes('/api/auth/me') && response.request().method() === 'GET'
+		);
+		await page.goto('/inventory', { waitUntil: 'domcontentloaded' });
+		expect((await refreshedMe).status()).toBe(200);
+
+		const pickedDialog = await openOrder(page, 'PICKED');
+		const saveAfterRevocation = await attemptHeaderUpdate(pickedDialog, false);
+		await expect(saveAfterRevocation).toBeDisabled();
+		expect(api.updateCount()).toBe(0);
 	});
 
 	test('ADMIN conserva bypass de full-edit sin grants persistidos', async ({ page }) => {
