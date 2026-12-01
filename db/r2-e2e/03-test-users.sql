@@ -141,18 +141,18 @@ WHERE username = 'r2_approver';
 -- it must never grant route access without the sales-orders page key.
 INSERT INTO users (
     username, password_hash, full_name, role, warehouse_id,
-    warehouse_ids, allowed_functions, must_change_password, external_id
+    warehouse_ids, allowed_functions, is_active, must_change_password, external_id
 )
 VALUES
     ('r2_so_override_only', crypt('admin', gen_salt('bf')), 'F1.4 SO Override Without Page', 'USER',
      (SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E'),
-     ARRAY[(SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E')], '{}', FALSE, gen_random_uuid()),
+     ARRAY[(SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E')], '{}', TRUE, FALSE, gen_random_uuid()),
     ('r2_so_page_only', crypt('admin', gen_salt('bf')), 'F1.4 SO Page Only', 'USER',
      (SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E'),
-     ARRAY[(SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E')], '{}', FALSE, gen_random_uuid()),
+     ARRAY[(SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E')], '{}', TRUE, FALSE, gen_random_uuid()),
     ('r2_so_full_edit', crypt('admin', gen_salt('bf')), 'F1.4 SO Full Edit', 'USER',
      (SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E'),
-     ARRAY[(SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E')], '{}', FALSE, gen_random_uuid())
+     ARRAY[(SELECT warehouse_id FROM warehouses WHERE warehouse_code = 'WH-R2-E2E')], '{}', TRUE, FALSE, gen_random_uuid())
 ON CONFLICT (username) DO UPDATE SET
     password_hash = EXCLUDED.password_hash,
     full_name = EXCLUDED.full_name,
