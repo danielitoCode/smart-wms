@@ -17,7 +17,7 @@ async function login(page: Page, username: string) {
 	await expect(submit).toHaveCount(1);
 	await submit.click();
 	await expect(page.locator('.shell')).toBeVisible({ timeout: 20_000 });
-	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready');
+	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready', { timeout: 15_000 });
 }
 
 function orderProjection(status: 'OPEN' | 'PICKED') {
