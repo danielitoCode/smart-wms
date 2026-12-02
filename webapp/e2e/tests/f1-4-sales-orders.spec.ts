@@ -265,6 +265,8 @@ test.describe('F1.4-C — override so-full-edit en Sales Orders', () => {
 	});
 
 	test('USER con sales-orders + so-full-edit puede modificar pedidos PICKED', async ({ page }) => {
+		// Seed the override explicitly so this scenario never depends on residual DB state.
+		await setFullEditGrant(true);
 		await login(page, 'r2_so_full_edit');
 		const api = await mockSalesOrderApi(page, 'PICKED');
 		const dialog = await openOrder(page, 'PICKED');
