@@ -122,7 +122,7 @@ test.describe('F1.4 — autorización de aprobaciones de conteo', () => {
 			await login(page, 'r2_approvals_limited');
 			const adminWarehouseRequests: string[] = [];
 			page.on('request', (request) => {
-				if (/\\/api\\/admin\\/warehouses(?:\\/7)?(?:\\?|$)/.test(request.url())) {
+				if (request.url().includes('/api/admin/warehouses/7') || request.url().includes('/api/admin/warehouses?')) {
 					adminWarehouseRequests.push(request.url());
 				}
 			});
