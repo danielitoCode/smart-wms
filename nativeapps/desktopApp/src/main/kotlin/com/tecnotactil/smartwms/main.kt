@@ -68,6 +68,7 @@ import com.tecnotactil.smartwms.feature.warehouses.ui.state.WarehousePickerState
 import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
 import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.cache.DataStorePreferencesStore
+import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
 import com.tecnotactil.smartwms.infrastructure.db.SmartWmsDatabase
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorHome
@@ -182,6 +183,7 @@ private fun FloorNavHost(
 ) {
     val backStack = rememberNavBackStack(FloorHome)
     val warehouseContext: WarehouseContext = koinInject()
+    val outbox: OutboxRepository = koinInject()
 
     NavDisplay(
         backStack = backStack,
@@ -202,8 +204,12 @@ private fun FloorNavHost(
             entry<FloorReceiving> {
                 val lookup: LookupPurchaseOrderUseCase = koinInject()
                 val receive: ReceiveGoodsUseCase = koinInject()
-                val st = remember(lookup, receive) {
-                    ReceivingLookupState(lookupPurchaseOrder = lookup, receiveGoods = receive)
+                val st = remember(lookup, receive, outbox) {
+                    ReceivingLookupState(
+                        lookupPurchaseOrder = lookup,
+                        receiveGoods = receive,
+                        outbox = outbox,
+                    )
                 }
                 Column {
                     Button(
@@ -236,7 +242,7 @@ private fun FloorNavHost(
                 val createBatch: CreateBatchUseCase = koinInject()
                 val st = remember(
                     getBatch, getNext, confirm, short, complete,
-                    waveValidate, waveCreate, createBatch, warehouseContext,
+                    waveValidate, waveCreate, createBatch, warehouseContext, outbox,
                 ) {
                     PickingState(
                         getActiveBatch = getBatch,
@@ -248,6 +254,7 @@ private fun FloorNavHost(
                         waveCreate = waveCreate,
                         createBatch = createBatch,
                         warehouseContext = warehouseContext,
+                        outbox = outbox,
                     )
                 }
                 PickingScreen(
