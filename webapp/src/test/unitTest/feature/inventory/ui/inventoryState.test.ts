@@ -54,6 +54,38 @@ describe('inventory lookup state', () => {
 		mocks.getItemInventory.execute.mockResolvedValue(page());
 	});
 
+	it('uses the shared operational catalog instead of the administrative catalog', async () => {
+		const state = createInventoryOverviewState();
+		await expect(state.initialize()).resolves.toBe(true);
+		expect(state.warehouses.map((warehouse) => warehouse.id)).toEqual([1, 2]);
+		expect(mocks.getInventoryOverview.execute).toHaveBeenCalledWith({
+			warehouseId: 1,
+			binId: undefined,
+			itemId: undefined,
+			query: '',
+			page: 1,
+			perPage: 50
+		});
+	});
+
+	it('fails closed when the shared warehouse context has no active warehouse', async () => {
+		selection.warehouseId = null;
+		const state = createInventoryOverviewState();
+		await expect(state.initialize()).resolves.toBe(false);
+		expect(state.warehouseId).toBeUndefined();
+		expect(state.items).toEqual([]);
+		expect(mocks.getInventoryOverview.execute).not.toHaveBeenCalled();
+	});
+
+	it('rejects a local warehouse override that differs from the shared context', async () => {
+		const state = createInventoryOverviewState();
+		await state.initialize();
+		const callsBefore = mocks.getInventoryOverview.execute.mock.calls.length;
+		await expect(state.load({ warehouseId: 2 })).resolves.toBe(false);
+		expect(mocks.getInventoryOverview.execute).toHaveBeenCalledTimes(callsBefore);
+		expect(state.warehouseId).toBe(1);
+	});
+
 	it('loads item barcode stock only for the selected warehouse', async () => {
 		mocks.lookupBarcode.execute.mockResolvedValue({ itemId: 12, sku: 'SKU-12', itemName: 'Bearing', upc: '0012' });
 		const state = createInventoryOverviewState();
