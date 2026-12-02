@@ -87,6 +87,9 @@ class OutboxSyncWorker(
             OutboxOperation.COMPLETE_BATCH -> "/api/picking/complete-batch"
             OutboxOperation.RECEIVE -> "/api/receiving/receive"
             OutboxOperation.CONFIRM_PUTAWAY -> "/api/putaway/confirm"
+            OutboxOperation.VERIFY_PACK -> "/api/packing/verify"
+            OutboxOperation.COMPLETE_PACK -> "/api/packing/complete"
+            OutboxOperation.FULFILL_SHIPMENT -> "/api/shipping/fulfill"
             else -> null
         }
     }
