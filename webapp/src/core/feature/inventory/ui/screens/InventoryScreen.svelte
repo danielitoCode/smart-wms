@@ -88,12 +88,11 @@
 }
 
 	function clearFilters() {
-		warehouseInput = '';
+		warehouseInput = vm.warehouseId == null ? '' : String(vm.warehouseId);
 		binInput = '';
 		itemInput = '';
 		searchInput = '';
 		vm.clearLookups();
-		vm.setWarehouseId(undefined);
 		vm.setBinId(undefined);
 		vm.setItemId(undefined);
 		vm.setQuery('');
@@ -110,8 +109,8 @@
 	<form class="filters" onsubmit={applyFilters}>
 		<label>
 			{i18n.t('Almacén')}
-			<select bind:value={warehouseInput} disabled={vm.loading || vm.loadingOptions}>
-				<option value="">{i18n.t('Todos')}</option>
+			<select bind:value={warehouseInput} disabled>
+
 				{#each vm.warehouses as wh (wh.id)}
 					<option value={String(wh.id)}>{wh.code ?? wh.name ?? wh.id}</option>
 				{/each}
