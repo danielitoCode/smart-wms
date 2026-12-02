@@ -26,6 +26,7 @@ fun PickingScreen(
     onBack: (() -> Unit)? = null,
 ) {
     val ui by stateHolder.state.collectAsState()
+    val hasActiveBatch = ui.batch?.active == true && ui.batch?.batchId != null
 
     LaunchedEffect(Unit) {
         stateHolder.load()
@@ -55,7 +56,52 @@ fun PickingScreen(
         ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         ui.successMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
 
-        ui.batch?.let { batch ->
+        if (!hasActiveBatch && !ui.loading) {
+            Text(
+                "Sin batch activo — valida SO / crea wave o batch",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = ui.soBarcode,
+                onValueChange = stateHolder::onSoBarcodeChange,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("SO barcode / number") },
+                enabled = !ui.acting,
+            )
+            ui.wavePreview?.takeIf { it.valid }?.let { preview ->
+                Text(
+                    "OK ${preview.soNumber ?: preview.soId} · lines ${preview.lineCount ?: "—"}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (ui.pendingSoIds.isNotEmpty()) {
+                Text(
+                    "Cola wave: ${ui.pendingSoIds.size} SO",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = stateHolder::validateWave,
+                    enabled = !ui.acting,
+                    modifier = Modifier.weight(1f),
+                ) { Text("Validate") }
+                Button(
+                    onClick = stateHolder::createWaveFromPending,
+                    enabled = !ui.acting && ui.pendingSoIds.isNotEmpty(),
+                    modifier = Modifier.weight(1f),
+                ) { Text("Wave create") }
+            }
+            Button(
+                onClick = stateHolder::createBatchFromBarcode,
+                enabled = !ui.acting,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Create batch (SO identifiers)") }
+        }
+
+        ui.batch?.takeIf { it.active }?.let { batch ->
             Text(
                 "Batch ${batch.batchId ?: "—"} · " +
                     "${batch.completedPicks}/${batch.totalPicks} picks · " +
@@ -103,7 +149,7 @@ fun PickingScreen(
             }
         }
 
-        if (ui.done || (ui.batch?.active == true && ui.task == null && !ui.loading)) {
+        if (ui.done || (hasActiveBatch && ui.task == null && !ui.loading)) {
             Button(
                 onClick = stateHolder::complete,
                 enabled = !ui.acting && ui.batch?.batchId != null,

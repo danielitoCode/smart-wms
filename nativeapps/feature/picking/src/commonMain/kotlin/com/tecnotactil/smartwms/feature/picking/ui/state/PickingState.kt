@@ -4,12 +4,17 @@ import com.tecnotactil.smartwms.feature.picking.domain.entity.ActiveBatch
 import com.tecnotactil.smartwms.feature.picking.domain.entity.ConfirmPickInput
 import com.tecnotactil.smartwms.feature.picking.domain.entity.PickTask
 import com.tecnotactil.smartwms.feature.picking.domain.entity.ShortPickInput
+import com.tecnotactil.smartwms.feature.picking.domain.entity.WaveValidateResult
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.CompleteBatchUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.ConfirmPickUseCase
+import com.tecnotactil.smartwms.feature.picking.domain.usecase.CreateBatchUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.GetActiveBatchUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.GetNextPickTaskUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.ShortPickUseCase
+import com.tecnotactil.smartwms.feature.picking.domain.usecase.WaveCreateUseCase
+import com.tecnotactil.smartwms.feature.picking.domain.usecase.WaveValidateUseCase
 import com.tecnotactil.smartwms.infrastructure.api.toUserMessage
+import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,6 +31,10 @@ data class PickingUiState(
     val task: PickTask? = null,
     val barcode: String = "",
     val qtyText: String = "",
+    /** SO / wave scan field when no active batch. */
+    val soBarcode: String = "",
+    val wavePreview: WaveValidateResult? = null,
+    val pendingSoIds: List<Int> = emptyList(),
     val error: String? = null,
     val successMessage: String? = null,
     val done: Boolean = false,
@@ -37,6 +46,10 @@ class PickingState(
     private val confirmPick: ConfirmPickUseCase,
     private val shortPick: ShortPickUseCase,
     private val completeBatch: CompleteBatchUseCase,
+    private val waveValidate: WaveValidateUseCase,
+    private val waveCreate: WaveCreateUseCase,
+    private val createBatch: CreateBatchUseCase,
+    private val warehouseContext: WarehouseContext,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     private val _state = MutableStateFlow(PickingUiState())
@@ -52,6 +65,10 @@ class PickingState(
         }
     }
 
+    fun onSoBarcodeChange(value: String) {
+        _state.update { it.copy(soBarcode = value, error = null, wavePreview = null) }
+    }
+
     fun load() {
         if (_state.value.loading) return
         scope.launch {
@@ -65,7 +82,8 @@ class PickingState(
                         it.copy(
                             loading = false,
                             batch = batch,
-                            error = "No hay batch activo de picking",
+                            task = null,
+                            done = false,
                         )
                     }
                     return@launch
@@ -80,6 +98,8 @@ class PickingState(
                         barcode = task?.upc.orEmpty().ifBlank { task?.sku.orEmpty() },
                         done = task == null,
                         successMessage = if (task == null) "No quedan tareas en el batch" else null,
+                        wavePreview = null,
+                        pendingSoIds = emptyList(),
                     )
                 }
             } catch (e: Throwable) {
@@ -88,6 +108,117 @@ class PickingState(
                         loading = false,
                         error = toUserMessage(e, "No se pudo cargar picking"),
                     )
+                }
+            }
+        }
+    }
+
+    fun validateWave() {
+        val code = _state.value.soBarcode.trim()
+        if (code.isEmpty()) {
+            _state.update { it.copy(error = "Escanea o escribe el barcode / SO") }
+            return
+        }
+        if (_state.value.acting) return
+        scope.launch {
+            _state.update { it.copy(acting = true, error = null, wavePreview = null) }
+            try {
+                val warehouseId = warehouseContext.requireWarehouseId()
+                val result = waveValidate.execute(code, warehouseId)
+                if (!result.valid) {
+                    _state.update {
+                        it.copy(
+                            acting = false,
+                            wavePreview = result,
+                            error = result.error ?: result.message ?: "SO no válida para wave",
+                        )
+                    }
+                    return@launch
+                }
+                val soId = result.soId
+                val pending = if (soId != null && soId > 0) {
+                    (_state.value.pendingSoIds + soId).distinct()
+                } else {
+                    _state.value.pendingSoIds
+                }
+                _state.update {
+                    it.copy(
+                        acting = false,
+                        wavePreview = result,
+                        pendingSoIds = pending,
+                        successMessage = buildString {
+                            append(result.soNumber ?: code)
+                            result.lineCount?.let { c -> append(" · $c líneas") }
+                            result.totalUnits?.let { u -> append(" · $u uds") }
+                            if (pending.isNotEmpty()) append(" · ${pending.size} SO en cola")
+                        },
+                    )
+                }
+            } catch (e: Throwable) {
+                _state.update {
+                    it.copy(acting = false, error = toUserMessage(e, "No se pudo validar wave"))
+                }
+            }
+        }
+    }
+
+    fun createWaveFromPending() {
+        val ids = _state.value.pendingSoIds
+        if (ids.isEmpty()) {
+            _state.update { it.copy(error = "Valida al menos una SO antes de crear el wave") }
+            return
+        }
+        if (_state.value.acting) return
+        scope.launch {
+            _state.update { it.copy(acting = true, error = null) }
+            try {
+                val warehouseId = warehouseContext.requireWarehouseId()
+                val result = waveCreate.execute(ids, warehouseId)
+                _state.update {
+                    it.copy(
+                        acting = false,
+                        successMessage = "Wave ${result.batchNumber} · ${result.totalOrders} SO · " +
+                            "${result.totalPicks} picks",
+                        pendingSoIds = emptyList(),
+                        wavePreview = null,
+                        soBarcode = "",
+                    )
+                }
+                load()
+            } catch (e: Throwable) {
+                _state.update {
+                    it.copy(acting = false, error = toUserMessage(e, "No se pudo crear wave"))
+                }
+            }
+        }
+    }
+
+    fun createBatchFromBarcode() {
+        val code = _state.value.soBarcode.trim()
+        if (code.isEmpty()) {
+            _state.update { it.copy(error = "Escanea o escribe el barcode / SO") }
+            return
+        }
+        if (_state.value.acting) return
+        scope.launch {
+            _state.update { it.copy(acting = true, error = null) }
+            try {
+                val warehouseId = warehouseContext.requireWarehouseId()
+                val result = createBatch.execute(listOf(code), warehouseId)
+                _state.update {
+                    it.copy(
+                        acting = false,
+                        successMessage = "Batch ${result.batchNumber} · " +
+                            "${result.totalOrders} SO · ${result.totalItems} items",
+                        soBarcode = "",
+                        wavePreview = null,
+                        pendingSoIds = emptyList(),
+                    )
+                }
+                load()
+            } catch (e: Throwable) {
+                _state.update {
+                    it.copy(acting = false, error = toUserMessage(e, "No se pudo crear batch"))
                 }
             }
         }
