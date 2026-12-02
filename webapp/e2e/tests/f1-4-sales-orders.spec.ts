@@ -9,6 +9,23 @@ const ORDER_ID = 94001;
 const LINE_ID = 94002;
 
 async function login(page: Page, username: string) {
+	// Temporary startup diagnostics: capture failures before the app leaves its boot screen.
+	page.on('pageerror', (error) => {
+		console.error('[E2E pageerror]', error);
+	});
+	page.on('console', (message) => {
+		if (message.type() === 'error') {
+			console.error('[E2E console]', message.text());
+		}
+	});
+	page.on('requestfailed', (request) => {
+		console.error('[E2E requestfailed]', request.method(), request.url(), request.failure()?.errorText);
+	});
+	page.on('response', (response) => {
+		if (response.status() >= 400) {
+			console.error('[E2E HTTP]', response.status(), response.request().method(), response.url());
+		}
+	});
 	await page.goto('/login', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready', { timeout: 15_000 });
 	await page.locator('#login-username').fill(username);
