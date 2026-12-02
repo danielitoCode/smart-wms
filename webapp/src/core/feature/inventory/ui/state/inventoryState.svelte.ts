@@ -67,11 +67,15 @@ export function createInventoryOverviewState() {
 		loadingOptions = true;
 		error = null;
 		try {
-			warehouses = await warehouseDeps.listAdminWarehouses.execute();
-			if (warehouseId == null && warehouses.length > 0) {
-				warehouseId = warehouses[0].id;
-			}
-			await load({ warehouseId, page: 1 });
+			// Inventory consumes the shared operational context; it must not fetch
+			// the administrative warehouse catalog or invent a local default.
+			warehouses = (warehouseSelection?.warehouses ?? []).filter((warehouse) =>
+				warehouseSelection?.selectableIds.includes(warehouse.id)
+			);
+			const activeWarehouseId = warehouseSelection?.requireWarehouseId();
+			if (activeWarehouseId == null) throw new Error('No hay un almacén activo autorizado.');
+			warehouseId = activeWarehouseId;
+			await load({ warehouseId: activeWarehouseId, page: 1 });
 			return true;
 		} catch (err) {
 			error = toUserMessage(err, 'No se pudieron cargar los filtros del inventario');
@@ -84,16 +88,17 @@ export function createInventoryOverviewState() {
 	async function load(overrides: { warehouseId?: number; page?: number } = {}) {
 		const version = ++requestVersion;
 		const scope = beginWarehouseScopedRequest();
-		if (overrides.warehouseId !== undefined) {
-			warehouseId = overrides.warehouseId;
-		} else if (warehouseSelection?.warehouseId != null) {
-			warehouseId = warehouseSelection.warehouseId ?? undefined;
-		}
 		if (overrides.page !== undefined) page = overrides.page;
 
 		loading = true;
 		error = null;
 		try {
+			const activeWarehouseId = warehouseSelection?.requireWarehouseId();
+			if (activeWarehouseId == null) throw new Error('No hay un almacén activo autorizado.');
+			if (overrides.warehouseId !== undefined && overrides.warehouseId !== activeWarehouseId) {
+				throw new Error('El filtro de inventario no puede cambiar el contexto global del almacén.');
+			}
+			warehouseId = activeWarehouseId;
 			await refreshBins();
 			if (!scope.isCurrent() || version !== requestVersion) return false;
 			const data = await deps.getInventoryOverview.execute({
@@ -116,6 +121,11 @@ export function createInventoryOverviewState() {
 			return true;
 		} catch (err) {
 			if (!scope.isCurrent() || version !== requestVersion) return false;
+			warehouseId = undefined;
+			bins = [];
+			binId = undefined;
+			binsWarehouseId = undefined;
+			clearLookups();
 			error = toUserMessage(err, 'No se pudo cargar el inventario');
 			result = { ...result, items: [] };
 			return false;
@@ -234,13 +244,11 @@ export function createInventoryOverviewState() {
 	}
 
 	function setWarehouseId(value: number | undefined) {
-		if (value !== warehouseId) {
-			warehouseId = value;
-			clearLookups();
-			binId = undefined;
-			binsWarehouseId = undefined;
-			bins = [];
-		}
+		// Kept as a compatibility adapter for the filter form. Only the shared
+		// context may change the active warehouse.
+		const activeWarehouseId = warehouseSelection?.warehouseId ?? undefined;
+		if (value !== activeWarehouseId) return;
+		warehouseId = activeWarehouseId;
 		page = 1;
 	}
 
