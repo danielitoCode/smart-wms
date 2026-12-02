@@ -88,6 +88,7 @@ export function createInventoryOverviewState() {
 	async function load(overrides: { warehouseId?: number; page?: number } = {}) {
 		const version = ++requestVersion;
 		const scope = beginWarehouseScopedRequest();
+		let contextValidated = false;
 		if (overrides.page !== undefined) page = overrides.page;
 
 		loading = true;
@@ -95,6 +96,7 @@ export function createInventoryOverviewState() {
 		try {
 			const activeWarehouseId = warehouseSelection?.requireWarehouseId();
 			if (activeWarehouseId == null) throw new Error('No hay un almacén activo autorizado.');
+			contextValidated = true;
 			if (overrides.warehouseId !== undefined && overrides.warehouseId !== activeWarehouseId) {
 				throw new Error('El filtro de inventario no puede cambiar el contexto global del almacén.');
 			}
@@ -121,11 +123,16 @@ export function createInventoryOverviewState() {
 			return true;
 		} catch (err) {
 			if (!scope.isCurrent() || version !== requestVersion) return false;
-			warehouseId = undefined;
-			bins = [];
-			binId = undefined;
-			binsWarehouseId = undefined;
-			clearLookups();
+			if (!contextValidated) {
+				warehouseId = undefined;
+				bins = [];
+				binId = undefined;
+				binsWarehouseId = undefined;
+				itemBarcodeResult = null;
+				binContentsResult = null;
+				lookupError = null;
+				lookupLoading = false;
+			}
 			error = toUserMessage(err, 'No se pudo cargar el inventario');
 			result = { ...result, items: [] };
 			return false;
