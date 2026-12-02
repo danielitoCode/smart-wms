@@ -246,6 +246,13 @@ describe('F1.4-D canonical protected route inventory', () => {
 		expect(routeAccessPolicyForPath(path), `Missing route policy for ${path}`).not.toBeNull();
 	});
 
+	it('keeps nested legacy warehouse detail routes ADMIN-only as well', () => {
+		const policy = routeAccessPolicyForPath('/warehouses/7');
+		expect(policy).toEqual({ kind: 'admin' });
+		expect(canAccessRoutePolicy('USER', ['warehouses'], [], policy)).toBe(false);
+		expect(canAccessRoutePolicy('ADMIN', [], [], policy)).toBe(true);
+	});
+
 	it('does not select the admin-only warehouse master-data route as a USER landing page', () => {
 		expect(resolveHomePath({ role: 'USER', allowedPages: ['warehouses'] })).not.toBe('/data/warehouses');
 	});
