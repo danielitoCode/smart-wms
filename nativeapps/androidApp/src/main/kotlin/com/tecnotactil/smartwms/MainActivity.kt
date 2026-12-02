@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,6 +74,7 @@ import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
 import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.cache.DataStorePreferencesStore
 import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
+import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncScheduler
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncWorker
 import com.tecnotactil.smartwms.infrastructure.db.SmartWmsDatabase
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
@@ -186,6 +188,13 @@ private fun FloorNavHost(
     val backStack = rememberNavBackStack(FloorHome)
     val warehouseContext: WarehouseContext = koinInject()
     val outbox: OutboxRepository = koinInject()
+    val syncScheduler: OutboxSyncScheduler = koinInject()
+    val scope = rememberCoroutineScope()
+
+    DisposableEffect(Unit) {
+        syncScheduler.start(scope)
+        onDispose { syncScheduler.stop() }
+    }
 
     NavDisplay(
         backStack = backStack,
@@ -225,8 +234,8 @@ private fun FloorNavHost(
                 val listPending: ListPendingPutawayUseCase = koinInject()
                 val suggestUc: SuggestPutawayUseCase = koinInject()
                 val confirmUc: ConfirmPutawayUseCase = koinInject()
-                val st = remember(listPending, suggestUc, confirmUc, warehouseContext) {
-                    PutawayState(listPending, suggestUc, confirmUc, warehouseContext)
+                val st = remember(listPending, suggestUc, confirmUc, warehouseContext, outbox) {
+                    PutawayState(listPending, suggestUc, confirmUc, warehouseContext, outbox)
                 }
                 PutawayScreen(
                     stateHolder = st,
