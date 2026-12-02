@@ -1,7 +1,7 @@
 <script lang="ts">
 	import UiStatePanel from '#lib/components/UiStatePanel.svelte';
 	import UiLoader from '../../../../../lib/components/UiLoader.svelte';
-	import { getContext, onMount } from 'svelte';
+	import { getContext } from 'svelte';
 	import type { I18nState } from '#lib/i18n/i18n.svelte.ts';
 	import PageHeader from '../../../../../lib/components/PageHeader.svelte';
 	import UiBanner from '../../../../../lib/components/UiBanner.svelte';
@@ -33,7 +33,17 @@
 		});
 	});
 
-	onMount(() => {
+	// The protected layout bootstraps the shared warehouse catalog asynchronously.
+	// Wait until that context is initialized before mounting Inventory queries.
+	let warehouseContextWasReady = false;
+	$effect(() => {
+		const ready = vm.warehouseContextInitialized;
+		if (!ready) {
+			warehouseContextWasReady = false;
+			return;
+		}
+		if (warehouseContextWasReady) return;
+		warehouseContextWasReady = true;
 		void vm.initialize().then(() => {
 			warehouseInput = vm.warehouseId == null ? '' : String(vm.warehouseId);
 		});
