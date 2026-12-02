@@ -54,6 +54,7 @@ export function createWarehouseSelectionState() {
 	let selectableIds = $state<number[]>([]);
 	let authorityRole = $state('USER');
 	let assignedIds = $state<number[]>([]);
+	let allowedPages = $state<string[]>([]);
 	let generation = $state(0);
 	let loadEpoch = 0;
 
@@ -75,11 +76,8 @@ export function createWarehouseSelectionState() {
 		const authority = buildAuthority(user);
 		authorityRole = authority.role;
 		assignedIds = [...authority.assignedWarehouseIds];
-		canSelect = contextApplication.resolve({
-			authority,
-			catalog: [],
-			savedId: null
-		}).canSelect;
+		allowedPages = [...authority.allowedPages];
+		canSelect = contextApplication.canSelect(authority);
 
 		try {
 			// The Application service uses the operational, server-scoped catalog.
@@ -136,6 +134,7 @@ export function createWarehouseSelectionState() {
 
 		authorityRole = nextAuthority.role;
 		assignedIds = [...nextAuthority.assignedWarehouseIds];
+		allowedPages = [...nextAuthority.allowedPages];
 		const snapshot = contextApplication.resolve({
 			authority: nextAuthority,
 			catalog: warehouses,
@@ -162,7 +161,7 @@ export function createWarehouseSelectionState() {
 				authority: {
 					role: authorityRole,
 					assignedWarehouseIds: assignedIds,
-					allowedPages: canSelect ? ['warehouses'] : []
+					allowedPages
 				},
 				warehouseId: id,
 				selectableIds
@@ -188,7 +187,7 @@ export function createWarehouseSelectionState() {
 			authority: {
 				role: authorityRole,
 				assignedWarehouseIds: assignedIds,
-				allowedPages: canSelect ? ['warehouses'] : []
+				allowedPages
 			},
 			warehouseId,
 			selectableIds
