@@ -23,6 +23,19 @@ async function login(page: Page, username: string) {
 	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready');
 }
 
+
+async function setWarehouseGrant(enabled: boolean) {
+	const composeFile = resolve(repoRoot, 'docker-compose.r2-e2e.yml');
+	const statement = enabled
+		? "INSERT INTO user_page_permissions (user_id, page_key) SELECT user_id, 'warehouses' FROM users WHERE username = 'r2_approvals_limited' ON CONFLICT DO NOTHING;"
+		: "DELETE FROM user_page_permissions WHERE user_id = (SELECT user_id FROM users WHERE username = 'r2_approvals_limited') AND page_key = 'warehouses';";
+	execFileSync('docker', [
+		'compose', '-f', composeFile, '-p', 'smart-wms-r2-e2e',
+		'exec', '-T', 'db', 'psql', '-v', 'ON_ERROR_STOP=1',
+		'-U', 'sentry', '-d', 'sentry_test', '-c', statement
+	], { cwd: repoRoot, stdio: 'pipe', timeout: 15_000 });
+}
+
 async function setAdjustmentsGrant(enabled: boolean) {
 	const composeFile = resolve(repoRoot, 'docker-compose.r2-e2e.yml');
 	const statement = enabled
@@ -103,4 +116,22 @@ test.describe('F1.4 — autorización de aprobaciones de conteo', () => {
 		expect(pendingReadsAfterRevocation).toBe(0);
 		await expect(page.locator('.decision-actions button')).toHaveCount(0);
 	});
+	test('USER con grant warehouses no puede abrir el detalle legacy ADMIN-only', async ({ page }) => {
+		await setWarehouseGrant(true);
+		try {
+			await login(page, 'r2_approvals_limited');
+			const adminWarehouseRequests: string[] = [];
+			page.on('request', (request) => {
+				if (/\\/api\\/admin\\/warehouses(?:\\/7)?(?:\\?|$)/.test(request.url())) {
+					adminWarehouseRequests.push(request.url());
+				}
+			});
+			await page.goto('/warehouses/7', { waitUntil: 'domcontentloaded' });
+			await expect(page.getByText(/Acceso denegado|Accesso negato|Access denied/i)).toBeVisible();
+			expect(adminWarehouseRequests).toEqual([]);
+		} finally {
+			await setWarehouseGrant(false);
+		}
+	});
+
 });
