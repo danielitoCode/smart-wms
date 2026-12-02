@@ -28,6 +28,14 @@ import com.tecnotactil.smartwms.feature.auth.domain.usecase.LoginUseCase
 import com.tecnotactil.smartwms.feature.auth.domain.usecase.LogoutUseCase
 import com.tecnotactil.smartwms.feature.auth.ui.screens.LoginScreen
 import com.tecnotactil.smartwms.feature.auth.ui.state.LoginState
+import com.tecnotactil.smartwms.feature.picking.di.pickingModule
+import com.tecnotactil.smartwms.feature.picking.domain.usecase.CompleteBatchUseCase
+import com.tecnotactil.smartwms.feature.picking.domain.usecase.ConfirmPickUseCase
+import com.tecnotactil.smartwms.feature.picking.domain.usecase.GetActiveBatchUseCase
+import com.tecnotactil.smartwms.feature.picking.domain.usecase.GetNextPickTaskUseCase
+import com.tecnotactil.smartwms.feature.picking.domain.usecase.ShortPickUseCase
+import com.tecnotactil.smartwms.feature.picking.ui.screens.PickingScreen
+import com.tecnotactil.smartwms.feature.picking.ui.state.PickingState
 import com.tecnotactil.smartwms.feature.putaway.di.putawayModule
 import com.tecnotactil.smartwms.feature.putaway.domain.usecase.ConfirmPutawayUseCase
 import com.tecnotactil.smartwms.feature.putaway.domain.usecase.ListPendingPutawayUseCase
@@ -56,7 +64,7 @@ import org.koin.compose.koinInject
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 
-private enum class FloorDest { Home, Receiving, Putaway }
+private enum class FloorDest { Home, Receiving, Putaway, Picking }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,6 +84,7 @@ class MainActivity : ComponentActivity() {
                     warehousesModule,
                     receivingModule,
                     putawayModule,
+                    pickingModule,
                 )
             }
         }
@@ -165,12 +174,33 @@ private fun AuthGate() {
                 onBack = { dest = FloorDest.Home },
             )
         }
+        dest == FloorDest.Picking -> {
+            val getBatch: GetActiveBatchUseCase = koinInject()
+            val getNext: GetNextPickTaskUseCase = koinInject()
+            val confirm: ConfirmPickUseCase = koinInject()
+            val short: ShortPickUseCase = koinInject()
+            val complete: CompleteBatchUseCase = koinInject()
+            val pickingState = remember(getBatch, getNext, confirm, short, complete) {
+                PickingState(
+                    getActiveBatch = getBatch,
+                    getNextTask = getNext,
+                    confirmPick = confirm,
+                    shortPick = short,
+                    completeBatch = complete,
+                )
+            }
+            PickingScreen(
+                stateHolder = pickingState,
+                onBack = { dest = FloorDest.Home },
+            )
+        }
         else -> {
             FloorHome(
                 warehouseId = warehouseContext.activeWarehouseId,
                 userName = session.getUser()?.username,
                 onReceiving = { dest = FloorDest.Receiving },
                 onPutaway = { dest = FloorDest.Putaway },
+                onPicking = { dest = FloorDest.Picking },
                 onLogout = {
                     authenticated = false
                     warehouseReady = false
@@ -187,6 +217,7 @@ private fun FloorHome(
     userName: String?,
     onReceiving: () -> Unit,
     onPutaway: () -> Unit,
+    onPicking: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val logout: LogoutUseCase = koinInject()
@@ -202,12 +233,9 @@ private fun FloorHome(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onReceiving, modifier = Modifier.fillMaxWidth()) {
-            Text("Receiving")
-        }
-        Button(onClick = onPutaway, modifier = Modifier.fillMaxWidth()) {
-            Text("Putaway")
-        }
+        Button(onClick = onReceiving, modifier = Modifier.fillMaxWidth()) { Text("Receiving") }
+        Button(onClick = onPutaway, modifier = Modifier.fillMaxWidth()) { Text("Putaway") }
+        Button(onClick = onPicking, modifier = Modifier.fillMaxWidth()) { Text("Picking") }
         Button(
             onClick = {
                 scope.launch {
@@ -216,9 +244,7 @@ private fun FloorHome(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Logout")
-        }
+        ) { Text("Logout") }
     }
 }
 

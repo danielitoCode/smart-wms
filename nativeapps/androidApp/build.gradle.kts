@@ -16,6 +16,7 @@ dependencies {
     implementation(project(":feature:warehouses"))
     implementation(project(":feature:receiving"))
     implementation(project(":feature:putaway"))
+    implementation(project(":feature:picking"))
 
     implementation(libs.androidx.activity.compose)
 
