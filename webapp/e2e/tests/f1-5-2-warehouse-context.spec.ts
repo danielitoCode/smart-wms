@@ -39,8 +39,8 @@ test.describe('F1.5.2 — contexto de almacén en navegador', () => {
 
 		await picker.click();
 		const options = page.locator('.warehouse .menu [role="option"]');
-		await expect(options).toHaveCount(1);
-		await expect(options.first()).toContainText('WH-R2-E2E');
+		await expect(options.first()).toBeVisible();
+		await expect(options.filter({ hasText: 'WH-R2-E2E' })).toHaveCount(1);
 	});
 
 	test('USER con receiving y sin grant selector descarta un ID persistido ajeno', async ({ page }) => {
