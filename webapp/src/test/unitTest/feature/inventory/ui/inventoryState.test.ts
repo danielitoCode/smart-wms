@@ -4,11 +4,22 @@ const mocks = vi.hoisted(() => ({
 	getInventoryOverview: { execute: vi.fn() },
 	getItemInventory: { execute: vi.fn() },
 	lookupBarcode: { execute: vi.fn() },
-	listAdminWarehouses: { execute: vi.fn() },
 	listBins: { execute: vi.fn() },
 	lookupOperationalBin: { execute: vi.fn() }
 }));
-const selection = { warehouseId: 1, generation: 0, requireWarehouseId: () => selection.warehouseId };
+const selection = {
+	warehouseId: 1 as number | null,
+	generation: 0,
+	warehouses: [
+		{ id: 1, code: 'WH-1', name: 'Warehouse 1' },
+		{ id: 2, code: 'WH-2', name: 'Warehouse 2' }
+	],
+	selectableIds: [1, 2],
+	requireWarehouseId: () => {
+		if (selection.warehouseId == null) throw new Error('No active warehouse');
+		return selection.warehouseId;
+	}
+};
 
 vi.mock('svelte', () => ({ getContext: () => selection }));
 vi.mock('../../../../../core/feature/inventory/di/inventory.dependencies', () => ({
@@ -38,10 +49,6 @@ describe('inventory lookup state', () => {
 		resetWarehouseRequestScopeForTests();
 		selection.warehouseId = 1;
 		selection.generation = 0;
-		mocks.listAdminWarehouses.execute.mockResolvedValue([
-			{ id: 1, code: 'WH-1', name: 'Warehouse 1' },
-			{ id: 2, code: 'WH-2', name: 'Warehouse 2' }
-		]);
 		mocks.listBins.execute.mockResolvedValue({ items: [] });
 		mocks.getInventoryOverview.execute.mockResolvedValue(page());
 		mocks.getItemInventory.execute.mockResolvedValue(page());
@@ -111,7 +118,9 @@ describe('inventory lookup state', () => {
 		await state.initialize();
 		await state.lookupBarcode('0012');
 		expect(state.itemBarcodeResult).not.toBeNull();
-		state.setWarehouseId(2);
+		selection.warehouseId = 2;
+		selection.generation = notifyWarehouseChanged();
+		state.invalidate();
 		expect(state.itemBarcodeResult).toBeNull();
 		expect(state.binContentsResult).toBeNull();
 	});
