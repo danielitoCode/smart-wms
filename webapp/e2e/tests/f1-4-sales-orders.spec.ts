@@ -259,7 +259,7 @@ test.describe('F1.4-C — override so-full-edit en Sales Orders', () => {
 		const pickedSave = await attemptHeaderUpdate(pickedDialog, false);
 		await expect(pickedSave).toBeDisabled();
 		await expect(pickedDialog.getByRole('button', { name: /Liberar|Rilascia|Release/i })).toHaveCount(0);
-		const pickedLines = pickedDialog.locator('.so-section').filter({ hasText: /Líneas|Linee|Lines/ });
+		const pickedLines = pickedDialog.locator('.so-section').filter({ hasText: /Líneas|Linee|Lines|Righe/ });
 		await expect(pickedLines.locator('tbody input[type="number"]')).toHaveCount(0);
 		expect(pickedApi.updateCount()).toBe(0);
 	});
@@ -271,7 +271,7 @@ test.describe('F1.4-C — override so-full-edit en Sales Orders', () => {
 		const save = await attemptHeaderUpdate(dialog);
 		await expect(save).toBeEnabled();
 		await expect(dialog.getByRole('button', { name: /Liberar|Rilascia|Release/i })).toBeVisible();
-		const pickedLines = dialog.locator('.so-section').filter({ hasText: /Líneas|Linee|Lines/ });
+		const pickedLines = dialog.locator('.so-section').filter({ hasText: /Líneas|Linee|Lines|Righe/ });
 		await expect(pickedLines.locator('tbody input[type="number"]')).toHaveCount(1);
 		await save.click();
 		await expect.poll(api.updateCount).toBe(1);
