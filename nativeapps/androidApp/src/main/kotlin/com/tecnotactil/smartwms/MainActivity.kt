@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.tecnotactil.smartwms.feature.auth.di.authModule
 import com.tecnotactil.smartwms.feature.auth.domain.usecase.LoginUseCase
@@ -84,6 +83,7 @@ import com.tecnotactil.smartwms.infrastructure.navigation.FloorPicking
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorPutaway
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorReceiving
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorShipping
+import com.tecnotactil.smartwms.infrastructure.navigation.rememberFloorNavBackStack
 import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.launch
@@ -185,7 +185,7 @@ private fun FloorNavHost(
     userName: String?,
     onLogout: () -> Unit,
 ) {
-    val backStack = rememberNavBackStack(FloorHome)
+    val backStack = rememberFloorNavBackStack()
     val warehouseContext: WarehouseContext = koinInject()
     val outbox: OutboxRepository = koinInject()
     val syncScheduler: OutboxSyncScheduler = koinInject()
