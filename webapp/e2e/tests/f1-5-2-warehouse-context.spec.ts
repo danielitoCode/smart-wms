@@ -134,7 +134,9 @@ test.describe('F1.5.2 — contexto de almacén en navegador', () => {
 			releaseRoute = resolve;
 		});
 
-		await page.route('**/api/auth/me?f1_5_2_pending=1', async (route) => {
+		const pendingRouteMatcher = (url: URL) =>
+			url.pathname === '/api/auth/me' && url.searchParams.get('f1_5_2_pending') === '1';
+		await page.route(pendingRouteMatcher, async (route) => {
 			routeReached();
 			await routeHold;
 			await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
@@ -172,7 +174,7 @@ test.describe('F1.5.2 — contexto de almacén en navegador', () => {
 			expect(requestState).toEqual({ aborted: true, current: false });
 		} finally {
 			releaseRoute?.();
-			await page.unroute('**/api/auth/me?f1_5_2_pending=1');
+			await page.unroute(pendingRouteMatcher);
 		}
 	});
 });
