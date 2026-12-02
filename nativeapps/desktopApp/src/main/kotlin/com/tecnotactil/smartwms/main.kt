@@ -277,7 +277,9 @@ private fun FloorNavHost(
                 val load: LoadPackingOrderUseCase = koinInject()
                 val verify: VerifyPackItemUseCase = koinInject()
                 val complete: CompletePackingUseCase = koinInject()
-                val st = remember(load, verify, complete) { PackingState(load, verify, complete) }
+                val st = remember(load, verify, complete, outbox) {
+                    PackingState(load, verify, complete, outbox)
+                }
                 PackingScreen(
                     stateHolder = st,
                     onBack = { backStack.removeLastOrNull() },
@@ -286,7 +288,9 @@ private fun FloorNavHost(
             entry<FloorShipping> {
                 val load: LoadShippingOrderUseCase = koinInject()
                 val fulfill: FulfillShipmentUseCase = koinInject()
-                val st = remember(load, fulfill) { ShippingState(load, fulfill) }
+                val st = remember(load, fulfill, outbox) {
+                    ShippingState(load, fulfill, outbox)
+                }
                 ShippingScreen(
                     stateHolder = st,
                     onBack = { backStack.removeLastOrNull() },
