@@ -1,5 +1,8 @@
 package com.tecnotactil.smartwms.feature.picking.ui.state
 
+import com.tecnotactil.smartwms.feature.picking.data.dto.BatchIdRequestDto
+import com.tecnotactil.smartwms.feature.picking.data.dto.ConfirmPickRequestDto
+import com.tecnotactil.smartwms.feature.picking.data.dto.ShortPickRequestDto
 import com.tecnotactil.smartwms.feature.picking.domain.entity.ActiveBatch
 import com.tecnotactil.smartwms.feature.picking.domain.entity.ConfirmPickInput
 import com.tecnotactil.smartwms.feature.picking.domain.entity.PickTask
@@ -13,7 +16,11 @@ import com.tecnotactil.smartwms.feature.picking.domain.usecase.GetNextPickTaskUs
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.ShortPickUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.WaveCreateUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.WaveValidateUseCase
+import com.tecnotactil.smartwms.infrastructure.api.ApiError
 import com.tecnotactil.smartwms.infrastructure.api.toUserMessage
+import com.tecnotactil.smartwms.infrastructure.db.OutboxFeature
+import com.tecnotactil.smartwms.infrastructure.db.OutboxOperation
+import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
 import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +30,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 data class PickingUiState(
     val loading: Boolean = false,
@@ -38,6 +47,8 @@ data class PickingUiState(
     val error: String? = null,
     val successMessage: String? = null,
     val done: Boolean = false,
+    /** True when last action was queued offline instead of applied live. */
+    val queuedOffline: Boolean = false,
 )
 
 class PickingState(
@@ -50,8 +61,10 @@ class PickingState(
     private val waveCreate: WaveCreateUseCase,
     private val createBatch: CreateBatchUseCase,
     private val warehouseContext: WarehouseContext,
+    private val outbox: OutboxRepository,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
+    private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
     private val _state = MutableStateFlow(PickingUiState())
     val state: StateFlow<PickingUiState> = _state.asStateFlow()
 
@@ -73,7 +86,14 @@ class PickingState(
         if (_state.value.loading) return
         scope.launch {
             _state.update {
-                it.copy(loading = true, error = null, successMessage = null, done = false, task = null)
+                it.copy(
+                    loading = true,
+                    error = null,
+                    successMessage = null,
+                    done = false,
+                    task = null,
+                    queuedOffline = false,
+                )
             }
             try {
                 val batch = getActiveBatch.execute()
@@ -233,21 +253,24 @@ class PickingState(
             _state.update { it.copy(error = "quantityPicked must be greater than 0") }
             return
         }
+        val input = ConfirmPickInput(
+            pickTaskId = task.pickTaskId,
+            scannedBarcode = s.barcode,
+            quantityPicked = qty,
+        )
         scope.launch {
-            _state.update { it.copy(acting = true, error = null, successMessage = null) }
+            _state.update { it.copy(acting = true, error = null, successMessage = null, queuedOffline = false) }
             try {
-                val result = confirmPick.execute(
-                    ConfirmPickInput(
-                        pickTaskId = task.pickTaskId,
-                        scannedBarcode = s.barcode,
-                        quantityPicked = qty,
-                    ),
-                )
+                val result = confirmPick.execute(input)
                 _state.update { it.copy(acting = false, successMessage = result.message) }
                 loadNextAfterAction(task.batchId)
             } catch (e: Throwable) {
-                _state.update {
-                    it.copy(acting = false, error = toUserMessage(e, "No se pudo confirmar pick"))
+                if (e is ApiError && e.isNetwork) {
+                    enqueueConfirm(input)
+                } else {
+                    _state.update {
+                        it.copy(acting = false, error = toUserMessage(e, "No se pudo confirmar pick"))
+                    }
                 }
             }
         }
@@ -262,17 +285,20 @@ class PickingState(
             _state.update { it.copy(error = "quantityAvailable must be non-negative") }
             return
         }
+        val input = ShortPickInput(pickTaskId = task.pickTaskId, quantityAvailable = qty)
         scope.launch {
-            _state.update { it.copy(acting = true, error = null, successMessage = null) }
+            _state.update { it.copy(acting = true, error = null, successMessage = null, queuedOffline = false) }
             try {
-                val result = shortPick.execute(
-                    ShortPickInput(pickTaskId = task.pickTaskId, quantityAvailable = qty),
-                )
+                val result = shortPick.execute(input)
                 _state.update { it.copy(acting = false, successMessage = result.message) }
                 loadNextAfterAction(task.batchId)
             } catch (e: Throwable) {
-                _state.update {
-                    it.copy(acting = false, error = toUserMessage(e, "No se pudo registrar short"))
+                if (e is ApiError && e.isNetwork) {
+                    enqueueShort(input)
+                } else {
+                    _state.update {
+                        it.copy(acting = false, error = toUserMessage(e, "No se pudo registrar short"))
+                    }
                 }
             }
         }
@@ -282,7 +308,7 @@ class PickingState(
         val batchId = _state.value.batch?.batchId ?: return
         if (_state.value.acting) return
         scope.launch {
-            _state.update { it.copy(acting = true, error = null) }
+            _state.update { it.copy(acting = true, error = null, queuedOffline = false) }
             try {
                 val result = completeBatch.execute(batchId)
                 _state.update {
@@ -295,10 +321,79 @@ class PickingState(
                     )
                 }
             } catch (e: Throwable) {
-                _state.update {
-                    it.copy(acting = false, error = toUserMessage(e, "No se pudo completar batch"))
+                if (e is ApiError && e.isNetwork) {
+                    enqueueComplete(batchId)
+                } else {
+                    _state.update {
+                        it.copy(acting = false, error = toUserMessage(e, "No se pudo completar batch"))
+                    }
                 }
             }
+        }
+    }
+
+    private suspend fun enqueueConfirm(input: ConfirmPickInput) {
+        val payload = json.encodeToString(
+            ConfirmPickRequestDto(
+                pickTaskId = input.pickTaskId,
+                scannedBarcode = input.scannedBarcode,
+                quantityPicked = input.quantityPicked,
+            ),
+        )
+        outbox.enqueue(
+            feature = OutboxFeature.PICKING,
+            operation = OutboxOperation.CONFIRM_PICK,
+            payloadJson = payload,
+            warehouseId = warehouseContext.activeWarehouseId,
+        )
+        _state.update {
+            it.copy(
+                acting = false,
+                queuedOffline = true,
+                successMessage = "Sin red · confirm encolado para sync",
+                error = null,
+            )
+        }
+    }
+
+    private suspend fun enqueueShort(input: ShortPickInput) {
+        val payload = json.encodeToString(
+            ShortPickRequestDto(
+                pickTaskId = input.pickTaskId,
+                quantityAvailable = input.quantityAvailable,
+            ),
+        )
+        outbox.enqueue(
+            feature = OutboxFeature.PICKING,
+            operation = OutboxOperation.SHORT_PICK,
+            payloadJson = payload,
+            warehouseId = warehouseContext.activeWarehouseId,
+        )
+        _state.update {
+            it.copy(
+                acting = false,
+                queuedOffline = true,
+                successMessage = "Sin red · short encolado para sync",
+                error = null,
+            )
+        }
+    }
+
+    private suspend fun enqueueComplete(batchId: Int) {
+        val payload = json.encodeToString(BatchIdRequestDto(batchId))
+        outbox.enqueue(
+            feature = OutboxFeature.PICKING,
+            operation = OutboxOperation.COMPLETE_BATCH,
+            payloadJson = payload,
+            warehouseId = warehouseContext.activeWarehouseId,
+        )
+        _state.update {
+            it.copy(
+                acting = false,
+                queuedOffline = true,
+                successMessage = "Sin red · complete-batch encolado para sync",
+                error = null,
+            )
         }
     }
 

@@ -1,0 +1,20 @@
+package com.tecnotactil.smartwms.infrastructure.db
+
+/**
+ * Stable operation keys stored in [OutboxEntity.operation].
+ * Sync worker maps these to API paths — do not rename lightly.
+ */
+object OutboxFeature {
+    const val PICKING = "picking"
+    const val RECEIVING = "receiving"
+    const val PUTAWAY = "putaway"
+    const val PACKING = "packing"
+    const val SHIPPING = "shipping"
+}
+
+object OutboxOperation {
+    const val CONFIRM_PICK = "confirm_pick"
+    const val SHORT_PICK = "short_pick"
+    const val COMPLETE_BATCH = "complete_batch"
+    const val RECEIVE = "receive"
+}
