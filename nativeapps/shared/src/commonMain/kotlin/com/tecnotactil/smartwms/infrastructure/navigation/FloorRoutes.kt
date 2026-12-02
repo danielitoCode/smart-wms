@@ -1,7 +1,14 @@
 package com.tecnotactil.smartwms.infrastructure.navigation
 
+import androidx.compose.runtime.Composable
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+import kotlinx.serialization.modules.subclass
 
 /**
  * Floor-ops navigation keys (Navigation 3).
@@ -25,3 +32,26 @@ data object FloorPacking : NavKey
 
 @Serializable
 data object FloorShipping : NavKey
+
+/**
+ * Required on non-Android targets (desktop JVM, iOS, …).
+ * Android also accepts the reflection-only rememberNavBackStack overload;
+ * we use the explicit config everywhere for one code path.
+ */
+val FloorNavSavedStateConfiguration: SavedStateConfiguration =
+    SavedStateConfiguration {
+        serializersModule = SerializersModule {
+            polymorphic(NavKey::class) {
+                subclass(FloorHome::class, FloorHome.serializer())
+                subclass(FloorReceiving::class, FloorReceiving.serializer())
+                subclass(FloorPutaway::class, FloorPutaway.serializer())
+                subclass(FloorPicking::class, FloorPicking.serializer())
+                subclass(FloorPacking::class, FloorPacking.serializer())
+                subclass(FloorShipping::class, FloorShipping.serializer())
+            }
+        }
+    }
+
+@Composable
+fun rememberFloorNavBackStack(): NavBackStack<NavKey> =
+    rememberNavBackStack(FloorNavSavedStateConfiguration, FloorHome)
