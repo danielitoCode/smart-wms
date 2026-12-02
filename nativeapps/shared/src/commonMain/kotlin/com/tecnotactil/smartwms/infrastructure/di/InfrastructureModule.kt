@@ -7,6 +7,10 @@ import com.tecnotactil.smartwms.infrastructure.auth.AuthTokenProvider
 import com.tecnotactil.smartwms.infrastructure.cache.DataStorePreferencesStore
 import com.tecnotactil.smartwms.infrastructure.cache.InMemoryPreferencesStore
 import com.tecnotactil.smartwms.infrastructure.cache.PreferencesStore
+import com.tecnotactil.smartwms.infrastructure.db.InMemoryOutboxRepository
+import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
+import com.tecnotactil.smartwms.infrastructure.db.RoomOutboxRepository
+import com.tecnotactil.smartwms.infrastructure.db.SmartWmsDatabase
 import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngineFactory
@@ -16,14 +20,16 @@ import org.koin.dsl.module
 
 /**
  * App-wide infrastructure — mirrors webapp core/infrastructure.
- * Features never create HttpClient, session, or preference stores.
+ * Features never create HttpClient, session, Room, or preference stores.
  *
- * @param preferencesDataStorePath absolute path to the preferences file, or null for in-memory (tests).
+ * @param preferencesDataStorePath absolute path to preferences file, or null for in-memory (tests).
+ * @param databasePath absolute path to Room SQLite file, or null for in-memory outbox (tests).
  */
 fun infrastructureModule(
     engineFactory: HttpClientEngineFactory<*>,
     apiConfig: ApiConfig = ApiConfig.default(),
     preferencesDataStorePath: String? = null,
+    databasePath: String? = null,
 ): Module = module {
     single { apiConfig }
     single<PreferencesStore> {
@@ -47,5 +53,14 @@ fun infrastructureModule(
             config = get(),
             tokenProvider = get(),
         )
+    }
+
+    // Room offline-first (outbox). Null path → in-memory for unit tests.
+    if (databasePath != null) {
+        single { SmartWmsDatabase.create(databasePath) }
+        single { get<SmartWmsDatabase>().outboxDao() }
+        single<OutboxRepository> { RoomOutboxRepository(dao = get()) }
+    } else {
+        single<OutboxRepository> { InMemoryOutboxRepository() }
     }
 }

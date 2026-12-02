@@ -16,7 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.Modifier.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -68,6 +68,7 @@ import com.tecnotactil.smartwms.feature.warehouses.ui.state.WarehousePickerState
 import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
 import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.cache.DataStorePreferencesStore
+import com.tecnotactil.smartwms.infrastructure.db.SmartWmsDatabase
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorHome
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorPacking
@@ -84,11 +85,17 @@ import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import java.io.File
 
-private fun desktopPreferencesPath(): String {
+private fun desktopDataDir(): File {
     val dir = File(System.getProperty("user.home"), ".smartwms")
     if (!dir.exists()) dir.mkdirs()
-    return File(dir, DataStorePreferencesStore.DEFAULT_FILE_NAME).absolutePath
+    return dir
 }
+
+private fun desktopPreferencesPath(): String =
+    File(desktopDataDir(), DataStorePreferencesStore.DEFAULT_FILE_NAME).absolutePath
+
+private fun desktopDatabasePath(): String =
+    File(desktopDataDir(), SmartWmsDatabase.DEFAULT_FILE_NAME).absolutePath
 
 fun main() {
     if (GlobalContext.getOrNull() == null) {
@@ -98,6 +105,7 @@ fun main() {
                     engineFactory = CIO,
                     apiConfig = ApiConfig(baseUrl = "http://127.0.0.1:5000"),
                     preferencesDataStorePath = desktopPreferencesPath(),
+                    databasePath = desktopDatabasePath(),
                 ),
                 authModule, warehousesModule, receivingModule, putawayModule,
                 pickingModule, packingModule, shippingModule,
