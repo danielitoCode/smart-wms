@@ -71,6 +71,7 @@ import com.tecnotactil.smartwms.feature.warehouses.ui.state.WarehousePickerState
 import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
 import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.cache.DataStorePreferencesStore
+import com.tecnotactil.smartwms.infrastructure.db.SmartWmsDatabase
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorHome
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorPacking
@@ -95,6 +96,8 @@ class MainActivity : ComponentActivity() {
         if (GlobalContext.getOrNull() == null) {
             val prefsPath =
                 filesDir.resolve(DataStorePreferencesStore.DEFAULT_FILE_NAME).absolutePath
+            val dbPath =
+                filesDir.resolve(SmartWmsDatabase.DEFAULT_FILE_NAME).absolutePath
             startKoin {
                 androidLogger()
                 androidContext(applicationContext)
@@ -103,6 +106,7 @@ class MainActivity : ComponentActivity() {
                         engineFactory = OkHttp,
                         apiConfig = ApiConfig(baseUrl = "http://10.0.2.2:5000"),
                         preferencesDataStorePath = prefsPath,
+                        databasePath = dbPath,
                     ),
                     authModule, warehousesModule, receivingModule, putawayModule,
                     pickingModule, packingModule, shippingModule,
