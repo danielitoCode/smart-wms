@@ -1,5 +1,4 @@
 import type { Warehouse } from '../../domain/entity/Warehouse';
-import type { ListWarehousesUseCase } from '../../domain/usecase/ListWarehousesUseCase';
 import {
 	assertWarehouseAuthorized,
 	canSelectWarehouseContext,
@@ -7,6 +6,8 @@ import {
 	resolveSelectableWarehouseIds,
 	type WarehouseAuthority
 } from '../../domain/context/WarehouseContext';
+
+export type WarehouseCatalogProvider = { execute(): Promise<Warehouse[]> };
 
 export type WarehouseContextSnapshot = {
 	catalog: Warehouse[];
@@ -23,7 +24,7 @@ export type WarehouseContextSnapshot = {
 export class WarehouseContextApplicationService {
 	private loadEpoch = 0;
 
-	constructor(private readonly listWarehouses: Pick<ListWarehousesUseCase, 'execute'>) {}
+	constructor(private readonly listWarehouses: WarehouseCatalogProvider) {}
 
 	async load(input: {
 		authority: WarehouseAuthority;
