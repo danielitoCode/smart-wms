@@ -1,11 +1,11 @@
-import type { Warehouse } from '../../domain/entity/Warehouse';
+import type { Warehouse } from '../domain/entity/Warehouse';
 import {
 	assertWarehouseAuthorized,
 	canSelectWarehouseContext,
 	resolveActiveWarehouseId,
 	resolveSelectableWarehouseIds,
 	type WarehouseAuthority
-} from '../../domain/context/WarehouseContext';
+} from '../domain/context/WarehouseContext';
 
 export type WarehouseCatalogProvider = { execute(): Promise<Warehouse[]> };
 
