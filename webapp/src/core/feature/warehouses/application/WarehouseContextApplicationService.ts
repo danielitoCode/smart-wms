@@ -21,20 +21,28 @@ export type WarehouseContextSnapshot = {
  * The UI adapter owns persistence and reactive publication only.
  */
 export class WarehouseContextApplicationService {
+	private loadEpoch = 0;
+
 	constructor(private readonly listWarehouses: Pick<ListWarehousesUseCase, 'execute'>) {}
 
 	async load(input: {
 		authority: WarehouseAuthority;
 		savedId: number | null;
 		previousId?: number | null;
-	}): Promise<WarehouseContextSnapshot> {
+	}): Promise<WarehouseContextSnapshot | null> {
+		const epoch = ++this.loadEpoch;
 		const catalog = await this.listWarehouses.execute();
+		if (epoch !== this.loadEpoch) return null;
 		return this.resolve({
 			authority: input.authority,
 			catalog,
 			savedId: input.savedId,
 			previousId: input.previousId
 		});
+	}
+
+	cancelPendingLoads(): void {
+		this.loadEpoch += 1;
 	}
 
 	canSelect(authority: WarehouseAuthority): boolean {
