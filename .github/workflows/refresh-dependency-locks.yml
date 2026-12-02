@@ -8,6 +8,7 @@ on:
       - "admin/package.json"
       - "mobile/package.json"
       - "webapp/package.json"
+      - ".github/workflows/refresh-dependency-locks.yml"
 
 permissions:
   contents: write
@@ -33,6 +34,10 @@ jobs:
         working-directory: admin
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Regenerate mobile lockfile
         working-directory: mobile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
@@ -52,6 +57,12 @@ jobs:
         run: |
           npm ci --ignore-scripts
           python3 "${{ github.workspace }}/.github/scripts/npm_audit_gate.py"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
 
       - name: Install and audit mobile dependencies
         working-directory: mobile
@@ -95,5 +106,21 @@ jobs:
             echo "Lockfiles already current."
           else
             git commit -m "chore(deps): refresh patched dependency lockfiles"
-            git push origin svelte-webapp
+            # Other commits can land while validation runs. Rebase this
+            # lockfile-only commit onto the newest branch tip and retry push.
+            # A real lockfile conflict fails closed instead of overwriting work.
+            pushed=false
+            for attempt in 1 2 3 4 5; do
+              git fetch origin svelte-webapp
+              git rebase origin/svelte-webapp
+              if git push origin HEAD:svelte-webapp; then
+                pushed=true
+                break
+              fi
+              echo "Push raced with another branch update (attempt ${attempt}); retrying."
+            done
+            if [ "$pushed" != true ]; then
+              echo "Could not publish verified lockfiles after 5 attempts."
+              exit 1
+            fi
           fi
