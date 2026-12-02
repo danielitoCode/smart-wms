@@ -7,7 +7,9 @@ import com.tecnotactil.smartwms.infrastructure.auth.AuthTokenProvider
 import com.tecnotactil.smartwms.infrastructure.cache.DataStorePreferencesStore
 import com.tecnotactil.smartwms.infrastructure.cache.InMemoryPreferencesStore
 import com.tecnotactil.smartwms.infrastructure.cache.PreferencesStore
+import com.tecnotactil.smartwms.infrastructure.db.ApiClientOutboxTransport
 import com.tecnotactil.smartwms.infrastructure.db.InMemoryOutboxRepository
+import com.tecnotactil.smartwms.infrastructure.db.OutboxHttpTransport
 import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncScheduler
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncWorker
@@ -65,6 +67,7 @@ fun infrastructureModule(
         single<OutboxRepository> { InMemoryOutboxRepository() }
     }
 
-    single { OutboxSyncWorker(outbox = get(), api = get()) }
+    single<OutboxHttpTransport> { ApiClientOutboxTransport(api = get()) }
+    single { OutboxSyncWorker(outbox = get(), http = get()) }
     single { OutboxSyncScheduler(worker = get()) }
 }

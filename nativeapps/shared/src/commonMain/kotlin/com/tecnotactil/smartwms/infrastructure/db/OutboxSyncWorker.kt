@@ -1,11 +1,9 @@
 package com.tecnotactil.smartwms.infrastructure.db
 
-import com.tecnotactil.smartwms.infrastructure.api.ApiClient
 import com.tecnotactil.smartwms.infrastructure.api.ApiError
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 
 /**
  * Drains the durable outbox against the backend.
@@ -16,7 +14,7 @@ import kotlinx.serialization.json.JsonElement
  */
 class OutboxSyncWorker(
     private val outbox: OutboxRepository,
-    private val api: ApiClient,
+    private val http: OutboxHttpTransport,
     private val maxAttempts: Int = DEFAULT_MAX_ATTEMPTS,
 ) {
     private val mutex = Mutex()
@@ -57,7 +55,7 @@ class OutboxSyncWorker(
             outbox.markInFlight(entry.id)
             try {
                 val body = json.parseToJsonElement(entry.payloadJson)
-                api.post<JsonElement>(path, body = body)
+                http.postJson(path, body)
                 outbox.markDone(entry.id)
                 succeeded++
             } catch (e: ApiError) {
