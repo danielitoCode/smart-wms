@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,6 +70,7 @@ import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
 import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.cache.DataStorePreferencesStore
 import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
+import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncWorker
 import com.tecnotactil.smartwms.infrastructure.db.SmartWmsDatabase
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorHome
@@ -297,7 +299,13 @@ private fun FloorHomeScreen(
     onLogout: () -> Unit,
 ) {
     val logout: LogoutUseCase = koinInject()
+    val outbox: OutboxRepository = koinInject()
+    val syncWorker: OutboxSyncWorker = koinInject()
     val scope = rememberCoroutineScope()
+    val pendingCount by outbox.observePendingCount().collectAsState(initial = 0)
+    var syncing by remember { mutableStateOf(false) }
+    var syncMessage by remember { mutableStateOf<String?>(null) }
+
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -308,6 +316,34 @@ private fun FloorHomeScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (pendingCount > 0) {
+            Text(
+                "Pendientes de sync: $pendingCount",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+            OutlinedButton(
+                onClick = {
+                    if (syncing) return@OutlinedButton
+                    scope.launch {
+                        syncing = true
+                        syncMessage = null
+                        val result = syncWorker.syncOnce()
+                        syncMessage =
+                            "Sync: ${result.succeeded} ok · ${result.failed} fail · " +
+                                "${result.skipped} skip"
+                        syncing = false
+                    }
+                },
+                enabled = !syncing,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (syncing) "Sincronizando…" else "Sync outbox")
+            }
+        }
+        syncMessage?.let { msg ->
+            Text(msg, style = MaterialTheme.typography.bodySmall)
+        }
         Button(onClick = onReceiving, modifier = Modifier.fillMaxWidth()) { Text("Receiving") }
         Button(onClick = onPutaway, modifier = Modifier.fillMaxWidth()) { Text("Putaway") }
         Button(onClick = onPicking, modifier = Modifier.fillMaxWidth()) { Text("Picking") }
