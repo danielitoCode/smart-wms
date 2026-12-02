@@ -237,7 +237,7 @@ export function routeAccessPolicyForPath(pathname: string): RouteAccessPolicy | 
 	// Webhook subscriptions, DLQ and replay are global administration APIs.
 	// Their warehouse filters are not bound to the caller's assigned warehouses.
 	if (isPathOrChild(path, '/management/webhooks')) return { kind: 'admin' };
-	if (path === '/warehouses' || isPathOrChild(path, '/data/warehouses')) return { kind: 'admin' };
+	if (isPathOrChild(path, '/warehouses') || isPathOrChild(path, '/data/warehouses')) return { kind: 'admin' };
 
 	// Scanner workflows use the operational grants returned by /api/auth/me,
 	// not the administrative page-permission catalog.
