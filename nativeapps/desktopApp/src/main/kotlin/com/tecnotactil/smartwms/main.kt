@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
 import com.tecnotactil.smartwms.feature.auth.di.authModule
 import com.tecnotactil.smartwms.feature.auth.domain.usecase.LoginUseCase
 import com.tecnotactil.smartwms.feature.auth.domain.usecase.LogoutUseCase
@@ -63,6 +66,12 @@ import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
 import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.cache.DataStorePreferencesStore
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
+import com.tecnotactil.smartwms.infrastructure.navigation.FloorHome
+import com.tecnotactil.smartwms.infrastructure.navigation.FloorPacking
+import com.tecnotactil.smartwms.infrastructure.navigation.FloorPicking
+import com.tecnotactil.smartwms.infrastructure.navigation.FloorPutaway
+import com.tecnotactil.smartwms.infrastructure.navigation.FloorReceiving
+import com.tecnotactil.smartwms.infrastructure.navigation.FloorShipping
 import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import io.ktor.client.engine.cio.CIO
 import kotlinx.coroutines.launch
@@ -71,8 +80,6 @@ import org.koin.compose.koinInject
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import java.io.File
-
-private enum class FloorDest { Home, Receiving, Putaway, Picking, Packing, Shipping }
 
 private fun desktopPreferencesPath(): String {
     val dir = File(System.getProperty("user.home"), ".smartwms")
@@ -108,7 +115,6 @@ private fun AuthGate() {
     var ready by remember { mutableStateOf(false) }
     var authenticated by remember { mutableStateOf(false) }
     var warehouseReady by remember { mutableStateOf(false) }
-    var dest by remember { mutableStateOf(FloorDest.Home) }
 
     LaunchedEffect(Unit) {
         session.restore()
@@ -146,71 +152,107 @@ private fun AuthGate() {
             }
             WarehousePickerScreen(stateHolder = pickerState)
         }
-        dest == FloorDest.Receiving -> {
-            val lookup: LookupPurchaseOrderUseCase = koinInject()
-            val receive: ReceiveGoodsUseCase = koinInject()
-            val st = remember(lookup, receive) {
-                ReceivingLookupState(lookupPurchaseOrder = lookup, receiveGoods = receive)
-            }
-            Column {
-                Button(onClick = { dest = FloorDest.Home }, modifier = Modifier.padding(8.dp)) {
-                    Text("← Floor home")
-                }
-                ReceivingLookupScreen(stateHolder = st)
-            }
-        }
-        dest == FloorDest.Putaway -> {
-            val listPending: ListPendingPutawayUseCase = koinInject()
-            val suggestUc: SuggestPutawayUseCase = koinInject()
-            val confirmUc: ConfirmPutawayUseCase = koinInject()
-            val st = remember(listPending, suggestUc, confirmUc, warehouseContext) {
-                PutawayState(listPending, suggestUc, confirmUc, warehouseContext)
-            }
-            PutawayScreen(stateHolder = st, onBack = { dest = FloorDest.Home })
-        }
-        dest == FloorDest.Picking -> {
-            val getBatch: GetActiveBatchUseCase = koinInject()
-            val getNext: GetNextPickTaskUseCase = koinInject()
-            val confirm: ConfirmPickUseCase = koinInject()
-            val short: ShortPickUseCase = koinInject()
-            val complete: CompleteBatchUseCase = koinInject()
-            val st = remember(getBatch, getNext, confirm, short, complete) {
-                PickingState(getBatch, getNext, confirm, short, complete)
-            }
-            PickingScreen(stateHolder = st, onBack = { dest = FloorDest.Home })
-        }
-        dest == FloorDest.Packing -> {
-            val load: LoadPackingOrderUseCase = koinInject()
-            val verify: VerifyPackItemUseCase = koinInject()
-            val complete: CompletePackingUseCase = koinInject()
-            val st = remember(load, verify, complete) { PackingState(load, verify, complete) }
-            PackingScreen(stateHolder = st, onBack = { dest = FloorDest.Home })
-        }
-        dest == FloorDest.Shipping -> {
-            val load: LoadShippingOrderUseCase = koinInject()
-            val fulfill: FulfillShipmentUseCase = koinInject()
-            val st = remember(load, fulfill) { ShippingState(load, fulfill) }
-            ShippingScreen(stateHolder = st, onBack = { dest = FloorDest.Home })
-        }
-        else -> FloorHome(
+        else -> FloorNavHost(
             warehouseId = warehouseContext.activeWarehouseId,
             userName = session.getUser()?.username,
-            onReceiving = { dest = FloorDest.Receiving },
-            onPutaway = { dest = FloorDest.Putaway },
-            onPicking = { dest = FloorDest.Picking },
-            onPacking = { dest = FloorDest.Packing },
-            onShipping = { dest = FloorDest.Shipping },
             onLogout = {
                 authenticated = false
                 warehouseReady = false
-                dest = FloorDest.Home
             },
         )
     }
 }
 
 @Composable
-private fun FloorHome(
+private fun FloorNavHost(
+    warehouseId: Int?,
+    userName: String?,
+    onLogout: () -> Unit,
+) {
+    val backStack = rememberNavBackStack(FloorHome)
+    val warehouseContext: WarehouseContext = koinInject()
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        entryProvider = entryProvider {
+            entry<FloorHome> {
+                FloorHomeScreen(
+                    warehouseId = warehouseId,
+                    userName = userName,
+                    onReceiving = { backStack.add(FloorReceiving) },
+                    onPutaway = { backStack.add(FloorPutaway) },
+                    onPicking = { backStack.add(FloorPicking) },
+                    onPacking = { backStack.add(FloorPacking) },
+                    onShipping = { backStack.add(FloorShipping) },
+                    onLogout = onLogout,
+                )
+            }
+            entry<FloorReceiving> {
+                val lookup: LookupPurchaseOrderUseCase = koinInject()
+                val receive: ReceiveGoodsUseCase = koinInject()
+                val st = remember(lookup, receive) {
+                    ReceivingLookupState(lookupPurchaseOrder = lookup, receiveGoods = receive)
+                }
+                Column {
+                    Button(
+                        onClick = { backStack.removeLastOrNull() },
+                        modifier = Modifier.padding(8.dp),
+                    ) { Text("← Floor home") }
+                    ReceivingLookupScreen(stateHolder = st)
+                }
+            }
+            entry<FloorPutaway> {
+                val listPending: ListPendingPutawayUseCase = koinInject()
+                val suggestUc: SuggestPutawayUseCase = koinInject()
+                val confirmUc: ConfirmPutawayUseCase = koinInject()
+                val st = remember(listPending, suggestUc, confirmUc, warehouseContext) {
+                    PutawayState(listPending, suggestUc, confirmUc, warehouseContext)
+                }
+                PutawayScreen(
+                    stateHolder = st,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
+            entry<FloorPicking> {
+                val getBatch: GetActiveBatchUseCase = koinInject()
+                val getNext: GetNextPickTaskUseCase = koinInject()
+                val confirm: ConfirmPickUseCase = koinInject()
+                val short: ShortPickUseCase = koinInject()
+                val complete: CompleteBatchUseCase = koinInject()
+                val st = remember(getBatch, getNext, confirm, short, complete) {
+                    PickingState(getBatch, getNext, confirm, short, complete)
+                }
+                PickingScreen(
+                    stateHolder = st,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
+            entry<FloorPacking> {
+                val load: LoadPackingOrderUseCase = koinInject()
+                val verify: VerifyPackItemUseCase = koinInject()
+                val complete: CompletePackingUseCase = koinInject()
+                val st = remember(load, verify, complete) { PackingState(load, verify, complete) }
+                PackingScreen(
+                    stateHolder = st,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
+            entry<FloorShipping> {
+                val load: LoadShippingOrderUseCase = koinInject()
+                val fulfill: FulfillShipmentUseCase = koinInject()
+                val st = remember(load, fulfill) { ShippingState(load, fulfill) }
+                ShippingScreen(
+                    stateHolder = st,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun FloorHomeScreen(
     warehouseId: Int?,
     userName: String?,
     onReceiving: () -> Unit,
