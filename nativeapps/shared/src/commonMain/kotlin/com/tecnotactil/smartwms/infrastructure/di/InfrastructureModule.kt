@@ -9,6 +9,7 @@ import com.tecnotactil.smartwms.infrastructure.cache.InMemoryPreferencesStore
 import com.tecnotactil.smartwms.infrastructure.cache.PreferencesStore
 import com.tecnotactil.smartwms.infrastructure.db.InMemoryOutboxRepository
 import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
+import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncWorker
 import com.tecnotactil.smartwms.infrastructure.db.RoomOutboxRepository
 import com.tecnotactil.smartwms.infrastructure.db.SmartWmsDatabase
 import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
@@ -63,4 +64,6 @@ fun infrastructureModule(
     } else {
         single<OutboxRepository> { InMemoryOutboxRepository() }
     }
+
+    single { OutboxSyncWorker(outbox = get(), api = get()) }
 }
