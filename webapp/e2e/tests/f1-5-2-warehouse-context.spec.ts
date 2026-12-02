@@ -38,7 +38,7 @@ test.describe('F1.5.2 — contexto de almacén en navegador', () => {
 		await expect(picker).toContainText('WH-R2-E2E');
 
 		await picker.click();
-		const options = page.getByRole('listbox', { name: 'Almacén activo' }).getByRole('option');
+		const options = page.locator('.warehouse .menu [role="option"]');
 		await expect(options).toHaveCount(1);
 		await expect(options.first()).toContainText('WH-R2-E2E');
 	});
