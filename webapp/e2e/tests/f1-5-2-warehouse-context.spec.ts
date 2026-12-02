@@ -1,8 +1,11 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
 const authTimeout = 15_000;
 const warehousePicker = '.warehouse .trigger';
 const warehouseStorageKey = 'sentry_warehouse_id';
+const composeFile = fileURLToPath(new URL('../../../docker-compose.r2-e2e.yml', import.meta.url));
 
 async function login(page: Page, username: string) {
 	await page.goto('/login', { waitUntil: 'domcontentloaded' });
@@ -26,6 +29,19 @@ async function assignedWarehouseIds(page: Page): Promise<number[]> {
 		const me = await response.json();
 		return me.warehouse_ids as number[];
 	});
+}
+
+/** Mutates only the dedicated smart-wms-r2-e2e PostgreSQL container. */
+function setReceivingUserAssignment(assigned: boolean): void {
+	const assignment = assigned
+		? 'ARRAY[warehouse_id]'
+		: "'{}'::integer[]";
+	const sql = `UPDATE users SET warehouse_ids = ${assignment} WHERE username = 'r2_user';`;
+	execFileSync('docker', [
+		'compose', '-f', composeFile, '-p', 'smart-wms-r2-e2e',
+		'exec', '-T', 'db', 'psql', '-v', 'ON_ERROR_STOP=1',
+		'-U', 'sentry', '-d', 'sentry_test', '-c', sql
+	], { stdio: 'pipe' });
 }
 
 test.describe('F1.5.2 — contexto de almacén en navegador', () => {
@@ -75,5 +91,88 @@ test.describe('F1.5.2 — contexto de almacén en navegador', () => {
 		await expect.poll(() =>
 			page.evaluate((key) => sessionStorage.getItem(key), warehouseStorageKey)
 		).toBeNull();
+	});
+
+	test('revocación de asignación durante la sesión invalida el almacén activo', async ({ page }) => {
+		await login(page, 'r2_user');
+		const picker = page.locator(warehousePicker);
+		await expect(picker).toBeVisible({ timeout: authTimeout });
+		expect(await assignedWarehouseIds(page)).toHaveLength(1);
+
+		// Ensure the next navigation changes pathname and forces a fresh /me validation.
+		await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+		try {
+			setReceivingUserAssignment(false);
+			await page.goto('/receiving', { waitUntil: 'domcontentloaded' });
+
+			await expect(page.getByText('No tienes almacenes activos asignados.')).toBeVisible({
+				timeout: authTimeout
+			});
+			await expect(picker).toBeDisabled();
+			await expect.poll(() => assignedWarehouseIds(page)).toEqual([]);
+			await expect.poll(() =>
+				page.evaluate((key) => sessionStorage.getItem(key), warehouseStorageKey)
+			).toBeNull();
+		} finally {
+			// Restore the fixture even when an assertion fails, so later E2E specs stay isolated.
+			setReceivingUserAssignment(true);
+		}
+	});
+
+	test('cambiar almacén aborta una petición pendiente de la generación anterior', async ({ page }) => {
+		await login(page, 'admin');
+		const picker = page.locator(warehousePicker);
+		await expect(picker).toBeVisible({ timeout: authTimeout });
+		await expect(picker).toBeEnabled();
+
+		let releaseRoute: (() => void) | undefined;
+		let routeReached!: () => void;
+		const pendingRouteReached = new Promise<void>((resolve) => {
+			routeReached = resolve;
+		});
+		const routeHold = new Promise<void>((resolve) => {
+			releaseRoute = resolve;
+		});
+
+		await page.route('**/api/auth/me?f1_5_2_pending=1', async (route) => {
+			routeReached();
+			await routeHold;
+			await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+		});
+
+		try {
+			await page.evaluate(async () => {
+				const scope = await import('/src/core/infrastructure/warehouse/WarehouseRequestScope.ts');
+				const request = scope.beginWarehouseScopedRequest();
+				const outcome = fetch('/api/auth/me?f1_5_2_pending=1', {
+					credentials: 'include',
+					signal: request.signal
+				}).then(
+					() => 'resolved',
+					(error: Error) => error.name
+				);
+				(window as any).__f1_5_2_pending = { request, outcome };
+			});
+			await pendingRouteReached;
+
+			const currentLabel = await picker.innerText();
+			const targetCode = currentLabel.includes('APT-LAB') ? 'WH-R2-E2E' : 'APT-LAB';
+			await picker.click();
+			const target = page.locator('.warehouse .menu [role="option"]').filter({ hasText: targetCode });
+			await expect(target).toHaveCount(1);
+			await target.locator('button').click();
+
+			await expect.poll(() =>
+				page.evaluate(async () => (window as any).__f1_5_2_pending.outcome)
+			).toBe('AbortError');
+			const requestState = await page.evaluate(() => ({
+				aborted: (window as any).__f1_5_2_pending.request.signal.aborted,
+				current: (window as any).__f1_5_2_pending.request.isCurrent()
+			}));
+			expect(requestState).toEqual({ aborted: true, current: false });
+		} finally {
+			releaseRoute?.();
+			await page.unroute('**/api/auth/me?f1_5_2_pending=1');
+		}
 	});
 });
