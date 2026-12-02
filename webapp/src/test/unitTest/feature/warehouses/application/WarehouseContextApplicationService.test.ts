@@ -20,6 +20,7 @@ describe('WarehouseContextApplicationService', () => {
 		const execute = vi.fn().mockResolvedValue(catalog);
 		const service = new WarehouseContextApplicationService({ execute });
 		const snapshot = await service.load({ authority: admin, savedId: 2 });
+		if (snapshot === null) throw new Error('Expected a current warehouse context snapshot');
 		expect(execute).toHaveBeenCalledOnce();
 		expect(snapshot.activeId).toBe(2);
 		expect(snapshot.selectableIds).toEqual([1, 2]);
@@ -76,6 +77,7 @@ describe('WarehouseContextApplicationService', () => {
 			authority: receivingUser, warehouseId: null, selectableIds: []
 		})).toThrow('No active warehouse');
 	});
+
 	it('discards a catalog response after the application load is invalidated', async () => {
 		let finish!: (value: Warehouse[]) => void;
 		const execute = vi.fn(() => new Promise<Warehouse[]>((resolve) => { finish = resolve; }));
@@ -103,5 +105,4 @@ describe('WarehouseContextApplicationService', () => {
 		const service = new WarehouseContextApplicationService({ execute });
 		await expect(service.load({ authority: admin, savedId: 1 })).rejects.toThrow('catalog unavailable');
 	});
-
 });
