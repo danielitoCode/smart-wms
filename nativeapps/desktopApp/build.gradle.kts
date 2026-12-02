@@ -17,6 +17,9 @@ dependencies {
     implementation(project(":feature:shipping"))
 
     implementation(compose.desktop.currentOs)
+    implementation(compose.material3)
+    implementation(libs.compose.material3)
+    implementation(libs.navigation3.ui)
     implementation(libs.kotlinx.coroutinesSwing)
     implementation(libs.compose.uiToolingPreview)
     implementation(libs.koin.compose)

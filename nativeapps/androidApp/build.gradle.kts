@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.composeMultiplatform)
 }
 
 kotlin {
@@ -21,6 +22,9 @@ dependencies {
     implementation(project(":feature:shipping"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(compose.material3)
+    implementation(libs.compose.material3)
+    implementation(libs.navigation3.ui)
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
     implementation(libs.koin.android)
