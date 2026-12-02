@@ -9,6 +9,7 @@ import com.tecnotactil.smartwms.infrastructure.cache.InMemoryPreferencesStore
 import com.tecnotactil.smartwms.infrastructure.cache.PreferencesStore
 import com.tecnotactil.smartwms.infrastructure.db.InMemoryOutboxRepository
 import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
+import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncScheduler
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncWorker
 import com.tecnotactil.smartwms.infrastructure.db.RoomOutboxRepository
 import com.tecnotactil.smartwms.infrastructure.db.SmartWmsDatabase
@@ -56,7 +57,6 @@ fun infrastructureModule(
         )
     }
 
-    // Room offline-first (outbox). Null path → in-memory for unit tests.
     if (databasePath != null) {
         single { SmartWmsDatabase.create(databasePath) }
         single { get<SmartWmsDatabase>().outboxDao() }
@@ -66,4 +66,5 @@ fun infrastructureModule(
     }
 
     single { OutboxSyncWorker(outbox = get(), api = get()) }
+    single { OutboxSyncScheduler(worker = get()) }
 }

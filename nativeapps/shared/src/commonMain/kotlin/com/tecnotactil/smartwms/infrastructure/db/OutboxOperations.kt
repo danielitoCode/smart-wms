@@ -17,4 +17,5 @@ object OutboxOperation {
     const val SHORT_PICK = "short_pick"
     const val COMPLETE_BATCH = "complete_batch"
     const val RECEIVE = "receive"
+    const val CONFIRM_PUTAWAY = "confirm_putaway"
 }

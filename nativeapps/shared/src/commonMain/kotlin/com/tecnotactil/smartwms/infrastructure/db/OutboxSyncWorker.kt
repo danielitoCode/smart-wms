@@ -31,7 +31,7 @@ class OutboxSyncWorker(
 
     /**
      * Process up to [limit] ready rows once.
-     * Safe to call from UI (manual Sync) or a background loop.
+     * Safe to call from UI (manual Sync) or [OutboxSyncScheduler].
      */
     suspend fun syncOnce(limit: Int = 25): SyncResult = mutex.withLock {
         val ready = outbox.listReady(limit)
@@ -57,7 +57,6 @@ class OutboxSyncWorker(
             outbox.markInFlight(entry.id)
             try {
                 val body = json.parseToJsonElement(entry.payloadJson)
-                // Response body is ignored — side effect on server is what matters.
                 api.post<JsonElement>(path, body = body)
                 outbox.markDone(entry.id)
                 succeeded++
@@ -65,8 +64,6 @@ class OutboxSyncWorker(
                 val msg = e.message ?: "HTTP ${e.status}"
                 outbox.markFailed(entry.id, msg)
                 failed++
-                // Network: leave FAILED so the next pass retries.
-                // 4xx business errors also FAILED (operator can inspect lastError).
             } catch (e: Throwable) {
                 outbox.markFailed(entry.id, e.message ?: "Sync error")
                 failed++
@@ -89,6 +86,7 @@ class OutboxSyncWorker(
             OutboxOperation.SHORT_PICK -> "/api/picking/short"
             OutboxOperation.COMPLETE_BATCH -> "/api/picking/complete-batch"
             OutboxOperation.RECEIVE -> "/api/receiving/receive"
+            OutboxOperation.CONFIRM_PUTAWAY -> "/api/putaway/confirm"
             else -> null
         }
     }

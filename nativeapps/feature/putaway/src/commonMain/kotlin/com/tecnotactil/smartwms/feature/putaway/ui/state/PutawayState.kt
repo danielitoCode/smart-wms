@@ -1,12 +1,17 @@
 package com.tecnotactil.smartwms.feature.putaway.ui.state
 
+import com.tecnotactil.smartwms.feature.putaway.data.dto.ConfirmPutawayRequestDto
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.ConfirmPutawayInput
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.PendingPutawayItem
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.PutawaySuggestion
 import com.tecnotactil.smartwms.feature.putaway.domain.usecase.ConfirmPutawayUseCase
 import com.tecnotactil.smartwms.feature.putaway.domain.usecase.ListPendingPutawayUseCase
 import com.tecnotactil.smartwms.feature.putaway.domain.usecase.SuggestPutawayUseCase
+import com.tecnotactil.smartwms.infrastructure.api.ApiError
 import com.tecnotactil.smartwms.infrastructure.api.toUserMessage
+import com.tecnotactil.smartwms.infrastructure.db.OutboxFeature
+import com.tecnotactil.smartwms.infrastructure.db.OutboxOperation
+import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
 import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +21,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 data class PutawayUiState(
     val loading: Boolean = false,
@@ -27,6 +34,7 @@ data class PutawayUiState(
     val qtyText: String = "",
     val error: String? = null,
     val successMessage: String? = null,
+    val queuedOffline: Boolean = false,
 )
 
 class PutawayState(
@@ -34,15 +42,19 @@ class PutawayState(
     private val suggest: SuggestPutawayUseCase,
     private val confirm: ConfirmPutawayUseCase,
     private val warehouseContext: WarehouseContext,
+    private val outbox: OutboxRepository,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
+    private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
     private val _state = MutableStateFlow(PutawayUiState())
     val state: StateFlow<PutawayUiState> = _state.asStateFlow()
 
     fun load() {
         if (_state.value.loading) return
         scope.launch {
-            _state.update { it.copy(loading = true, error = null, successMessage = null) }
+            _state.update {
+                it.copy(loading = true, error = null, successMessage = null, queuedOffline = false)
+            }
             try {
                 val warehouseId = warehouseContext.requireWarehouseId()
                 val items = listPending.execute(warehouseId)
@@ -69,6 +81,7 @@ class PutawayState(
                 suggestion = null,
                 error = null,
                 successMessage = null,
+                queuedOffline = false,
             )
         }
         scope.launch {
@@ -111,18 +124,19 @@ class PutawayState(
             _state.update { it.copy(error = "quantity must be greater than 0") }
             return
         }
+        val input = ConfirmPutawayInput(
+            itemId = item.itemId,
+            fromBinId = item.binId,
+            toBinId = toBinId,
+            quantity = qty,
+            lotNumber = item.lotNumber,
+        )
         scope.launch {
-            _state.update { it.copy(confirming = true, error = null, successMessage = null) }
+            _state.update {
+                it.copy(confirming = true, error = null, successMessage = null, queuedOffline = false)
+            }
             try {
-                val result = confirm.execute(
-                    ConfirmPutawayInput(
-                        itemId = item.itemId,
-                        fromBinId = item.binId,
-                        toBinId = toBinId,
-                        quantity = qty,
-                        lotNumber = item.lotNumber,
-                    ),
-                )
+                val result = confirm.execute(input)
                 _state.update {
                     it.copy(
                         confirming = false,
@@ -134,11 +148,39 @@ class PutawayState(
                 }
                 load()
             } catch (e: Throwable) {
-                _state.update {
-                    it.copy(
-                        confirming = false,
-                        error = toUserMessage(e, "No se pudo confirmar putaway"),
+                if (e is ApiError && e.isNetwork) {
+                    val payload = json.encodeToString(
+                        ConfirmPutawayRequestDto(
+                            itemId = input.itemId,
+                            fromBinId = input.fromBinId,
+                            toBinId = input.toBinId,
+                            quantity = input.quantity,
+                            lotNumber = input.lotNumber,
+                        ),
                     )
+                    outbox.enqueue(
+                        feature = OutboxFeature.PUTAWAY,
+                        operation = OutboxOperation.CONFIRM_PUTAWAY,
+                        payloadJson = payload,
+                        warehouseId = warehouseContext.activeWarehouseId,
+                    )
+                    _state.update {
+                        it.copy(
+                            confirming = false,
+                            queuedOffline = true,
+                            successMessage = "Sin red · putaway encolado para sync",
+                            error = null,
+                            selected = null,
+                            suggestion = null,
+                        )
+                    }
+                } else {
+                    _state.update {
+                        it.copy(
+                            confirming = false,
+                            error = toUserMessage(e, "No se pudo confirmar putaway"),
+                        )
+                    }
                 }
             }
         }
