@@ -87,7 +87,7 @@ export function createWarehouseSelectionState() {
 				savedId: readSavedId(),
 				previousId: warehouseId
 			});
-			if (epoch !== loadEpoch) return;
+			if (epoch !== loadEpoch || snapshot == null) return;
 
 			catalogLoadFailed = false;
 			warehouses = snapshot.catalog;
@@ -115,6 +115,13 @@ export function createWarehouseSelectionState() {
 
 	async function syncFromUser(user: AuthUser | null) {
 		if (!user) {
+			loadEpoch += 1;
+			contextApplication.cancelPendingLoads();
+			loading = false;
+			authorityRole = 'USER';
+			assignedIds = [];
+			allowedPages = [];
+			canSelect = false;
 			warehouses = [];
 			selectableIds = [];
 			applyActiveId(null);
