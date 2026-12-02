@@ -76,4 +76,14 @@ describe('WarehouseContextApplicationService', () => {
 			authority: receivingUser, warehouseId: null, selectableIds: []
 		})).toThrow('No active warehouse');
 	});
+	it('discards a catalog response after the application load is invalidated', async () => {
+		let finish!: (value: Warehouse[]) => void;
+		const execute = vi.fn(() => new Promise<Warehouse[]>((resolve) => { finish = resolve; }));
+		const service = new WarehouseContextApplicationService({ execute });
+		const pending = service.load({ authority: admin, savedId: 1 });
+		service.cancelPendingLoads();
+		finish(catalog);
+		await expect(pending).resolves.toBeNull();
+	});
+
 });
