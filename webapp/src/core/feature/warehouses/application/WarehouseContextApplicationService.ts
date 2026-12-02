@@ -37,6 +37,10 @@ export class WarehouseContextApplicationService {
 		});
 	}
 
+	canSelect(authority: WarehouseAuthority): boolean {
+		return canSelectWarehouseContext(authority);
+	}
+
 	resolve(input: {
 		authority: WarehouseAuthority;
 		catalog: Warehouse[];
