@@ -37,9 +37,12 @@ import com.tecnotactil.smartwms.feature.packing.ui.state.PackingState
 import com.tecnotactil.smartwms.feature.picking.di.pickingModule
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.CompleteBatchUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.ConfirmPickUseCase
+import com.tecnotactil.smartwms.feature.picking.domain.usecase.CreateBatchUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.GetActiveBatchUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.GetNextPickTaskUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.ShortPickUseCase
+import com.tecnotactil.smartwms.feature.picking.domain.usecase.WaveCreateUseCase
+import com.tecnotactil.smartwms.feature.picking.domain.usecase.WaveValidateUseCase
 import com.tecnotactil.smartwms.feature.picking.ui.screens.PickingScreen
 import com.tecnotactil.smartwms.feature.picking.ui.state.PickingState
 import com.tecnotactil.smartwms.feature.putaway.di.putawayModule
@@ -220,8 +223,24 @@ private fun FloorNavHost(
                 val confirm: ConfirmPickUseCase = koinInject()
                 val short: ShortPickUseCase = koinInject()
                 val complete: CompleteBatchUseCase = koinInject()
-                val st = remember(getBatch, getNext, confirm, short, complete) {
-                    PickingState(getBatch, getNext, confirm, short, complete)
+                val waveValidate: WaveValidateUseCase = koinInject()
+                val waveCreate: WaveCreateUseCase = koinInject()
+                val createBatch: CreateBatchUseCase = koinInject()
+                val st = remember(
+                    getBatch, getNext, confirm, short, complete,
+                    waveValidate, waveCreate, createBatch, warehouseContext,
+                ) {
+                    PickingState(
+                        getActiveBatch = getBatch,
+                        getNextTask = getNext,
+                        confirmPick = confirm,
+                        shortPick = short,
+                        completeBatch = complete,
+                        waveValidate = waveValidate,
+                        waveCreate = waveCreate,
+                        createBatch = createBatch,
+                        warehouseContext = warehouseContext,
+                    )
                 }
                 PickingScreen(
                     stateHolder = st,
