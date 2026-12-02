@@ -181,7 +181,6 @@ export function createWarehouseSelectionState() {
 	}
 
 	async function reload(user: AuthUser | null) {
-		initialized = false;
 		await load(user);
 	}
 
