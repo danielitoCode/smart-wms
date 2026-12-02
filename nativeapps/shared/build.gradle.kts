@@ -88,6 +88,9 @@ kotlin {
             implementation(libs.ktor.serialization.kotlinx.json)
             implementation(libs.kotlinx.serialization.json)
 
+            // Async Image
+            implementation(libs.coil.compose)
+
             // Offline + cache
             implementation(libs.room3.runtime)
             implementation(libs.sqlite.bundled)
