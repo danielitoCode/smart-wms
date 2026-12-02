@@ -144,14 +144,16 @@ test.describe('F1.5.2 — contexto de almacén en navegador', () => {
 
 		try {
 			await page.evaluate(async () => {
-				const scope = await import('/src/core/infrastructure/warehouse/WarehouseRequestScope.ts');
+				const [scope, api] = await Promise.all([
+					import('/src/core/infrastructure/warehouse/WarehouseRequestScope.ts'),
+					import('/src/core/infrastructure/api/ApiClient.ts')
+				]);
 				const request = scope.beginWarehouseScopedRequest();
-				const outcome = fetch('/api/auth/me?f1_5_2_pending=1', {
-					credentials: 'include',
+				const outcome = api.apiClient.get('/api/auth/me?f1_5_2_pending=1', {
 					signal: request.signal
 				}).then(
 					() => 'resolved',
-					(error: Error) => error.name
+					(error: { code?: string; name?: string }) => error.code ?? error.name ?? 'unknown'
 				);
 				(window as any).__f1_5_2_pending = { request, outcome };
 			});
@@ -166,7 +168,7 @@ test.describe('F1.5.2 — contexto de almacén en navegador', () => {
 
 			await expect.poll(() =>
 				page.evaluate(async () => (window as any).__f1_5_2_pending.outcome)
-			).toBe('AbortError');
+			).toBe('cancelled');
 			const requestState = await page.evaluate(() => ({
 				aborted: (window as any).__f1_5_2_pending.request.signal.aborted,
 				current: (window as any).__f1_5_2_pending.request.isCurrent()
