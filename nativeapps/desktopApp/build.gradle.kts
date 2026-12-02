@@ -13,12 +13,11 @@ dependencies {
     implementation(project(":feature:receiving"))
     implementation(project(":feature:putaway"))
     implementation(project(":feature:picking"))
+    implementation(project(":feature:packing"))
 
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutinesSwing)
-
     implementation(libs.compose.uiToolingPreview)
-
     implementation(libs.koin.compose)
     implementation(libs.ktor.client.cio)
 }
@@ -26,7 +25,6 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "com.tecnotactil.smartwms.MainKt"
-
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "com.tecnotactil.smartwms"

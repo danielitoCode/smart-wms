@@ -25,6 +25,12 @@ import com.tecnotactil.smartwms.feature.auth.domain.usecase.LoginUseCase
 import com.tecnotactil.smartwms.feature.auth.domain.usecase.LogoutUseCase
 import com.tecnotactil.smartwms.feature.auth.ui.screens.LoginScreen
 import com.tecnotactil.smartwms.feature.auth.ui.state.LoginState
+import com.tecnotactil.smartwms.feature.packing.di.packingModule
+import com.tecnotactil.smartwms.feature.packing.domain.usecase.CompletePackingUseCase
+import com.tecnotactil.smartwms.feature.packing.domain.usecase.LoadPackingOrderUseCase
+import com.tecnotactil.smartwms.feature.packing.domain.usecase.VerifyPackItemUseCase
+import com.tecnotactil.smartwms.feature.packing.ui.screens.PackingScreen
+import com.tecnotactil.smartwms.feature.packing.ui.state.PackingState
 import com.tecnotactil.smartwms.feature.picking.di.pickingModule
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.CompleteBatchUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.ConfirmPickUseCase
@@ -59,30 +65,25 @@ import org.koin.compose.koinInject
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 
-private enum class FloorDest { Home, Receiving, Putaway, Picking }
+private enum class FloorDest { Home, Receiving, Putaway, Picking, Packing }
 
 fun main() {
     if (GlobalContext.getOrNull() == null) {
         startKoin {
             modules(
-                infrastructureModule(
-                    engineFactory = CIO,
-                    apiConfig = ApiConfig(baseUrl = "http://127.0.0.1:5000"),
-                ),
+                infrastructureModule(engineFactory = CIO, apiConfig = ApiConfig(baseUrl = "http://127.0.0.1:5000")),
                 authModule,
                 warehousesModule,
                 receivingModule,
                 putawayModule,
                 pickingModule,
+                packingModule,
             )
         }
     }
-
     application {
         Window(onCloseRequest = ::exitApplication, title = "Smart WMS") {
-            KoinContext {
-                App { AuthGate() }
-            }
+            KoinContext { App { AuthGate() } }
         }
     }
 }
@@ -106,7 +107,6 @@ private fun AuthGate() {
         }
         ready = true
     }
-
     if (!ready) return
 
     when {
@@ -136,33 +136,24 @@ private fun AuthGate() {
         dest == FloorDest.Receiving -> {
             val lookup: LookupPurchaseOrderUseCase = koinInject()
             val receive: ReceiveGoodsUseCase = koinInject()
-            val receivingState = remember(lookup, receive) {
+            val st = remember(lookup, receive) {
                 ReceivingLookupState(lookupPurchaseOrder = lookup, receiveGoods = receive)
             }
             Column {
-                Button(
-                    onClick = { dest = FloorDest.Home },
-                    modifier = Modifier.padding(8.dp),
-                ) { Text("← Floor home") }
-                ReceivingLookupScreen(stateHolder = receivingState)
+                Button(onClick = { dest = FloorDest.Home }, modifier = Modifier.padding(8.dp)) {
+                    Text("← Floor home")
+                }
+                ReceivingLookupScreen(stateHolder = st)
             }
         }
         dest == FloorDest.Putaway -> {
             val listPending: ListPendingPutawayUseCase = koinInject()
             val suggestUc: SuggestPutawayUseCase = koinInject()
             val confirmUc: ConfirmPutawayUseCase = koinInject()
-            val putawayState = remember(listPending, suggestUc, confirmUc, warehouseContext) {
-                PutawayState(
-                    listPending = listPending,
-                    suggest = suggestUc,
-                    confirm = confirmUc,
-                    warehouseContext = warehouseContext,
-                )
+            val st = remember(listPending, suggestUc, confirmUc, warehouseContext) {
+                PutawayState(listPending, suggestUc, confirmUc, warehouseContext)
             }
-            PutawayScreen(
-                stateHolder = putawayState,
-                onBack = { dest = FloorDest.Home },
-            )
+            PutawayScreen(stateHolder = st, onBack = { dest = FloorDest.Home })
         }
         dest == FloorDest.Picking -> {
             val getBatch: GetActiveBatchUseCase = koinInject()
@@ -170,34 +161,33 @@ private fun AuthGate() {
             val confirm: ConfirmPickUseCase = koinInject()
             val short: ShortPickUseCase = koinInject()
             val complete: CompleteBatchUseCase = koinInject()
-            val pickingState = remember(getBatch, getNext, confirm, short, complete) {
-                PickingState(
-                    getActiveBatch = getBatch,
-                    getNextTask = getNext,
-                    confirmPick = confirm,
-                    shortPick = short,
-                    completeBatch = complete,
-                )
+            val st = remember(getBatch, getNext, confirm, short, complete) {
+                PickingState(getBatch, getNext, confirm, short, complete)
             }
-            PickingScreen(
-                stateHolder = pickingState,
-                onBack = { dest = FloorDest.Home },
-            )
+            PickingScreen(stateHolder = st, onBack = { dest = FloorDest.Home })
         }
-        else -> {
-            FloorHome(
-                warehouseId = warehouseContext.activeWarehouseId,
-                userName = session.getUser()?.username,
-                onReceiving = { dest = FloorDest.Receiving },
-                onPutaway = { dest = FloorDest.Putaway },
-                onPicking = { dest = FloorDest.Picking },
-                onLogout = {
-                    authenticated = false
-                    warehouseReady = false
-                    dest = FloorDest.Home
-                },
-            )
+        dest == FloorDest.Packing -> {
+            val load: LoadPackingOrderUseCase = koinInject()
+            val verify: VerifyPackItemUseCase = koinInject()
+            val complete: CompletePackingUseCase = koinInject()
+            val st = remember(load, verify, complete) {
+                PackingState(load, verify, complete)
+            }
+            PackingScreen(stateHolder = st, onBack = { dest = FloorDest.Home })
         }
+        else -> FloorHome(
+            warehouseId = warehouseContext.activeWarehouseId,
+            userName = session.getUser()?.username,
+            onReceiving = { dest = FloorDest.Receiving },
+            onPutaway = { dest = FloorDest.Putaway },
+            onPicking = { dest = FloorDest.Picking },
+            onPacking = { dest = FloorDest.Packing },
+            onLogout = {
+                authenticated = false
+                warehouseReady = false
+                dest = FloorDest.Home
+            },
+        )
     }
 }
 
@@ -208,11 +198,11 @@ private fun FloorHome(
     onReceiving: () -> Unit,
     onPutaway: () -> Unit,
     onPicking: () -> Unit,
+    onPacking: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val logout: LogoutUseCase = koinInject()
     val scope = rememberCoroutineScope()
-
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -226,6 +216,7 @@ private fun FloorHome(
         Button(onClick = onReceiving, modifier = Modifier.fillMaxWidth()) { Text("Receiving") }
         Button(onClick = onPutaway, modifier = Modifier.fillMaxWidth()) { Text("Putaway") }
         Button(onClick = onPicking, modifier = Modifier.fillMaxWidth()) { Text("Picking") }
+        Button(onClick = onPacking, modifier = Modifier.fillMaxWidth()) { Text("Packing") }
         Button(
             onClick = {
                 scope.launch {

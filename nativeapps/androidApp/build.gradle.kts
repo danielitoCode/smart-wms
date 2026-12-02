@@ -17,12 +17,11 @@ dependencies {
     implementation(project(":feature:receiving"))
     implementation(project(":feature:putaway"))
     implementation(project(":feature:picking"))
+    implementation(project(":feature:packing"))
 
     implementation(libs.androidx.activity.compose)
-
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
-
     implementation(libs.koin.android)
     implementation(libs.koin.compose)
     implementation(libs.ktor.client.okhttp)
@@ -31,7 +30,6 @@ dependencies {
 android {
     namespace = "com.tecnotactil.smartwms"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
-
     defaultConfig {
         applicationId = "com.tecnotactil.smartwms"
         minSdk = libs.versions.android.minSdk.get().toInt()
