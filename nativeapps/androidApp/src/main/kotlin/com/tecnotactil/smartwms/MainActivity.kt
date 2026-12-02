@@ -64,6 +64,7 @@ import com.tecnotactil.smartwms.feature.warehouses.ui.screens.WarehousePickerScr
 import com.tecnotactil.smartwms.feature.warehouses.ui.state.WarehousePickerState
 import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
 import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
+import com.tecnotactil.smartwms.infrastructure.cache.DataStorePreferencesStore
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
 import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import io.ktor.client.engine.okhttp.OkHttp
@@ -82,6 +83,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (GlobalContext.getOrNull() == null) {
+            val prefsPath =
+                filesDir.resolve(DataStorePreferencesStore.DEFAULT_FILE_NAME).absolutePath
             startKoin {
                 androidLogger()
                 androidContext(applicationContext)
@@ -89,6 +92,7 @@ class MainActivity : ComponentActivity() {
                     infrastructureModule(
                         engineFactory = OkHttp,
                         apiConfig = ApiConfig(baseUrl = "http://10.0.2.2:5000"),
+                        preferencesDataStorePath = prefsPath,
                     ),
                     authModule, warehousesModule, receivingModule, putawayModule,
                     pickingModule, packingModule, shippingModule,

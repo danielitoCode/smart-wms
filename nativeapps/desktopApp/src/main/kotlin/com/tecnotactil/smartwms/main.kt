@@ -61,6 +61,7 @@ import com.tecnotactil.smartwms.feature.warehouses.ui.screens.WarehousePickerScr
 import com.tecnotactil.smartwms.feature.warehouses.ui.state.WarehousePickerState
 import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
 import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
+import com.tecnotactil.smartwms.infrastructure.cache.DataStorePreferencesStore
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
 import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import io.ktor.client.engine.cio.CIO
@@ -69,14 +70,25 @@ import org.koin.compose.KoinContext
 import org.koin.compose.koinInject
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
+import java.io.File
 
 private enum class FloorDest { Home, Receiving, Putaway, Picking, Packing, Shipping }
+
+private fun desktopPreferencesPath(): String {
+    val dir = File(System.getProperty("user.home"), ".smartwms")
+    if (!dir.exists()) dir.mkdirs()
+    return File(dir, DataStorePreferencesStore.DEFAULT_FILE_NAME).absolutePath
+}
 
 fun main() {
     if (GlobalContext.getOrNull() == null) {
         startKoin {
             modules(
-                infrastructureModule(engineFactory = CIO, apiConfig = ApiConfig(baseUrl = "http://127.0.0.1:5000")),
+                infrastructureModule(
+                    engineFactory = CIO,
+                    apiConfig = ApiConfig(baseUrl = "http://127.0.0.1:5000"),
+                    preferencesDataStorePath = desktopPreferencesPath(),
+                ),
                 authModule, warehousesModule, receivingModule, putawayModule,
                 pickingModule, packingModule, shippingModule,
             )
