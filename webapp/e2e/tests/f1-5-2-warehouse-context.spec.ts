@@ -108,7 +108,8 @@ test.describe('F1.5.2 — contexto de almacén en navegador', () => {
 			await expect(page.getByText('No tienes almacenes activos asignados.')).toBeVisible({
 				timeout: authTimeout
 			});
-			await expect(picker).toBeDisabled();
+			// With no active/assigned warehouse the application removes the picker entirely.
+			await expect(picker).toHaveCount(0);
 			await expect.poll(() => assignedWarehouseIds(page)).toEqual([]);
 			await expect.poll(() =>
 				page.evaluate((key) => sessionStorage.getItem(key), warehouseStorageKey)
@@ -139,7 +140,12 @@ test.describe('F1.5.2 — contexto de almacén en navegador', () => {
 		await page.route(pendingRouteMatcher, async (route) => {
 			routeReached();
 			await routeHold;
-			await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+			try {
+				await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+			} catch (error) {
+				// AbortController may already have completed the route while this handler was held.
+				if (!String(error).includes('Route is already handled')) throw error;
+			}
 		});
 
 		try {
