@@ -197,10 +197,12 @@ async function setFullEditGrant(enabled: boolean) {
 }
 
 async function openOrder(page: Page, status: 'OPEN' | 'PICKED') {
-	if (new URL(page.url()).pathname === '/sales-orders') {
+	const currentPath = new URL(page.url()).pathname;
+	if (currentPath === '/management/sales-orders') {
 		await page.reload({ waitUntil: 'domcontentloaded' });
 	} else {
-		await page.goto('/sales-orders', { waitUntil: 'domcontentloaded' });
+		// Always enter through the canonical route; /sales-orders is only a legacy alias.
+		await page.goto('/management/sales-orders', { waitUntil: 'domcontentloaded' });
 	}
 	await expect(page.getByRole('button', { name: `SO-F1-4-${status}` })).toBeVisible();
 	await page.getByRole('button', { name: `SO-F1-4-${status}` }).click();
