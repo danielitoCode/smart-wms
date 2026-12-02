@@ -341,6 +341,9 @@ export function createInventoryOverviewState() {
 		get generation() {
 			return warehouseSelection?.generation ?? 0;
 		},
+		get warehouseContextInitialized() {
+			return warehouseSelection?.initialized ?? false;
+		},
 		setWarehouseId,
 		setBinId,
 		setItemId,
