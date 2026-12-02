@@ -73,6 +73,12 @@ jobs:
           python3 "${{ github.workspace }}/.github/scripts/npm_audit_gate.py" --omit=dev
           python3 "${{ github.workspace }}/.github/scripts/npm_audit_gate.py"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: webapp/package-lock.json
+
       - name: Install and validate Svelte webapp
         working-directory: webapp
         run: |
