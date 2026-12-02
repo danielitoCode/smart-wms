@@ -1,12 +1,8 @@
 import { createWarehousesDependencies } from '../../di/warehouses.dependencies';
+import { WarehouseContextApplicationService } from '../../application/WarehouseContextApplicationService';
 import type { Warehouse } from '../../domain/entity/Warehouse';
+import type { WarehouseAuthority } from '../../domain/context/WarehouseContext';
 import type { AuthUser } from '../../../../infrastructure/auth/AuthSession';
-import {
-	assertWarehouseAuthorized,
-	canSelectWarehouseContext,
-	resolveSelectableWarehouseIds,
-	resolveActiveWarehouseId
-} from '../../domain/context/WarehouseContext';
 import {
 	beginWarehouseScopedRequest,
 	getWarehouseGeneration,
@@ -14,6 +10,7 @@ import {
 } from '../../../../infrastructure/warehouse/WarehouseRequestScope';
 
 const deps = createWarehousesDependencies();
+const contextApplication = new WarehouseContextApplicationService(deps.listWarehouses);
 const STORAGE_KEY = 'sentry_warehouse_id';
 
 function readSavedId(): number | null {
@@ -33,6 +30,19 @@ function sameIds(a: readonly number[], b: readonly number[]): boolean {
 	return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
+function buildAuthority(user: AuthUser | null): WarehouseAuthority {
+	return {
+		role: user?.role ?? 'USER',
+		assignedWarehouseIds: [...(user?.warehouseIds ?? [])],
+		allowedPages: user?.allowedPages ?? []
+	};
+}
+
+/**
+ * Reactive presentation adapter for the active warehouse context.
+ * Application owns catalog resolution and authorization orchestration;
+ * this state owns Svelte reactivity, sessionStorage and request notifications.
+ */
 export function createWarehouseSelectionState() {
 	let warehouses = $state<Warehouse[]>([]);
 	let warehouseId = $state<number | null>(null);
@@ -58,44 +68,35 @@ export function createWarehouseSelectionState() {
 		}
 	}
 
-	function buildAuthority(user: AuthUser | null) {
-		return {
-			role: user?.role ?? 'USER',
-			assignedWarehouseIds: [...(user?.warehouseIds ?? [])],
-			allowedPages: user?.allowedPages ?? []
-		};
-	}
-
 	async function load(user: AuthUser | null) {
 		const epoch = ++loadEpoch;
 		loading = true;
 		error = null;
-		const savedId = readSavedId();
 		const authority = buildAuthority(user);
 		authorityRole = authority.role;
 		assignedIds = [...authority.assignedWarehouseIds];
-		canSelect = canSelectWarehouseContext(authority);
+		canSelect = contextApplication.resolve({
+			authority,
+			catalog: [],
+			savedId: null
+		}).canSelect;
 
 		try {
-			// Operational list is authenticated and warehouse-scoped by Flask.
-			// It returns labels only for active warehouses the caller can access;
-			// do not substitute fabricated WH-{id} entries when this request fails.
-			const catalog = await deps.listWarehouses.execute();
+			// The Application service uses the operational, server-scoped catalog.
+			// Never substitute fabricated warehouse labels or trust a saved ID alone.
+			const snapshot = await contextApplication.load({
+				authority,
+				savedId: readSavedId(),
+				previousId: warehouseId
+			});
 			if (epoch !== loadEpoch) return;
 
 			catalogLoadFailed = false;
-			warehouses = catalog;
-			selectableIds = resolveSelectableWarehouseIds(
-				authority,
-				catalog.map((warehouse) => warehouse.id)
-			);
-			const next = resolveActiveWarehouseId({
-				authorizedIds: selectableIds,
-				savedId,
-				previousId: warehouseId
-			});
-			applyActiveId(next, { silent: !initialized });
-			if (next == null) {
+			warehouses = snapshot.catalog;
+			selectableIds = snapshot.selectableIds;
+			canSelect = snapshot.canSelect;
+			applyActiveId(snapshot.activeId, { silent: !initialized });
+			if (snapshot.activeId == null) {
 				error = authority.role === 'ADMIN'
 					? 'No hay almacenes activos disponibles.'
 					: 'No tienes almacenes activos asignados.';
@@ -135,18 +136,16 @@ export function createWarehouseSelectionState() {
 
 		authorityRole = nextAuthority.role;
 		assignedIds = [...nextAuthority.assignedWarehouseIds];
-		canSelect = canSelectWarehouseContext(nextAuthority);
-		selectableIds = resolveSelectableWarehouseIds(
-			nextAuthority,
-			warehouses.map((warehouse) => warehouse.id)
-		);
-		if (warehouseId != null && !selectableIds.includes(warehouseId)) {
-			const next = resolveActiveWarehouseId({
-				authorizedIds: selectableIds,
-				savedId: readSavedId(),
-				previousId: null
-			});
-			applyActiveId(next);
+		const snapshot = contextApplication.resolve({
+			authority: nextAuthority,
+			catalog: warehouses,
+			savedId: readSavedId(),
+			previousId: warehouseId
+		});
+		canSelect = snapshot.canSelect;
+		selectableIds = snapshot.selectableIds;
+		if (warehouseId !== snapshot.activeId) {
+			applyActiveId(snapshot.activeId);
 		} else {
 			persistId(warehouseId);
 		}
@@ -158,21 +157,19 @@ export function createWarehouseSelectionState() {
 	}
 
 	function select(id: number) {
-		if (!canSelect) return;
 		try {
-			assertWarehouseAuthorized(
-				{
+			contextApplication.assertCanSelect({
+				authority: {
 					role: authorityRole,
 					assignedWarehouseIds: assignedIds,
 					allowedPages: canSelect ? ['warehouses'] : []
 				},
-				id,
+				warehouseId: id,
 				selectableIds
-			);
+			});
 		} catch {
 			return;
 		}
-		if (!selectableIds.includes(id)) return;
 		if (warehouseId === id) return;
 		applyActiveId(id);
 	}
@@ -187,17 +184,15 @@ export function createWarehouseSelectionState() {
 	}
 
 	function requireWarehouseId(): number {
-		if (warehouseId == null) throw new Error(error ?? 'No hay almacén activo');
-		assertWarehouseAuthorized(
-			{
+		return contextApplication.assertActive({
+			authority: {
 				role: authorityRole,
 				assignedWarehouseIds: assignedIds,
 				allowedPages: canSelect ? ['warehouses'] : []
 			},
 			warehouseId,
 			selectableIds
-		);
-		return warehouseId;
+		});
 	}
 
 	return {
