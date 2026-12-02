@@ -86,4 +86,22 @@ describe('WarehouseContextApplicationService', () => {
 		await expect(pending).resolves.toBeNull();
 	});
 
+	it('keeps only the newest result when catalog loads overlap', async () => {
+		const resolvers: Array<(value: Warehouse[]) => void> = [];
+		const execute = vi.fn(() => new Promise<Warehouse[]>((resolve) => resolvers.push(resolve)));
+		const service = new WarehouseContextApplicationService({ execute });
+		const first = service.load({ authority: admin, savedId: 1 });
+		const second = service.load({ authority: admin, savedId: 2 });
+		resolvers[1](catalog);
+		await expect(second).resolves.toMatchObject({ activeId: 2 });
+		resolvers[0](catalog);
+		await expect(first).resolves.toBeNull();
+	});
+
+	it('propagates catalog failures so the UI adapter can fail closed', async () => {
+		const execute = vi.fn().mockRejectedValue(new Error('catalog unavailable'));
+		const service = new WarehouseContextApplicationService({ execute });
+		await expect(service.load({ authority: admin, savedId: 1 })).rejects.toThrow('catalog unavailable');
+	});
+
 });
