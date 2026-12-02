@@ -192,6 +192,72 @@ describe('explicit app route access policies', () => {
 });
 
 
+
+describe('F1.4-D canonical protected route inventory', () => {
+	const reviewedRoutes = [
+		'/dashboard',
+		'/inventory',
+		'/cycle-count',
+		'/receiving',
+		'/putaway',
+		'/picking',
+		'/packing',
+		'/shipping',
+		'/picking-tickets',
+		'/picking-tickets/42/print',
+		'/picking-batches',
+		'/sales-orders/42',
+		'/customers',
+		'/management/sales-orders',
+		'/management/customers',
+		'/management/purchase-orders',
+		'/management/backorders/41',
+		'/management/count-approvals',
+		'/management/adjustments',
+		'/management/fraud',
+		'/management/pos-activity',
+		'/management/refunds',
+		'/management/returns',
+		'/management/transfer-orders',
+		'/management/inter-warehouse-transfers',
+		'/management/vendors',
+		'/management/users',
+		'/management/settings',
+		'/management/api-tokens',
+		'/management/channels',
+		'/management/webhooks',
+		'/management/notifications',
+		'/management/integrations',
+		'/management/consumer-groups',
+		'/management/inbound-activity',
+		'/management/imports',
+		'/management/audit-log',
+		'/items',
+		'/data',
+		'/data/bins',
+		'/data/zones',
+		'/data/preferred-bins',
+		'/data/warehouses',
+		'/warehouses/7',
+		'/change-password'
+	] as const;
+
+	it.each(reviewedRoutes)('%s has an explicit route policy', (path) => {
+		expect(routeAccessPolicyForPath(path), `Missing route policy for ${path}`).not.toBeNull();
+	});
+
+	it('does not select the admin-only warehouse master-data route as a USER landing page', () => {
+		expect(resolveHomePath({ role: 'USER', allowedPages: ['warehouses'] })).not.toBe('/data/warehouses');
+	});
+
+	it('keeps warehouse master-data ADMIN-only even when USER has the legacy warehouses page key', () => {
+		const policy = routeAccessPolicyForPath('/data/warehouses');
+		expect(canAccessRoutePolicy('USER', ['warehouses'], [], policy)).toBe(false);
+		expect(canAccessRoutePolicy('ADMIN', [], [], policy)).toBe(true);
+	});
+});
+
+
 describe('warehouse master-data route grants', () => {
 	it('uses the bins grant alone for bin routes, matching Flask', () => {
 		expect(requiredPageKeysForPath('/data/bins')).toEqual(['bins']);
