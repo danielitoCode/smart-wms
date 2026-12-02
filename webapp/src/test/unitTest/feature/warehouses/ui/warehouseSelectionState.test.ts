@@ -72,6 +72,21 @@ describe('warehouse selection state', () => {
 		pending.release();
 	});
 
+	it('clears the active context and aborts scoped work when every assignment is revoked', async () => {
+		const state = createWarehouseSelectionState();
+		await state.load(user([1, 2], ['warehouses'], 'ADMIN'));
+		const pending = beginWarehouseScopedRequest();
+
+		await state.syncFromUser(user([], [], 'USER'));
+
+		expect(state.warehouseId).toBeNull();
+		expect(state.selectableIds).toEqual([]);
+		expect(state.canSelect).toBe(false);
+		expect(pending.signal.aborted).toBe(true);
+		expect(pending.isCurrent()).toBe(false);
+		pending.release();
+	});
+
 	it('moves away from a selected warehouse when refreshed assignments revoke it', async () => {
 		const state = createWarehouseSelectionState();
 		await state.load(user([1, 2], ['warehouses'], 'ADMIN'));
