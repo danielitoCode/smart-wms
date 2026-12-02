@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.tecnotactil.smartwms.infrastructure.theme.AbellisTheme
 
 /**
  * Shared shell only — no feature imports (Clean Architecture).
@@ -19,7 +20,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 @Preview
 fun App(content: @Composable () -> Unit = { AppPlaceholder() }) {
-    MaterialTheme {
+    AbellisTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             content()
         }
