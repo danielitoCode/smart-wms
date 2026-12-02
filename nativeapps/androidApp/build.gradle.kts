@@ -18,6 +18,7 @@ dependencies {
     implementation(project(":feature:putaway"))
     implementation(project(":feature:picking"))
     implementation(project(":feature:packing"))
+    implementation(project(":feature:shipping"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.uiToolingPreview)

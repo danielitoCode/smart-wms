@@ -53,6 +53,11 @@ import com.tecnotactil.smartwms.feature.receiving.domain.usecase.LookupPurchaseO
 import com.tecnotactil.smartwms.feature.receiving.domain.usecase.ReceiveGoodsUseCase
 import com.tecnotactil.smartwms.feature.receiving.ui.screens.ReceivingLookupScreen
 import com.tecnotactil.smartwms.feature.receiving.ui.state.ReceivingLookupState
+import com.tecnotactil.smartwms.feature.shipping.di.shippingModule
+import com.tecnotactil.smartwms.feature.shipping.domain.usecase.FulfillShipmentUseCase
+import com.tecnotactil.smartwms.feature.shipping.domain.usecase.LoadShippingOrderUseCase
+import com.tecnotactil.smartwms.feature.shipping.ui.screens.ShippingScreen
+import com.tecnotactil.smartwms.feature.shipping.ui.state.ShippingState
 import com.tecnotactil.smartwms.feature.warehouses.di.warehousesModule
 import com.tecnotactil.smartwms.feature.warehouses.domain.usecase.ListWarehousesUseCase
 import com.tecnotactil.smartwms.feature.warehouses.ui.screens.WarehousePickerScreen
@@ -70,7 +75,7 @@ import org.koin.compose.koinInject
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 
-private enum class FloorDest { Home, Receiving, Putaway, Picking, Packing }
+private enum class FloorDest { Home, Receiving, Putaway, Picking, Packing, Shipping }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,12 +90,8 @@ class MainActivity : ComponentActivity() {
                         engineFactory = OkHttp,
                         apiConfig = ApiConfig(baseUrl = "http://10.0.2.2:5000"),
                     ),
-                    authModule,
-                    warehousesModule,
-                    receivingModule,
-                    putawayModule,
-                    pickingModule,
-                    packingModule,
+                    authModule, warehousesModule, receivingModule, putawayModule,
+                    pickingModule, packingModule, shippingModule,
                 )
             }
         }
@@ -182,10 +183,14 @@ private fun AuthGate() {
             val load: LoadPackingOrderUseCase = koinInject()
             val verify: VerifyPackItemUseCase = koinInject()
             val complete: CompletePackingUseCase = koinInject()
-            val st = remember(load, verify, complete) {
-                PackingState(load, verify, complete)
-            }
+            val st = remember(load, verify, complete) { PackingState(load, verify, complete) }
             PackingScreen(stateHolder = st, onBack = { dest = FloorDest.Home })
+        }
+        dest == FloorDest.Shipping -> {
+            val load: LoadShippingOrderUseCase = koinInject()
+            val fulfill: FulfillShipmentUseCase = koinInject()
+            val st = remember(load, fulfill) { ShippingState(load, fulfill) }
+            ShippingScreen(stateHolder = st, onBack = { dest = FloorDest.Home })
         }
         else -> FloorHome(
             warehouseId = warehouseContext.activeWarehouseId,
@@ -194,6 +199,7 @@ private fun AuthGate() {
             onPutaway = { dest = FloorDest.Putaway },
             onPicking = { dest = FloorDest.Picking },
             onPacking = { dest = FloorDest.Packing },
+            onShipping = { dest = FloorDest.Shipping },
             onLogout = {
                 authenticated = false
                 warehouseReady = false
@@ -211,6 +217,7 @@ private fun FloorHome(
     onPutaway: () -> Unit,
     onPicking: () -> Unit,
     onPacking: () -> Unit,
+    onShipping: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val logout: LogoutUseCase = koinInject()
@@ -229,6 +236,7 @@ private fun FloorHome(
         Button(onClick = onPutaway, modifier = Modifier.fillMaxWidth()) { Text("Putaway") }
         Button(onClick = onPicking, modifier = Modifier.fillMaxWidth()) { Text("Picking") }
         Button(onClick = onPacking, modifier = Modifier.fillMaxWidth()) { Text("Packing") }
+        Button(onClick = onShipping, modifier = Modifier.fillMaxWidth()) { Text("Shipping") }
         Button(
             onClick = {
                 scope.launch {

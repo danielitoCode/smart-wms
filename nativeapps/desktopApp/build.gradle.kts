@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":feature:putaway"))
     implementation(project(":feature:picking"))
     implementation(project(":feature:packing"))
+    implementation(project(":feature:shipping"))
 
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutinesSwing)
