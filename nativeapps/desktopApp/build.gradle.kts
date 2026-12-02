@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":feature:auth"))
     implementation(project(":feature:warehouses"))
     implementation(project(":feature:receiving"))
+    implementation(project(":feature:putaway"))
 
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutinesSwing)

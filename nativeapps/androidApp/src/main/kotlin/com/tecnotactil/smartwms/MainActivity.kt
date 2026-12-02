@@ -4,18 +4,36 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.tecnotactil.smartwms.feature.auth.di.authModule
 import com.tecnotactil.smartwms.feature.auth.domain.usecase.LoginUseCase
+import com.tecnotactil.smartwms.feature.auth.domain.usecase.LogoutUseCase
 import com.tecnotactil.smartwms.feature.auth.ui.screens.LoginScreen
 import com.tecnotactil.smartwms.feature.auth.ui.state.LoginState
+import com.tecnotactil.smartwms.feature.putaway.di.putawayModule
+import com.tecnotactil.smartwms.feature.putaway.domain.usecase.ConfirmPutawayUseCase
+import com.tecnotactil.smartwms.feature.putaway.domain.usecase.ListPendingPutawayUseCase
+import com.tecnotactil.smartwms.feature.putaway.domain.usecase.SuggestPutawayUseCase
+import com.tecnotactil.smartwms.feature.putaway.ui.screens.PutawayScreen
+import com.tecnotactil.smartwms.feature.putaway.ui.state.PutawayState
 import com.tecnotactil.smartwms.feature.receiving.di.receivingModule
 import com.tecnotactil.smartwms.feature.receiving.domain.usecase.LookupPurchaseOrderUseCase
 import com.tecnotactil.smartwms.feature.receiving.domain.usecase.ReceiveGoodsUseCase
@@ -30,12 +48,15 @@ import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
 import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import io.ktor.client.engine.okhttp.OkHttp
+import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.compose.KoinContext
 import org.koin.compose.koinInject
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
+
+private enum class FloorDest { Home, Receiving, Putaway }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +75,7 @@ class MainActivity : ComponentActivity() {
                     authModule,
                     warehousesModule,
                     receivingModule,
+                    putawayModule,
                 )
             }
         }
@@ -73,6 +95,7 @@ private fun AuthGate() {
     var ready by remember { mutableStateOf(false) }
     var authenticated by remember { mutableStateOf(false) }
     var warehouseReady by remember { mutableStateOf(false) }
+    var dest by remember { mutableStateOf(FloorDest.Home) }
 
     LaunchedEffect(Unit) {
         session.restore()
@@ -103,10 +126,7 @@ private fun AuthGate() {
         !warehouseReady -> {
             val listWh: ListWarehousesUseCase = koinInject()
             val pickerState = remember(listWh, warehouseContext) {
-                WarehousePickerState(
-                    listWarehouses = listWh,
-                    warehouseContext = warehouseContext,
-                )
+                WarehousePickerState(listWarehouses = listWh, warehouseContext = warehouseContext)
             }
             val pickerUi by pickerState.state.collectAsState()
             LaunchedEffect(pickerUi.confirmed) {
@@ -114,16 +134,90 @@ private fun AuthGate() {
             }
             WarehousePickerScreen(stateHolder = pickerState)
         }
-        else -> {
+        dest == FloorDest.Receiving -> {
             val lookup: LookupPurchaseOrderUseCase = koinInject()
             val receive: ReceiveGoodsUseCase = koinInject()
             val receivingState = remember(lookup, receive) {
-                ReceivingLookupState(
-                    lookupPurchaseOrder = lookup,
-                    receiveGoods = receive,
+                ReceivingLookupState(lookupPurchaseOrder = lookup, receiveGoods = receive)
+            }
+            Column {
+                Button(
+                    onClick = { dest = FloorDest.Home },
+                    modifier = Modifier.padding(8.dp),
+                ) { Text("← Floor home") }
+                ReceivingLookupScreen(stateHolder = receivingState)
+            }
+        }
+        dest == FloorDest.Putaway -> {
+            val listPending: ListPendingPutawayUseCase = koinInject()
+            val suggestUc: SuggestPutawayUseCase = koinInject()
+            val confirmUc: ConfirmPutawayUseCase = koinInject()
+            val putawayState = remember(listPending, suggestUc, confirmUc, warehouseContext) {
+                PutawayState(
+                    listPending = listPending,
+                    suggest = suggestUc,
+                    confirm = confirmUc,
+                    warehouseContext = warehouseContext,
                 )
             }
-            ReceivingLookupScreen(stateHolder = receivingState)
+            PutawayScreen(
+                stateHolder = putawayState,
+                onBack = { dest = FloorDest.Home },
+            )
+        }
+        else -> {
+            FloorHome(
+                warehouseId = warehouseContext.activeWarehouseId,
+                userName = session.getUser()?.username,
+                onReceiving = { dest = FloorDest.Receiving },
+                onPutaway = { dest = FloorDest.Putaway },
+                onLogout = {
+                    authenticated = false
+                    warehouseReady = false
+                    dest = FloorDest.Home
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FloorHome(
+    warehouseId: Int?,
+    userName: String?,
+    onReceiving: () -> Unit,
+    onPutaway: () -> Unit,
+    onLogout: () -> Unit,
+) {
+    val logout: LogoutUseCase = koinInject()
+    val scope = rememberCoroutineScope()
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Floor operations", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "User: ${userName ?: "—"} · WH: ${warehouseId ?: "—"}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(onClick = onReceiving, modifier = Modifier.fillMaxWidth()) {
+            Text("Receiving")
+        }
+        Button(onClick = onPutaway, modifier = Modifier.fillMaxWidth()) {
+            Text("Putaway")
+        }
+        Button(
+            onClick = {
+                scope.launch {
+                    logout.execute()
+                    onLogout()
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Logout")
         }
     }
 }
