@@ -255,3 +255,15 @@ Until then, the SvelteKit R3 implementation can be considered ready to proceed w
 ## 7. Change boundary
 
 This document records backend work required for alignment. **No Flask code, schema, migration, route, or backend test was changed as part of the R3 SvelteKit work.** Backend implementation should be tracked as a separate server-side task/phase, with its own migration, permission, concurrency and regression evidence.
+
+
+## F1.4-D — endpoints globales de warehouse y webhooks (02-12-2026)
+
+**Limitación de seguridad backend identificada; requiere tarea Flask separada.**
+
+- `GET /api/admin/warehouses` y `GET /api/admin/warehouses/<id>` están protegidos por `require_admin_or_page_permission("warehouses")`, no por ADMIN-only. El listado consulta filas globales sin `warehouse_scope_clause`. Un USER con page grant `warehouses` puede acceder directamente por HTTP.
+- Los endpoints de webhooks en `api/routes/admin/admin_webhooks.py` usan `require_admin_or_page_permission("webhooks")`; un USER con ese page grant puede acceder a endpoints globales de configuración, DLQ y replay por HTTP, aunque Svelte mantenga la ruta ADMIN-only.
+
+La UI Svelte mantiene gates ADMIN-only en `/data/warehouses/**`, `/warehouses/**` y `/management/webhooks/**` como defensa de navegación/experiencia, pero no se presenta como enforcement de API. La corrección real requiere decorators/row-level scope y pruebas Flask en una tarea backend independiente. No se altera Flask en F1.4.
+
+El selector operativo sigue usando `GET /api/warehouses/list`, que aplica `warehouse_scope_clause`; no debe confundirse con el catálogo administrativo global.
