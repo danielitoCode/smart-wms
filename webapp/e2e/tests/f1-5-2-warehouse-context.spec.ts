@@ -35,8 +35,9 @@ test.describe('F1.5.2 — contexto de almacén en navegador', () => {
 		const picker = page.locator(warehousePicker);
 		await expect(picker).toBeVisible({ timeout: authTimeout });
 		await expect(picker).toBeEnabled();
-		await expect(picker).toContainText('WH-R2-E2E');
 
+		// ADMIN may resolve its initial active warehouse to another valid catalog entry.
+		// Assert the E2E fixture is available in the operational catalog, not preselected.
 		await picker.click();
 		const options = page.locator('.warehouse .menu [role="option"]');
 		await expect(options.first()).toBeVisible();
