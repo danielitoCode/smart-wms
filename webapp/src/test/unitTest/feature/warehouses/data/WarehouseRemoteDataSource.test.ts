@@ -9,6 +9,15 @@ function createApi() {
 }
 
 describe('WarehouseRemoteDataSource Flask contract', () => {
+	it('unwraps the exact active-warehouse options envelope', async () => {
+		const api = createApi();
+		const warehouses = [{ id: 8, name: 'Main', code: 'WH-08' }];
+		vi.mocked(api.get).mockResolvedValue({ warehouses });
+		const source = new WarehouseRemoteDataSource(api);
+		await expect(source.listActive()).resolves.toEqual(warehouses);
+		expect(api.get).toHaveBeenCalledWith('/api/warehouses/list');
+	});
+
 	it('requests the paginated admin collection without discarding its envelope', async () => {
 		const api = createApi();
 		const response = { warehouses: [{ warehouse_id: 8 }], total: 51, page: 2, per_page: 50, pages: 2 };
