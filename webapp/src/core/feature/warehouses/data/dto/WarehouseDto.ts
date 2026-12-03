@@ -13,10 +13,7 @@ export type ZoneDto = {
 	zone_id: number; warehouse_id: number; zone_code: string; zone_name: string;
 	zone_type: string; is_active: boolean; bins_count?: number;
 };
-export type ZoneListResponseDto = {
-	zones?: ZoneDto[]; items?: ZoneDto[]; data?: ZoneDto[];
-	total?: number; page?: number; per_page?: number; pages?: number;
-};
+export type ZoneListResponseDto = PageMetadataDto & { zones: ZoneDto[] };
 export type BinDto = {
 	bin_id: number; warehouse_id: number; zone_id: number; bin_code: string;
 	bin_barcode: string | null; bin_type: string; is_active: boolean;
@@ -25,10 +22,7 @@ export type BinDto = {
 	pick_sequence: number; putaway_sequence: number;
 	quantity_on_hand?: number; quantity_allocated?: number; inventory_lines?: number;
 };
-export type BinListResponseDto = {
-	bins?: BinDto[]; items?: BinDto[]; data?: BinDto[];
-	total?: number; page?: number; per_page?: number; pages?: number;
-};
+export type BinListResponseDto = PageMetadataDto & { bins: BinDto[] };
 export type BinInventoryDto = {
 	inventory_id: number; item_id: number; sku: string; item_name: string;
 	quantity_on_hand: number; quantity_allocated: number;
