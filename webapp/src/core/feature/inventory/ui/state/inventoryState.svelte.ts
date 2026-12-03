@@ -42,25 +42,42 @@ export function createInventoryOverviewState() {
 	let lookupError = $state<string | null>(null);
 	let requestVersion = 0;
 
-	async function refreshBins() {
-		if (warehouseId == null) {
+	async function refreshBins(
+		scope: ReturnType<typeof beginWarehouseScopedRequest>,
+		version: number
+	): Promise<boolean> {
+		const requestedWarehouseId = warehouseId;
+		if (requestedWarehouseId == null) {
 			bins = [];
 			binId = undefined;
 			binsWarehouseId = undefined;
-			return;
+			return scope.isCurrent() && version === requestVersion;
 		}
-		if (binsWarehouseId === warehouseId) return;
+		if (binsWarehouseId === requestedWarehouseId) {
+			return scope.isCurrent() && version === requestVersion;
+		}
 
 		const response = await warehouseDeps.listBins.execute({
-			warehouseId,
+			warehouseId: requestedWarehouseId,
 			page: 1,
 			perPage: BIN_PAGE_SIZE
 		});
+		// Do not publish a catalog response after the active warehouse or the
+		// owning inventory request has changed while the request was in flight.
+		if (
+			!scope.isCurrent() ||
+			version !== requestVersion ||
+			warehouseId !== requestedWarehouseId
+		) return false;
+		if (response.items.some((bin) => bin.warehouseId !== requestedWarehouseId)) {
+			throw new Error('El catálogo de ubicaciones contiene bins de otro almacén.');
+		}
 		bins = response.items;
-		binsWarehouseId = warehouseId;
+		binsWarehouseId = requestedWarehouseId;
 		if (binId != null && !bins.some((bin) => bin.id === binId)) {
 			binId = undefined;
 		}
+		return true;
 	}
 
 	async function initialize() {
@@ -101,7 +118,7 @@ export function createInventoryOverviewState() {
 				throw new Error('El filtro de inventario no puede cambiar el contexto global del almacén.');
 			}
 			warehouseId = activeWarehouseId;
-			await refreshBins();
+			if (!(await refreshBins(scope, version))) return false;
 			if (!scope.isCurrent() || version !== requestVersion) return false;
 			const data = await deps.getInventoryOverview.execute({
 				warehouseId,
@@ -138,7 +155,7 @@ export function createInventoryOverviewState() {
 			return false;
 		} finally {
 			scope.release();
-			if (scope.isCurrent() && version === requestVersion) loading = false;
+			if (version === requestVersion) loading = false;
 		}
 	}
 
@@ -186,7 +203,7 @@ export function createInventoryOverviewState() {
 			return false;
 		} finally {
 			scope.release();
-			if (scope.isCurrent() && version === requestVersion) lookupLoading = false;
+			if (version === requestVersion) lookupLoading = false;
 		}
 	}
 
