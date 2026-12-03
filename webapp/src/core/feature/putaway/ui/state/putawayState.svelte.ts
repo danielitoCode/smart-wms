@@ -20,6 +20,7 @@ export function createPutawayState(
 	let feedback = $state<string | null>(null);
 	let lastResult = $state<ConfirmPutawayResult | null>(null);
 	let loadedOnce = $state(false);
+	let loadedWarehouseId: number | null = null;
 	let requestVersion = 0;
 
 	function keyOf(item: PendingPutawayItem) { return String(item.inventoryId); }
@@ -30,6 +31,7 @@ export function createPutawayState(
 
 	function resetForWarehouseChange() {
 		requestVersion++;
+		loadedWarehouseId = null;
 		items = [];
 		stagingBins = [];
 		toBinByKey = {};
@@ -66,6 +68,7 @@ export function createPutawayState(
 			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return false;
 			items = pending;
 			stagingBins = summary;
+			loadedWarehouseId = warehouseId;
 			toBinByKey = Object.fromEntries(pending.filter(item => item.suggestedBin).map(item => [keyOf(item), String(item.suggestedBin!.binId)]));
 			toBarcodeByKey = {};
 			loadedOnce = true;
@@ -78,6 +81,7 @@ export function createPutawayState(
 				toBinByKey = {};
 				toBarcodeByKey = {};
 				suggestions = {};
+				loadedWarehouseId = null;
 				loadedOnce = false;
 			}
 			return false;
@@ -85,6 +89,12 @@ export function createPutawayState(
 			scope.release();
 			if (scope.isCurrent() && version === requestVersion) loading = false;
 		}
+	}
+
+	function requireLoadedWarehouseId(): number {
+		const warehouseId = requireWarehouseId();
+		if (loadedWarehouseId !== warehouseId) throw new Error('La lista de Putaway no corresponde al almacén activo. Actualiza las tareas antes de continuar.');
+		return warehouseId;
 	}
 
 	function setToBin(item: PendingPutawayItem, value: string) {
@@ -96,8 +106,8 @@ export function createPutawayState(
 
 	async function suggest(item: PendingPutawayItem) {
 		let warehouseId: number;
-		try { warehouseId = requireWarehouseId(); }
-		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado.'); return null; }
+		try { warehouseId = requireLoadedWarehouseId(); }
+		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado y actualiza Putaway.'); return null; }
 		const version = ++requestVersion;
 		const scope = beginWarehouseScopedRequest();
 		error = null;
@@ -124,8 +134,8 @@ export function createPutawayState(
 
 	async function updatePreferred(item: PendingPutawayItem) {
 		let warehouseId: number;
-		try { warehouseId = requireWarehouseId(); }
-		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado.'); return false; }
+		try { warehouseId = requireLoadedWarehouseId(); }
+		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado y actualiza Putaway.'); return false; }
 		const suggestion = suggestions[keyOf(item)];
 		const binId = suggestion ? suggestion.suggestedBin?.binId : item.suggestedBin?.binId;
 		if (!binId) {
@@ -148,8 +158,8 @@ export function createPutawayState(
 	async function confirm(item: PendingPutawayItem) {
 		if (loading || submittingKey != null) return false;
 		let warehouseId: number;
-		try { warehouseId = requireWarehouseId(); }
-		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado antes de confirmar Putaway.'); return false; }
+		try { warehouseId = requireLoadedWarehouseId(); }
+		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado y actualiza Putaway antes de confirmar.'); return false; }
 		const k = keyOf(item);
 		const barcode = toBarcodeByKey[k]?.trim();
 		const toBinId = Number(toBinByKey[k]);
