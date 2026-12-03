@@ -6,6 +6,15 @@
 	import { createCycleCountState } from '../state/cycleCountState.svelte';
 
 	const state = createCycleCountState();
+	let lastWarehouseGeneration = -1;
+	$effect(() => {
+		const initialized = state.warehouseContextInitialized;
+		const generation = state.warehouseGeneration;
+		if (!initialized) { lastWarehouseGeneration = -1; state.resetForWarehouseChange(); return; }
+		if (lastWarehouseGeneration === generation) return;
+		lastWarehouseGeneration = generation;
+		state.resetForWarehouseChange();
+	});
 
 	function onCreate(e: Event) {
 		e.preventDefault();
@@ -24,17 +33,11 @@
 		<p class="subtitle">{i18n.t('Cuenta las existencias por ubicación y registra las diferencias encontradas.')}</p>
 	</header>
 
+	<div class="panel warehouse-context" aria-live="polite">
+		<strong>{i18n.t('Almacén activo')}:</strong>
+		<span>{state.warehouseId ?? i18n.t('Sin almacén autorizado')}</span>
+	</div>
 	<form class="panel" onsubmit={onCreate}>
-		<label>
-			{i18n.t("ID de almacén")}
-			<input
-				type="number"
-				min="1"
-				value={state.warehouseId}
-				oninput={(e) => state.setWarehouseId(Number(e.currentTarget.value))}
-				disabled={state.busy}
-			/>
-		</label>
 		<label class="grow">
 			{i18n.t("ID de ubicaciones")}
 			<input
@@ -46,7 +49,7 @@
 				required
 			/>
 		</label>
-		<button type="submit" class:accent={!state.detail || state.detail.status === 'COMPLETED'} class:quiet={!!state.detail && (state.detail.status === 'PENDING' || state.detail.status === 'IN_PROGRESS')} disabled={state.busy || !state.binIdsInput.trim()}>
+		<button type="submit" class:accent={!state.detail || state.detail.status === 'COMPLETED'} class:quiet={!!state.detail && (state.detail.status === 'PENDING' || state.detail.status === 'IN_PROGRESS')} disabled={state.busy || !state.warehouseContextInitialized || state.warehouseId == null || !state.binIdsInput.trim()}>
 			{i18n.t("Crear conteos")}
 		</button>
 	</form>
