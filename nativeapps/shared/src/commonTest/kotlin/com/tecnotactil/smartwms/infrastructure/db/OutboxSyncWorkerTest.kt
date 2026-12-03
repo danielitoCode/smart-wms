@@ -34,6 +34,10 @@ class OutboxSyncWorkerTest {
         assertEquals("/api/packing/verify", OutboxSyncWorker.resolvePath(OutboxOperation.VERIFY_PACK))
         assertEquals("/api/packing/complete", OutboxSyncWorker.resolvePath(OutboxOperation.COMPLETE_PACK))
         assertEquals("/api/shipping/fulfill", OutboxSyncWorker.resolvePath(OutboxOperation.FULFILL_SHIPMENT))
+        assertEquals(
+            "/api/inventory/cycle-count/submit",
+            OutboxSyncWorker.resolvePath(OutboxOperation.SUBMIT_CYCLE_COUNT),
+        )
         assertNull(OutboxSyncWorker.resolvePath("unknown_op"))
     }
 
@@ -71,6 +75,55 @@ class OutboxSyncWorkerTest {
 
         val remaining = outbox.listReady()
         assertTrue(remaining.none { it.id == id }, "DONE rows must not appear in listReady")
+    }
+
+    @Test
+    fun syncOnce_submitCycleCount_postsInventoryPathAndMarksDone() = runBlocking {
+        val outbox = InMemoryOutboxRepository()
+        val payload =
+            """{"count_id":10,"lines":[{"count_line_id":100,"counted_quantity":8}]}"""
+        val id = outbox.enqueue(
+            feature = OutboxFeature.INVENTORY,
+            operation = OutboxOperation.SUBMIT_CYCLE_COUNT,
+            payloadJson = payload,
+            warehouseId = 1,
+        )
+        val transport = FakeTransport()
+        val worker = OutboxSyncWorker(outbox, transport)
+
+        val result = worker.syncOnce()
+
+        assertEquals(1, result.processed)
+        assertEquals(1, result.succeeded)
+        assertEquals(0, result.failed)
+        assertEquals(listOf("/api/inventory/cycle-count/submit"), transport.paths)
+        assertTrue(outbox.listReady().none { it.id == id })
+    }
+
+    @Test
+    fun syncOnce_submitCycleCount_httpConflict_marksFailed() = runBlocking {
+        val outbox = InMemoryOutboxRepository()
+        outbox.enqueue(
+            feature = OutboxFeature.INVENTORY,
+            operation = OutboxOperation.SUBMIT_CYCLE_COUNT,
+            payloadJson = """{"count_id":10,"lines":[{"count_line_id":100,"counted_quantity":1}]}""",
+            warehouseId = 1,
+        )
+        val transport = FakeTransport().apply {
+            failWith = ApiError(status = 409, message = "Already submitted", code = "conflict")
+        }
+        val worker = OutboxSyncWorker(outbox, transport)
+
+        val result = worker.syncOnce()
+
+        assertEquals(1, result.processed)
+        assertEquals(0, result.succeeded)
+        assertEquals(1, result.failed)
+        val ready = outbox.listReady()
+        assertEquals(1, ready.size)
+        assertEquals(OutboxStatus.FAILED, ready[0].status)
+        assertTrue(ready[0].lastError?.contains("Already submitted") == true)
+        assertEquals(1, ready[0].attempts)
     }
 
     @Test
