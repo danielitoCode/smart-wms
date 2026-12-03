@@ -38,7 +38,7 @@ function readCsrfCookie(): string | null {
 function shouldPublishSessionExpired(path: string): boolean {
 	const pathname = path.split('?')[0].replace(/\/+$/, '');
 	// Auth endpoints own their flow and must not trigger a second global transition.
-	return !['/api/auth/login', '/api/auth/me', '/api/auth/logout', '/api/auth/refresh'].includes(pathname);
+	return !['/api/auth/login', '/api/auth/me', '/api/auth/logout'].includes(pathname);
 }
 
 export class ApiClient {
