@@ -109,4 +109,15 @@ describe('Putaway UI state', () => {
 
 		expect(state.toBinByKey[state.keyOf(withoutSuggestion)]).toBeUndefined();
 	});
+	it('clears pending work and form selections when warehouse context changes', async () => {
+		const state = createPutawayState(dependencies, createSelection());
+		await state.load();
+		expect(state.items).toHaveLength(1);
+		state.resetForWarehouseChange();
+		expect(state.items).toEqual([]);
+		expect(state.stagingBins).toEqual([]);
+		expect(state.toBinByKey).toEqual({});
+		expect(state.loadedOnce).toBe(false);
+	});
+
 });
