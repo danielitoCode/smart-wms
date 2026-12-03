@@ -61,7 +61,7 @@ describe('webhooks state request ownership', () => {
 
   it('discards DLQ data that finishes after the selected subscription changes', async () => {
     const deps = dependencies();
-    const oldDlq = deferred<never>();
+    const oldDlq = deferred<{ deliveries: Array<{ deliveryId: number }>; total: number }>();
     deps.getDlq.execute.mockReturnValueOnce(oldDlq.promise);
     const state = createWebhooksState(deps as never);
     await state.detail('old');
