@@ -20,22 +20,21 @@ export class SalesOrderRemoteDataSource {
     hidePrinted?: boolean; includePrimaryBin?: boolean; includeLineCount?: boolean;
     localPickup?: boolean;
   }): Promise<SalesOrderListResponseDto> {
-    const query = new URLSearchParams();
-    if (params?.status) query.set('status', params.status);
-    if (params?.warehouseId != null) query.set('warehouse_id', String(params.warehouseId));
-    if (params?.page != null) query.set('page', String(params.page));
-    if (params?.perPage != null) query.set('per_page', String(params.perPage));
-    if (params?.q?.trim()) query.set('q', params.q.trim());
-    if (params?.excludePostFulfillment) query.set('exclude_post_fulfillment', 'true');
-    if (params?.orderType) query.set('order_type', params.orderType);
-    if (params?.hidePrinted) query.set('hide_printed', 'true');
-    if (params?.includePrimaryBin) query.set('include_primary_bin', 'true');
-    if (params?.includeLineCount) query.set('include_line_count', 'true');
-    if (params?.localPickup) query.set('local_pickup', 'true');
-    const qs = query.toString();
-    return this.api.get<SalesOrderListResponseDto>(
-      `/api/admin/sales-orders${qs ? `?${qs}` : ''}`
-    );
+    return this.api.get<SalesOrderListResponseDto>('/api/admin/sales-orders', {
+      query: {
+        status: params?.status,
+        warehouse_id: params?.warehouseId,
+        page: params?.page,
+        per_page: params?.perPage,
+        q: params?.q?.trim() || undefined,
+        exclude_post_fulfillment: params?.excludePostFulfillment ? 'true' : undefined,
+        order_type: params?.orderType,
+        hide_printed: params?.hidePrinted ? 'true' : undefined,
+        include_primary_bin: params?.includePrimaryBin ? 'true' : undefined,
+        include_line_count: params?.includeLineCount ? 'true' : undefined,
+        local_pickup: params?.localPickup ? 'true' : undefined
+      }
+    });
   }
 
   async getById(id: number): Promise<SalesOrderDetailResponseDto> {
