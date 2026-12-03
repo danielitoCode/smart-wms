@@ -72,6 +72,7 @@ export function createCycleCountState(selection = getContext<WarehouseSelectionS
 		try {
 			const result = await deps.createCycleCount.execute(warehouseId, binIds);
 			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return false;
+			if (result.some((count) => count.warehouseId !== warehouseId)) throw new Error('El servidor devolvió conteos fuera del almacén activo.');
 			created = result;
 			info = `Creados ${created.length} conteo(s)`;
 			busy = false;
@@ -104,6 +105,7 @@ export function createCycleCountState(selection = getContext<WarehouseSelectionS
 		try {
 			const result = await deps.getCycleCount.execute(countId);
 			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return false;
+			if (result.warehouseId !== warehouseId) throw new Error('El conteo no pertenece al almacén activo.');
 			detail = result;
 			// Blind-count behavior: do not seed counted values from expected stock.
 			const next: Record<number, number> = {};
