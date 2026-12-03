@@ -2,6 +2,7 @@ package com.tecnotactil.smartwms.feature.inventory.ui.state
 
 import com.tecnotactil.smartwms.feature.inventory.data.dto.buildCycleCountSubmitPayload
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitResult
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSummary
@@ -28,8 +29,11 @@ import kotlinx.serialization.json.Json
 data class CycleCountUiState(
     val binIdInput: String = "",
     val countIdInput: String = "",
+    /** Hardware / keyboard wedge scan buffer */
+    val scanInput: String = "",
     /** countLineId → counted qty text */
     val countsByLineId: Map<Int, String> = emptyMap(),
+    val lastScannedLineId: Int? = null,
     val loading: Boolean = false,
     val submitting: Boolean = false,
     val created: List<CycleCountSummary> = emptyList(),
@@ -41,7 +45,8 @@ data class CycleCountUiState(
 )
 
 /**
- * Floor cycle-count: create by bin → load detail → enter counts → submit.
+ * Floor cycle-count: create by bin → load detail → enter/scan counts → submit.
+ * Scan matches SKU/UPC on the loaded snapshot (offline-friendly, +1 per scan).
  * On network failure during submit, enqueues outbox for later sync.
  */
 class CycleCountState(
@@ -64,11 +69,57 @@ class CycleCountState(
         _state.update { it.copy(countIdInput = value, error = null) }
     }
 
+    fun onScanInputChange(value: String) {
+        _state.update { it.copy(scanInput = value, error = null) }
+    }
+
     fun onCountedQuantityChange(countLineId: Int, value: String) {
         _state.update {
             it.copy(
                 countsByLineId = it.countsByLineId + (countLineId to value),
                 error = null,
+            )
+        }
+    }
+
+    /**
+     * Match [scanInput] against loaded lines (SKU or UPC, case-insensitive).
+     * Increments counted qty by 1 and clears the scan buffer.
+     */
+    fun applyScan() {
+        val detail = _state.value.detail
+        if (detail == null) {
+            _state.update { it.copy(error = "Load a cycle count first") }
+            return
+        }
+        if (_state.value.submitting || _state.value.loading) return
+
+        val code = _state.value.scanInput.trim()
+        if (code.isEmpty()) {
+            _state.update { it.copy(error = "Scan a SKU or UPC") }
+            return
+        }
+
+        val match = findLineByScan(detail.lines, code)
+        if (match == null) {
+            _state.update {
+                it.copy(
+                    error = "No line matches scan: $code",
+                    lastScannedLineId = null,
+                )
+            }
+            return
+        }
+
+        val current = _state.value.countsByLineId[match.countLineId]?.trim().orEmpty()
+        val nextQty = (current.toIntOrNull() ?: 0) + 1
+        _state.update {
+            it.copy(
+                countsByLineId = it.countsByLineId + (match.countLineId to nextQty.toString()),
+                scanInput = "",
+                lastScannedLineId = match.countLineId,
+                error = null,
+                message = "+1 ${match.sku}",
             )
         }
     }
@@ -90,6 +141,7 @@ class CycleCountState(
                     created = emptyList(),
                     submitResult = null,
                     queuedOffline = false,
+                    lastScannedLineId = null,
                 )
             }
             try {
@@ -136,6 +188,8 @@ class CycleCountState(
                 detail = null,
                 submitResult = null,
                 queuedOffline = false,
+                lastScannedLineId = null,
+                scanInput = "",
             )
         }
         try {
@@ -205,6 +259,8 @@ class CycleCountState(
                         submitResult = result,
                         message = "Submitted: ${result.linesMatched} matched, ${result.linesWithVariance} variance",
                         detail = null,
+                        lastScannedLineId = null,
+                        scanInput = "",
                     )
                 }
             } catch (e: Throwable) {
@@ -225,6 +281,8 @@ class CycleCountState(
                             message = "Sin red · cycle count encolado para sync",
                             error = null,
                             detail = null,
+                            lastScannedLineId = null,
+                            scanInput = "",
                         )
                     }
                 } else {
@@ -241,5 +299,16 @@ class CycleCountState(
 
     fun clear() {
         _state.update { CycleCountUiState() }
+    }
+
+    companion object {
+        internal fun findLineByScan(lines: List<CycleCountLine>, code: String): CycleCountLine? {
+            val needle = code.trim()
+            if (needle.isEmpty()) return null
+            return lines.firstOrNull { line ->
+                line.sku.equals(needle, ignoreCase = true) ||
+                    (!line.upc.isNullOrBlank() && line.upc.equals(needle, ignoreCase = true))
+            }
+        }
     }
 }
