@@ -144,8 +144,10 @@ export function createWebhooksState(deps = createWebhooksDependencies()) {
 
   async function rotate(id: string) {
     secret = null;
+    const selectedId = selected?.subscriptionId ?? null;
     const result = await run(() => deps.rotateSecret.execute(id), 'No se pudo rotar el secreto');
     if (!result) return false;
+    if (selected?.subscriptionId !== selectedId || (selectedId != null && selectedId !== id)) return false;
     secret = result;
     await load();
     return true;
@@ -233,6 +235,7 @@ export function createWebhooksState(deps = createWebhooksDependencies()) {
       'No se pudo repetir la entrega'
     );
     if (!result) return false;
+    if (selected?.subscriptionId !== id) return true;
     await refreshAfterReplay(id);
     return true;
   }
@@ -244,6 +247,7 @@ export function createWebhooksState(deps = createWebhooksDependencies()) {
     );
     if (!result) return null;
     lastReplay = result;
+    if (selected?.subscriptionId !== id) return result;
     await refreshAfterReplay(id);
     return result;
   }
