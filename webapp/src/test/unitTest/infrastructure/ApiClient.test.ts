@@ -55,6 +55,52 @@ describe('ApiClient browser cookie contract', () => {
 		expect(options.headers.Authorization).toBeUndefined();
 	});
 
+	it('strips security-sensitive caller headers case-insensitively and uses only the CSRF cookie', async () => {
+		vi.stubGlobal('document', { cookie: 'sentry_csrf=trusted%2Dtoken' });
+		const fetchMock = vi.fn().mockResolvedValue({
+			ok: true,
+			status: 200,
+			text: async () => '{}'
+		});
+		vi.stubGlobal('fetch', fetchMock);
+		const client = new ApiClient('http://localhost:5000');
+
+		await client.post('/api/items', {}, {
+			headers: {
+				Authorization: 'Bearer spoofed',
+				authorization: 'Bearer lowercase',
+				COOKIE: 'session=spoofed',
+				'cOoKiE': 'another=spoofed',
+				'X-CSRF-Token': 'spoofed-token',
+				'x-csrf-token': 'another-spoofed-token',
+				'X-Trace-Id': 'trace-1'
+			}
+		});
+
+		const [, options] = fetchMock.mock.calls[0];
+		const sentHeaders = options.headers as Record<string, string>;
+		for (const [name, value] of Object.entries(sentHeaders)) {
+			expect(['authorization', 'cookie', 'x-csrf-token']).not.toContain(name.toLowerCase());
+		}
+		expect(sentHeaders['X-CSRF-Token']).toBe('trusted-token');
+		expect(sentHeaders['X-Trace-Id']).toBe('trace-1');
+	});
+
+	it('strips caller CSRF headers from read-only requests', async () => {
+		vi.stubGlobal('document', { cookie: 'sentry_csrf=trusted-token' });
+		const fetchMock = vi.fn().mockResolvedValue({
+			ok: true,
+			status: 200,
+			text: async () => '{}'
+		});
+		vi.stubGlobal('fetch', fetchMock);
+		await new ApiClient('http://localhost:5000').get('/api/items', {
+			headers: { 'x-cSrF-tOkEn': 'spoofed-token' }
+		});
+		const [, options] = fetchMock.mock.calls[0];
+		expect(Object.keys(options.headers).some((name) => name.toLowerCase() === 'x-csrf-token')).toBe(false);
+	});
+
 	it('does not add a CSRF header to read-only requests', async () => {
 		vi.stubGlobal('document', { cookie: 'sentry_csrf=csrf-token' });
 		const fetchMock = vi.fn().mockResolvedValue({
