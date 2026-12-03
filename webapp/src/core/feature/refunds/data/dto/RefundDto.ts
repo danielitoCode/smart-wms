@@ -1,3 +1,5 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
+
 export type RefundHeaderDto = {
   so_id: number;
   so_number: string;
