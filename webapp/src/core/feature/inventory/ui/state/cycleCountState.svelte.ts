@@ -74,6 +74,7 @@ export function createCycleCountState(selection = getContext<WarehouseSelectionS
 			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return false;
 			created = result;
 			info = `Creados ${created.length} conteo(s)`;
+			busy = false;
 			if (created[0]) await loadDetail(created[0].countId);
 			return true;
 		} catch (err) {
