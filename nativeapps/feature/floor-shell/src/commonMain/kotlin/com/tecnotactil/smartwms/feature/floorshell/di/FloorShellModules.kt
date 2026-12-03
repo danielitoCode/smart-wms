@@ -1,6 +1,7 @@
 package com.tecnotactil.smartwms.feature.floorshell.di
 
 import com.tecnotactil.smartwms.feature.auth.di.authModule
+import com.tecnotactil.smartwms.feature.inventory.di.inventoryModule
 import com.tecnotactil.smartwms.feature.packing.di.packingModule
 import com.tecnotactil.smartwms.feature.picking.di.pickingModule
 import com.tecnotactil.smartwms.feature.putaway.di.putawayModule
@@ -21,4 +22,5 @@ val floorShellFeatureModules: List<Module> = listOf(
     pickingModule,
     packingModule,
     shippingModule,
+    inventoryModule,
 )

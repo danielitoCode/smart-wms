@@ -33,6 +33,9 @@ data object FloorPacking : NavKey
 @Serializable
 data object FloorShipping : NavKey
 
+@Serializable
+data object FloorInventory : NavKey
+
 /**
  * Required on non-Android targets (desktop JVM, iOS, …).
  * Android also accepts the reflection-only rememberNavBackStack overload;
@@ -48,6 +51,7 @@ val FloorNavSavedStateConfiguration: SavedStateConfiguration =
                 subclass(FloorPicking::class, FloorPicking.serializer())
                 subclass(FloorPacking::class, FloorPacking.serializer())
                 subclass(FloorShipping::class, FloorShipping.serializer())
+                subclass(FloorInventory::class, FloorInventory.serializer())
             }
         }
     }

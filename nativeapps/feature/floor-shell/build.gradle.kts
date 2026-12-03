@@ -30,6 +30,7 @@ kotlin {
             implementation(project(":feature:picking"))
             implementation(project(":feature:packing"))
             implementation(project(":feature:shipping"))
+            implementation(project(":feature:inventory"))
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

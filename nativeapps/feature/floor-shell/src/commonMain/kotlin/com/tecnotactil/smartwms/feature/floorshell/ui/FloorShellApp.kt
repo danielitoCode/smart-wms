@@ -26,6 +26,9 @@ import com.tecnotactil.smartwms.feature.auth.domain.usecase.LoginUseCase
 import com.tecnotactil.smartwms.feature.auth.domain.usecase.LogoutUseCase
 import com.tecnotactil.smartwms.feature.auth.ui.screens.LoginScreen
 import com.tecnotactil.smartwms.feature.auth.ui.state.LoginState
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBarcodeUseCase
+import com.tecnotactil.smartwms.feature.inventory.ui.screens.InventoryLookupScreen
+import com.tecnotactil.smartwms.feature.inventory.ui.state.InventoryLookupState
 import com.tecnotactil.smartwms.feature.packing.domain.usecase.CompletePackingUseCase
 import com.tecnotactil.smartwms.feature.packing.domain.usecase.LoadPackingOrderUseCase
 import com.tecnotactil.smartwms.feature.packing.domain.usecase.VerifyPackItemUseCase
@@ -62,6 +65,7 @@ import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncScheduler
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncWorker
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorHome
+import com.tecnotactil.smartwms.infrastructure.navigation.FloorInventory
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorPacking
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorPicking
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorPutaway
@@ -166,6 +170,7 @@ private fun FloorNavHost(
                     onPicking = { backStack.add(FloorPicking) },
                     onPacking = { backStack.add(FloorPacking) },
                     onShipping = { backStack.add(FloorShipping) },
+                    onInventory = { backStack.add(FloorInventory) },
                     onLogout = onLogout,
                 )
             }
@@ -253,6 +258,19 @@ private fun FloorNavHost(
                     onBack = { backStack.removeLastOrNull() },
                 )
             }
+            entry<FloorInventory> {
+                val lookup: LookupBarcodeUseCase = koinInject()
+                val st = remember(lookup, warehouseContext) {
+                    InventoryLookupState(
+                        lookupBarcode = lookup,
+                        warehouseContext = warehouseContext,
+                    )
+                }
+                InventoryLookupScreen(
+                    stateHolder = st,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
         },
     )
 }
@@ -266,6 +284,7 @@ private fun FloorHomeScreen(
     onPicking: () -> Unit,
     onPacking: () -> Unit,
     onShipping: () -> Unit,
+    onInventory: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val logout: LogoutUseCase = koinInject()
@@ -314,6 +333,7 @@ private fun FloorHomeScreen(
         syncMessage?.let { msg ->
             Text(msg, style = MaterialTheme.typography.bodySmall)
         }
+        Button(onClick = onInventory, modifier = Modifier.fillMaxWidth()) { Text("Inventory lookup") }
         Button(onClick = onReceiving, modifier = Modifier.fillMaxWidth()) { Text("Receiving") }
         Button(onClick = onPutaway, modifier = Modifier.fillMaxWidth()) { Text("Putaway") }
         Button(onClick = onPicking, modifier = Modifier.fillMaxWidth()) { Text("Picking") }
