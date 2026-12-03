@@ -1,3 +1,4 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 export type ItemDto = {
 	item_id?: number;
 	id?: number;
@@ -49,12 +50,8 @@ export type ItemDetailResponseDto = {
 	preferred_bins?: ItemPreferredBinDto[];
 };
 
-export type ItemListResponseDto = {
+export type ItemListResponseDto = PageMetadataDto & {
 	items: ItemDto[];
-	total: number;
-	page: number;
-	per_page: number;
-	pages: number;
 };
 
 export type ItemArchiveResponseDto = {
