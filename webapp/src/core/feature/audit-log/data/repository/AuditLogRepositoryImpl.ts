@@ -2,6 +2,7 @@ import type { AuditLogRepository, AuditLogPage } from '../../domain/repository/A
 import type { AuditLogQuery } from '../../domain/entity/AuditLogEntry';
 import { AuditLogRemoteDataSource } from '../datasource/AuditLogRemoteDataSource';
 import { AuditLogMapper } from '../mapper/AuditLogMapper';
+import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 
 export class AuditLogRepositoryImpl implements AuditLogRepository {
 	constructor(private readonly remote: AuditLogRemoteDataSource) {}
@@ -11,10 +12,7 @@ export class AuditLogRepositoryImpl implements AuditLogRepository {
 		const rows = (response.entries ?? []).map(AuditLogMapper.toDomain);
 		return {
 			rows,
-			page: response.page ?? query.page ?? 1,
-			perPage: response.per_page ?? query.perPage ?? 50,
-			total: response.total ?? rows.length,
-			pages: response.pages ?? Math.max(1, Math.ceil((response.total ?? rows.length) / (response.per_page ?? query.perPage ?? 50)))
+			...PageMetadataMapper.toDomain(response)
 		};
 	}
 }
