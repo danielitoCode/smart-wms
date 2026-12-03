@@ -15,17 +15,17 @@ export class ManagedUsersRemoteDataSource {
 
 	async list(): Promise<ManagedUserDto[]> {
 		const pageSize = 1000;
-		const firstPage = await this.api.get<ManagedUsersListDto>(
-			`/api/admin/users?page=1&per_page=${pageSize}`,
-		);
+		const firstPage = await this.api.get<ManagedUsersListDto>('/api/admin/users', {
+			query: { page: 1, per_page: pageSize }
+		});
 		const users = [...(firstPage.users ?? [])];
 
 		// The backend caps per_page at 1000; consume the remaining pages rather
 		// than silently hiding users when an installation exceeds that limit.
 		for (let page = 2; page <= firstPage.pages; page += 1) {
-			const response = await this.api.get<ManagedUsersListDto>(
-				`/api/admin/users?page=${page}&per_page=${pageSize}`,
-			);
+			const response = await this.api.get<ManagedUsersListDto>('/api/admin/users', {
+				query: { page, per_page: pageSize }
+			});
 			users.push(...(response.users ?? []));
 		}
 		return users;
