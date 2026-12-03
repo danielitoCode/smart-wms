@@ -7,7 +7,8 @@ export type WarehouseListItemDto = {
 export type WarehouseListResponseDto = PageMetadataDto & {
 	warehouses: WarehouseListItemDto[];
 };
-export type WarehouseOptionsResponseDto = { warehouses: WarehouseListItemDto[] };
+export type WarehouseOptionDto = { id: number; name: string; code: string };
+export type WarehouseOptionsResponseDto = { warehouses: WarehouseOptionDto[] };
 export type WarehouseDetailResponseDto = { warehouse: WarehouseListItemDto; zones?: ZoneDto[] };
 export type ZoneDto = {
 	zone_id: number; warehouse_id: number; zone_code: string; zone_name: string;
