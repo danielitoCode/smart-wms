@@ -1,3 +1,5 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
+
 /** Exact JSON shape returned by GET/POST/PUT /api/admin/users. */
 export type ManagedUserDto = {
 	user_id: number;
