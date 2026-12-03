@@ -1,5 +1,6 @@
+import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 import type { CreateTransferOrder, TransferOrder, TransferOrderApproval, TransferOrderImportResult, TransferOrderLine, TransferOrderPage, TransferOrderWarehouse } from '../../domain/entity/TransferOrder';
-import type { TransferOrderApprovalDto, TransferOrderHeaderDto, TransferOrderImportDto, TransferOrderLineDto, TransferOrderWarehouseDto } from '../dto/TransferOrderDto';
+import type { TransferOrderApprovalDto, TransferOrderHeaderDto, TransferOrderImportDto, TransferOrderLineDto, TransferOrderListDto, TransferOrderWarehouseDto } from '../dto/TransferOrderDto';
 
 export const TransferOrderMapper = {
   line(dto: TransferOrderLineDto): TransferOrderLine {
@@ -11,8 +12,11 @@ export const TransferOrderMapper = {
   header(dto: TransferOrderHeaderDto, lines: TransferOrderLineDto[] = [], approvals: TransferOrderApprovalDto[] = []): TransferOrder {
     return { transferOrderId: dto.to_id, transferOrderNumber: dto.to_number, sourceWarehouseId: dto.source_warehouse_id, destinationWarehouseId: dto.destination_warehouse_id, status: dto.status as TransferOrder['status'], createdBy: dto.created_by, externalId: dto.external_id, createdAt: dto.created_at, updatedAt: dto.updated_at, notes: dto.notes, lines: lines.map(TransferOrderMapper.line), approvals: approvals.map(TransferOrderMapper.approval) };
   },
-  page(dto: { transfer_orders: TransferOrderHeaderDto[]; total: number; page: number; pages: number; per_page: number }): TransferOrderPage {
-    return { orders: dto.transfer_orders.map(row => TransferOrderMapper.header(row)), total: dto.total, page: dto.page, pages: dto.pages, perPage: dto.per_page };
+  page(dto: TransferOrderListDto): TransferOrderPage {
+    return {
+      orders: dto.transfer_orders.map(row => TransferOrderMapper.header(row)),
+      ...PageMetadataMapper.toDomain(dto)
+    };
   },
   warehouse(dto: TransferOrderWarehouseDto): TransferOrderWarehouse {
     return { warehouseId: dto.id, warehouseCode: dto.code, warehouseName: dto.name, active: true };
