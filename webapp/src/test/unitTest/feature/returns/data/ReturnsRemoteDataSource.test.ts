@@ -14,7 +14,8 @@ describe('ReturnsRemoteDataSource', () => {
     const get = vi.fn().mockResolvedValue({ sales_orders: [] });
     const source = new ReturnsRemoteDataSource({ get } as unknown as ApiClient);
     await source.list({ search: ' RMA-4 ' });
-    expect(get).toHaveBeenCalledWith(expect.stringContaining('order_type=return'));
-    expect(get).toHaveBeenCalledWith(expect.stringContaining('q=RMA-4'));
+    expect(get).toHaveBeenCalledWith('/api/admin/sales-orders', {
+      query: { order_type: 'return', per_page: 50, q: 'RMA-4', status: undefined }
+    });
   });
 });
