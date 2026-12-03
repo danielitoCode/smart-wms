@@ -27,6 +27,7 @@ fun CycleCountScreen(
     onBack: () -> Unit = {},
 ) {
     val ui by stateHolder.state.collectAsState()
+    val busy = ui.loading || ui.submitting || ui.scanning
 
     Column(
         modifier = Modifier
@@ -44,11 +45,11 @@ fun CycleCountScreen(
             label = { Text("Bin ID") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            enabled = !ui.loading && !ui.submitting,
+            enabled = !busy,
         )
         Button(
             onClick = stateHolder::create,
-            enabled = !ui.loading && !ui.submitting,
+            enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Create count for bin") }
 
@@ -58,7 +59,7 @@ fun CycleCountScreen(
             label = { Text("Count ID") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            enabled = !ui.loading && !ui.submitting,
+            enabled = !busy,
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -66,17 +67,17 @@ fun CycleCountScreen(
         ) {
             Button(
                 onClick = stateHolder::load,
-                enabled = !ui.loading && !ui.submitting,
+                enabled = !busy,
                 modifier = Modifier.weight(1f),
             ) { Text("Load") }
             OutlinedButton(
                 onClick = stateHolder::clear,
-                enabled = !ui.loading && !ui.submitting,
+                enabled = !busy,
                 modifier = Modifier.weight(1f),
             ) { Text("Clear") }
         }
 
-        if (ui.loading || ui.submitting) {
+        if (busy) {
             CircularProgressIndicator()
         }
 
@@ -106,11 +107,11 @@ fun CycleCountScreen(
                 label = { Text("Scan SKU / UPC") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !ui.loading && !ui.submitting,
+                enabled = !busy,
             )
             Button(
                 onClick = stateHolder::applyScan,
-                enabled = !ui.loading && !ui.submitting,
+                enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Apply scan (+1)") }
 
@@ -147,13 +148,56 @@ fun CycleCountScreen(
                         label = { Text("Counted") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !ui.loading && !ui.submitting,
+                        enabled = !busy,
                     )
                 }
             }
+
+            if (ui.unexpectedByItemId.isNotEmpty()) {
+                Text(
+                    "Unexpected items",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+                ui.unexpectedByItemId.values.forEach { item ->
+                    val isLast = ui.lastScannedUnexpectedItemId == item.itemId
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            buildString {
+                                append(item.sku)
+                                append(" — ")
+                                append(item.itemName)
+                                append(" · unexpected")
+                                if (isLast) append(" · scanned")
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                        OutlinedTextField(
+                            value = item.countedQuantity.toString(),
+                            onValueChange = {
+                                stateHolder.onUnexpectedQuantityChange(item.itemId, it)
+                            },
+                            label = { Text("Counted") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !busy,
+                        )
+                        OutlinedButton(
+                            onClick = { stateHolder.removeUnexpected(item.itemId) },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Remove unexpected") }
+                    }
+                }
+            }
+
             Button(
                 onClick = stateHolder::submit,
-                enabled = !ui.loading && !ui.submitting && detail.lines.isNotEmpty(),
+                enabled = !busy && (detail.lines.isNotEmpty() || ui.unexpectedByItemId.isNotEmpty()),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Submit count") }
         }
