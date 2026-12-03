@@ -282,11 +282,13 @@ private fun FloorNavHost(
                 val createUc: CreateCycleCountUseCase = koinInject()
                 val getUc: GetCycleCountUseCase = koinInject()
                 val submitUc: SubmitCycleCountUseCase = koinInject()
-                val st = remember(createUc, getUc, submitUc, warehouseContext, outbox) {
+                val lookupUc: LookupBarcodeUseCase = koinInject()
+                val st = remember(createUc, getUc, submitUc, lookupUc, warehouseContext, outbox) {
                     CycleCountState(
                         createCycleCount = createUc,
                         getCycleCount = getUc,
                         submitCycleCount = submitUc,
+                        lookupBarcode = lookupUc,
                         warehouseContext = warehouseContext,
                         outbox = outbox,
                     )
