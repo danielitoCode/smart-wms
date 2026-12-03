@@ -7,10 +7,14 @@ export class RefundsRemoteDataSource {
   constructor(private api: ApiClient) {}
 
   async list(query: { status?: string; search?: string } = {}): Promise<RefundHeaderDto[]> {
-    const params = new URLSearchParams({ order_type: 'refund', per_page: '100' });
-    if (query.status) params.set('status', query.status);
-    if (query.search?.trim()) params.set('q', query.search.trim());
-    const response = await this.api.get<RefundListDto>('/api/admin/sales-orders?' + params);
+    const response = await this.api.get<RefundListDto>('/api/admin/sales-orders', {
+      query: {
+        order_type: 'refund',
+        per_page: 100,
+        status: query.status || undefined,
+        q: query.search?.trim() || undefined
+      }
+    });
     return response.sales_orders ?? [];
   }
 
