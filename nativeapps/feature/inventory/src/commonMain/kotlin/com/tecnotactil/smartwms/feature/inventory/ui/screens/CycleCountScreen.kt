@@ -99,14 +99,40 @@ fun CycleCountScreen(
                 "Count #${detail.countId} · ${detail.binCode} · ${detail.status}",
                 style = MaterialTheme.typography.titleMedium,
             )
+
+            OutlinedTextField(
+                value = ui.scanInput,
+                onValueChange = stateHolder::onScanInputChange,
+                label = { Text("Scan SKU / UPC") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !ui.loading && !ui.submitting,
+            )
+            Button(
+                onClick = stateHolder::applyScan,
+                enabled = !ui.loading && !ui.submitting,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Apply scan (+1)") }
+
             detail.lines.forEach { line ->
+                val isLastScanned = ui.lastScannedLineId == line.countLineId
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        "${line.sku} — ${line.itemName}",
+                        buildString {
+                            append(line.sku)
+                            append(" — ")
+                            append(line.itemName)
+                            if (isLastScanned) append(" · scanned")
+                        },
                         style = MaterialTheme.typography.bodyMedium,
+                        color = if (isLastScanned) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
                     )
                     if (detail.showExpected) {
                         Text(
