@@ -103,7 +103,8 @@ export type ItemBarcodeLookupDto = {
 		sku: string;
 		item_name: string;
 		upc: string | null;
-		[key: string]: unknown;
+		category?: string | null;
+		weight_lbs?: number | null;
 	};
 	locations: Array<{
 		bin_id: number;
