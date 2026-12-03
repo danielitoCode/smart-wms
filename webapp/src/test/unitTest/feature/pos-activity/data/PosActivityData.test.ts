@@ -12,7 +12,7 @@ describe('POS Activity Flask contracts',()=>{
 		expect(Object.fromEntries(url.searchParams.entries())).toEqual({page:'2',per_page:'25',order_type:'all',date:'2026-11-17',terminal_id:'REG-2',cashier_id:'alice',status:'CANCELLED',channel:'phone'});
 	});
 	it('maps signed sale/refund cents and nullable audit fields',()=>{
-		const page=PosActivityMapper.page([{so_id:9,so_number:'POS-9',status:'CANCELLED',order_type:'refund',channel:'Phone Order',created_at:null,customer_name:null,customer_phone:null,external_txn_ref:null,warehouse_id:4,total_cents:-1200,cashier_id:null,terminal_id:null,payment_method:null}],{total:1,page:1,per_page:50,pages:1});
+		const page=PosActivityMapper.page({sales_orders:[{so_id:9,so_number:'POS-9',status:'CANCELLED',order_type:'refund',channel:'Phone Order',created_at:null,customer_name:null,customer_phone:null,external_txn_ref:null,warehouse_id:4,total_cents:-1200,cashier_id:null,terminal_id:null,payment_method:null}],total:1,page:1,per_page:50,pages:1});
 		expect(page.salesOrders[0]).toMatchObject({salesOrderId:9,orderType:'refund',status:'CANCELLED',totalCents:-1200,channel:'Phone Order',cashierId:null});
 	});
 	it('maps summary pace, weekly comparison, tender split and terminals',()=>{
