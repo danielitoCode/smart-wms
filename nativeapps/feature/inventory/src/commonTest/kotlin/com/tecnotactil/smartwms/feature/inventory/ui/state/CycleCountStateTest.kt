@@ -6,6 +6,7 @@ import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountStatus
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.GetCycleCountUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBarcodeUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.SubmitCycleCountUseCase
 import com.tecnotactil.smartwms.infrastructure.api.ApiError
 import com.tecnotactil.smartwms.infrastructure.cache.InMemoryPreferencesStore
@@ -21,6 +22,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -35,6 +37,7 @@ class CycleCountStateTest {
     private val createUc = CreateCycleCountUseCase(repo)
     private val getUc = GetCycleCountUseCase(repo)
     private val submitUc = SubmitCycleCountUseCase(repo)
+    private val lookupUc = LookupBarcodeUseCase(repo)
     private val preferences = InMemoryPreferencesStore()
     private val warehouseContext = WarehouseContext(preferences)
     private val outbox = InMemoryOutboxRepository()
@@ -44,6 +47,7 @@ class CycleCountStateTest {
             createCycleCount = createUc,
             getCycleCount = getUc,
             submitCycleCount = submitUc,
+            lookupBarcode = lookupUc,
             warehouseContext = warehouseContext,
             outbox = outbox,
             scope = testScope,
@@ -188,17 +192,20 @@ class CycleCountStateTest {
     }
 
     @Test
-    fun applyScan_unknownCode_setsError() = runTest(dispatcher) {
+    fun applyScan_lookupFailure_setsError() = runTest(dispatcher) {
         val state = createState()
         loadSampleDetail(state)
+        repo.lookupError = ApiError(status = 404, message = "not found", code = "not_found")
 
         state.onScanInputChange("UNKNOWN")
         state.applyScan()
+        advanceUntilIdle()
 
         val ui = state.state.value
+        assertFalse(ui.scanning)
         assertNotNull(ui.error)
-        assertTrue(ui.error!!.contains("No line matches"))
-        assertNull(ui.lastScannedLineId)
+        assertTrue(ui.unexpectedByItemId.isEmpty())
+        assertEquals("UNKNOWN", repo.lastLookupBarcode)
     }
 
     @Test
@@ -232,6 +239,60 @@ class CycleCountStateTest {
         val ui = state.state.value
         assertEquals("1", ui.countsByLineId[100])
         assertEquals(100, ui.lastScannedLineId)
+    }
+
+    @Test
+    fun applyScan_missResolvesToUnexpected_andIncrements() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+        repo.lookupResult = FakeInventoryRepository.sampleLookup(
+            itemId = 99,
+            sku = "NEW-99",
+            itemName = "Extra",
+        )
+
+        state.onScanInputChange("NEW-99")
+        state.applyScan()
+        advanceUntilIdle()
+
+        var ui = state.state.value
+        assertFalse(ui.scanning)
+        assertNull(ui.error)
+        assertEquals(1, ui.unexpectedByItemId.size)
+        assertEquals(1, ui.unexpectedByItemId[99]?.countedQuantity)
+        assertEquals(99, ui.lastScannedUnexpectedItemId)
+        assertEquals("NEW-99", repo.lastLookupBarcode)
+
+        // Second scan of same unexpected SKU increments offline without another lookup preference
+        state.onScanInputChange("NEW-99")
+        state.applyScan()
+        advanceUntilIdle()
+
+        ui = state.state.value
+        assertEquals(2, ui.unexpectedByItemId[99]?.countedQuantity)
+    }
+
+    @Test
+    fun submit_includesUnexpectedLines() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+        repo.lookupResult = FakeInventoryRepository.sampleLookup(itemId = 77, sku = "U-77")
+
+        state.onCountedQuantityChange(100, "10")
+        state.onScanInputChange("U-77")
+        state.applyScan()
+        advanceUntilIdle()
+
+        state.submit()
+        advanceUntilIdle()
+
+        val lines = repo.lastSubmitLines
+        assertNotNull(lines)
+        assertEquals(2, lines!!.size)
+        assertIs<CycleCountSubmitLine.Expected>(lines[0])
+        val unexpected = lines[1] as CycleCountSubmitLine.Unexpected
+        assertEquals(77, unexpected.itemId)
+        assertEquals(1, unexpected.countedQuantity)
     }
 
     @Test
@@ -323,7 +384,6 @@ class CycleCountStateTest {
     fun submit_networkError_enqueuesOutbox_andSetsQueuedOffline() = runTest(dispatcher) {
         withWarehouse(1)
         repo.cycleCountDetail = FakeInventoryRepository.sampleDetail(countId = 10)
-        // getCycleCount in SubmitCycleCountUseCase must succeed; only submit fails offline
         repo.submitError = ApiError.network("offline")
 
         val state = createState()
@@ -426,7 +486,9 @@ class CycleCountStateTest {
         assertEquals("", ui.countIdInput)
         assertEquals("", ui.scanInput)
         assertTrue(ui.countsByLineId.isEmpty())
+        assertTrue(ui.unexpectedByItemId.isEmpty())
         assertNull(ui.lastScannedLineId)
+        assertNull(ui.lastScannedUnexpectedItemId)
         assertFalse(ui.loading)
         assertFalse(ui.submitting)
         assertTrue(ui.created.isEmpty())
