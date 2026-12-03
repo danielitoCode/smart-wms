@@ -12,6 +12,7 @@ import com.tecnotactil.smartwms.infrastructure.api.ApiConfig
 import com.tecnotactil.smartwms.infrastructure.cache.DataStorePreferencesStore
 import com.tecnotactil.smartwms.infrastructure.db.SmartWmsDatabase
 import com.tecnotactil.smartwms.infrastructure.di.infrastructureModule
+import com.tecnotactil.smartwms.outbox.OutboxNetworkMonitor
 import com.tecnotactil.smartwms.outbox.OutboxWorkScheduler
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.android.ext.koin.androidContext
@@ -21,6 +22,9 @@ import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 
 class MainActivity : ComponentActivity() {
+
+    private var networkMonitor: OutboxNetworkMonitor? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -46,12 +50,20 @@ class MainActivity : ComponentActivity() {
         }
         // Background outbox drain (15 min, network required) — complements in-process scheduler.
         OutboxWorkScheduler.ensurePeriodic(applicationContext)
+        // Immediate one-shot when connectivity returns after offline.
+        networkMonitor = OutboxNetworkMonitor(applicationContext).also { it.start() }
 
         setContent {
             KoinContext {
                 App { FloorShellApp() }
             }
         }
+    }
+
+    override fun onDestroy() {
+        networkMonitor?.stop()
+        networkMonitor = null
+        super.onDestroy()
     }
 }
 
