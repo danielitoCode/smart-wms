@@ -2,6 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { PurchaseOrderMapper } from '../../../../../../core/feature/purchase-orders/data/mapper/PurchaseOrderMapper';
 
 describe('PurchaseOrderMapper', () => {
+  it('maps the purchase-order list envelope with shared pagination metadata', () => {
+    const page = PurchaseOrderMapper.toPage({
+      purchase_orders: [{
+        po_id: 12, po_number: 'PO-12', vendor_name: 'Acme', status: 'OPEN',
+        expected_date: null, warehouse_id: 4, notes: null, created_at: null
+      }],
+      total: 41, page: 2, per_page: 20, pages: 3
+    });
+
+    expect(page).toMatchObject({
+      items: [{ poId: 12, poNumber: 'PO-12', warehouseId: 4 }],
+      total: 41, page: 2, perPage: 20, pages: 3
+    });
+  });
+
   it('maps ordered, received and remaining quantities without losing the line status', () => {
     const line = PurchaseOrderMapper.line({
       po_line_id: 8, line_number: 2, item_id: 10, sku: 'SKU-10', item_name: 'Widget',
