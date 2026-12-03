@@ -10,7 +10,7 @@ export class ReturnsRemoteDataSource {
     if (q.status) p.set('status', q.status);
     if (q.search?.trim()) p.set('q', q.search.trim());
     const r = await this.api.get<ReturnListDto>('/api/admin/sales-orders?' + p);
-    return r.sales_orders ?? [];
+    return r.sales_orders;
   }
 
   async originals(search = ''): Promise<OriginalSaleHeaderDto[]> {
