@@ -64,10 +64,12 @@ test.describe('F1.5.4 — Cycle Count y Putaway con contexto compartido', () => 
 		await expect.poll(() => requests.slice(requestStart).some(path => path.endsWith('/' + secondId))).toBe(true);
 		expect(requests.slice(requestStart).every(path => path.endsWith('/' + secondId))).toBe(true);
 	});
-	test('Cycle Count muestra la denegación del servidor sin simular creación', async ({ page }) => {
+	test('Cycle Count envía el almacén global y muestra la denegación sin simular creación', async ({ page }) => {
 		await login(page, 'admin');
+		let submittedWarehouseId: number | undefined;
 		await page.route('**/api/inventory/cycle-count/create', async route => {
 			if (route.request().method() === 'POST') {
+				submittedWarehouseId = route.request().postDataJSON()?.warehouse_id;
 				await route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'Forbidden' }) });
 				return;
 			}
@@ -76,8 +78,10 @@ test.describe('F1.5.4 — Cycle Count y Putaway con contexto compartido', () => 
 		await page.goto('/cycle-count', { waitUntil: 'domcontentloaded' });
 		await expect(page.locator('.warehouse-context')).toBeVisible({ timeout: authTimeout });
 		await page.locator('form.panel input[type="text"]').fill('3');
+		const activeId = await page.evaluate((key) => sessionStorage.getItem(key), warehouseStorageKey);
 		await page.locator('form.panel button[type="submit"]').click();
 		await expect(page.getByRole('alert')).toBeVisible();
+		expect(submittedWarehouseId).toBe(Number(activeId));
 		await expect(page.locator('.created li')).toHaveCount(0);
 	});
 
