@@ -6,17 +6,22 @@ export class ReturnsRemoteDataSource {
   constructor(private api: ApiClient) {}
 
   async list(q: { status?: string; search?: string } = {}) {
-    const p = new URLSearchParams({ order_type: 'return', per_page: '50' });
-    if (q.status) p.set('status', q.status);
-    if (q.search?.trim()) p.set('q', q.search.trim());
-    const r = await this.api.get<ReturnListDto>('/api/admin/sales-orders?' + p);
+    const r = await this.api.get<ReturnListDto>('/api/admin/sales-orders', {
+      query: {
+        order_type: 'return', per_page: 50,
+        status: q.status || undefined, q: q.search?.trim() || undefined
+      }
+    });
     return r.sales_orders;
   }
 
   async originals(search = ''): Promise<OriginalSaleHeaderDto[]> {
-    const p = new URLSearchParams({ order_type: 'sale', status: 'SHIPPED', per_page: '50' });
-    if (search.trim()) p.set('q', search.trim());
-    const r = await this.api.get<{ sales_orders: OriginalSaleHeaderDto[] }>('/api/admin/sales-orders?' + p);
+    const r = await this.api.get<{ sales_orders: OriginalSaleHeaderDto[] }>('/api/admin/sales-orders', {
+      query: {
+        order_type: 'sale', status: 'SHIPPED', per_page: 50,
+        q: search.trim() || undefined
+      }
+    });
     return r.sales_orders ?? [];
   }
 
@@ -69,10 +74,16 @@ export class ReturnsRemoteDataSource {
     return this.api.post<{ receipt_id: number; status: string; replayed?: boolean }>('/api/admin/sales-orders/' + id + '/receive-return', v);
   }
   async void(id: number) { await this.api.post<unknown>('/api/admin/sales-orders/' + id + '/void-return', {}); }
-  async warehouses() { const r = await this.api.get<{ warehouses: WarehouseOptionDto[] }>('/api/admin/warehouses?per_page=500'); return r.warehouses ?? []; }
+  async warehouses() {
+    const r = await this.api.get<{ warehouses: WarehouseOptionDto[] }>('/api/admin/warehouses', {
+      query: { per_page: 500 }
+    });
+    return r.warehouses ?? [];
+  }
   async bins(warehouseId: number, query: string) {
-    const p = new URLSearchParams({ warehouse_id: String(warehouseId), q: query, per_page: '25' });
-    const r = await this.api.get<{ bins: BinOptionDto[] }>('/api/admin/bins?' + p);
+    const r = await this.api.get<{ bins: BinOptionDto[] }>('/api/admin/bins', {
+      query: { warehouse_id: warehouseId, q: query || undefined, per_page: 25 }
+    });
     return r.bins ?? [];
   }
 }
