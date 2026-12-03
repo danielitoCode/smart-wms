@@ -1,3 +1,4 @@
+import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 import type {
 	Item,
 	ItemDetail,
@@ -87,11 +88,8 @@ export const ItemMapper = {
 
 	toListPage(body: ItemListResponseDto): ItemListPage {
 		return {
-			items: (body.items ?? []).map(ItemMapper.toItem),
-			total: body.total ?? 0,
-			page: body.page ?? 1,
-			perPage: body.per_page ?? 50,
-			pages: body.pages ?? 1
+			items: body.items.map(ItemMapper.toItem),
+			...PageMetadataMapper.toDomain(body)
 		};
 	},
 
