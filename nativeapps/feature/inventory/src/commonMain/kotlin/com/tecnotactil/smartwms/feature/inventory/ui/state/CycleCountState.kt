@@ -8,6 +8,7 @@ import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmit
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSummary
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.GetCycleCountUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBarcodeUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.SubmitCycleCountUseCase
 import com.tecnotactil.smartwms.infrastructure.api.ApiError
 import com.tecnotactil.smartwms.infrastructure.api.toUserMessage
@@ -26,6 +27,14 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+/** Floor-added item not present in the cycle-count snapshot. */
+data class UnexpectedCountItem(
+    val itemId: Int,
+    val sku: String,
+    val itemName: String,
+    val countedQuantity: Int,
+)
+
 data class CycleCountUiState(
     val binIdInput: String = "",
     val countIdInput: String = "",
@@ -33,8 +42,12 @@ data class CycleCountUiState(
     val scanInput: String = "",
     /** countLineId → counted qty text */
     val countsByLineId: Map<Int, String> = emptyMap(),
+    /** itemId → unexpected count (not in snapshot) */
+    val unexpectedByItemId: Map<Int, UnexpectedCountItem> = emptyMap(),
     val lastScannedLineId: Int? = null,
+    val lastScannedUnexpectedItemId: Int? = null,
     val loading: Boolean = false,
+    val scanning: Boolean = false,
     val submitting: Boolean = false,
     val created: List<CycleCountSummary> = emptyList(),
     val detail: CycleCountDetail? = null,
@@ -46,13 +59,15 @@ data class CycleCountUiState(
 
 /**
  * Floor cycle-count: create by bin → load detail → enter/scan counts → submit.
- * Scan matches SKU/UPC on the loaded snapshot (offline-friendly, +1 per scan).
+ * Scan matches SKU/UPC on the loaded snapshot (+1). Miss → barcode lookup;
+ * resolved items not in snapshot become unexpected lines on submit.
  * On network failure during submit, enqueues outbox for later sync.
  */
 class CycleCountState(
     private val createCycleCount: CreateCycleCountUseCase,
     private val getCycleCount: GetCycleCountUseCase,
     private val submitCycleCount: SubmitCycleCountUseCase,
+    private val lookupBarcode: LookupBarcodeUseCase,
     private val warehouseContext: WarehouseContext,
     private val outbox: OutboxRepository,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -82,9 +97,39 @@ class CycleCountState(
         }
     }
 
+    fun onUnexpectedQuantityChange(itemId: Int, value: String) {
+        val qty = value.trim().toIntOrNull()
+        _state.update { s ->
+            val existing = s.unexpectedByItemId[itemId] ?: return@update s
+            if (qty == null || qty < 0) {
+                s.copy(error = "Invalid unexpected qty for ${existing.sku}")
+            } else {
+                s.copy(
+                    unexpectedByItemId = s.unexpectedByItemId + (
+                        itemId to existing.copy(countedQuantity = qty)
+                    ),
+                    error = null,
+                )
+            }
+        }
+    }
+
+    fun removeUnexpected(itemId: Int) {
+        _state.update {
+            it.copy(
+                unexpectedByItemId = it.unexpectedByItemId - itemId,
+                lastScannedUnexpectedItemId = if (it.lastScannedUnexpectedItemId == itemId) {
+                    null
+                } else {
+                    it.lastScannedUnexpectedItemId
+                },
+            )
+        }
+    }
+
     /**
-     * Match [scanInput] against loaded lines (SKU or UPC, case-insensitive).
-     * Increments counted qty by 1 and clears the scan buffer.
+     * Match [scanInput] against loaded lines (SKU or UPC).
+     * On miss, lookup barcode and add/increment unexpected item.
      */
     fun applyScan() {
         val detail = _state.value.detail
@@ -92,7 +137,7 @@ class CycleCountState(
             _state.update { it.copy(error = "Load a cycle count first") }
             return
         }
-        if (_state.value.submitting || _state.value.loading) return
+        if (_state.value.submitting || _state.value.loading || _state.value.scanning) return
 
         val code = _state.value.scanInput.trim()
         if (code.isEmpty()) {
@@ -101,25 +146,96 @@ class CycleCountState(
         }
 
         val match = findLineByScan(detail.lines, code)
-        if (match == null) {
-            _state.update {
-                it.copy(
-                    error = "No line matches scan: $code",
-                    lastScannedLineId = null,
-                )
-            }
+        if (match != null) {
+            incrementExpected(match)
             return
         }
 
-        val current = _state.value.countsByLineId[match.countLineId]?.trim().orEmpty()
+        // Already tracked as unexpected by SKU (offline re-scan without network)
+        val existingUnexpected = _state.value.unexpectedByItemId.values.firstOrNull {
+            it.sku.equals(code, ignoreCase = true)
+        }
+        if (existingUnexpected != null) {
+            incrementUnexpected(existingUnexpected.itemId)
+            return
+        }
+
+        scope.launch {
+            _state.update {
+                it.copy(scanning = true, error = null, message = null)
+            }
+            try {
+                warehouseContext.requireWarehouseId()
+                val lookup = lookupBarcode.execute(code)
+                val snapshotIds = detail.lines.map { it.itemId }.toSet()
+                if (lookup.itemId in snapshotIds) {
+                    val line = detail.lines.first { it.itemId == lookup.itemId }
+                    incrementExpected(line)
+                    _state.update { it.copy(scanning = false) }
+                    return@launch
+                }
+                val prev = _state.value.unexpectedByItemId[lookup.itemId]
+                val nextQty = (prev?.countedQuantity ?: 0) + 1
+                val item = UnexpectedCountItem(
+                    itemId = lookup.itemId,
+                    sku = lookup.sku,
+                    itemName = lookup.itemName,
+                    countedQuantity = nextQty,
+                )
+                _state.update {
+                    it.copy(
+                        scanning = false,
+                        unexpectedByItemId = it.unexpectedByItemId + (lookup.itemId to item),
+                        scanInput = "",
+                        lastScannedLineId = null,
+                        lastScannedUnexpectedItemId = lookup.itemId,
+                        message = if (prev == null) {
+                            "Unexpected +1 ${lookup.sku}"
+                        } else {
+                            "+1 unexpected ${lookup.sku}"
+                        },
+                        error = null,
+                    )
+                }
+            } catch (e: Throwable) {
+                _state.update {
+                    it.copy(
+                        scanning = false,
+                        error = toUserMessage(e, "No line matches scan: $code"),
+                        lastScannedLineId = null,
+                        lastScannedUnexpectedItemId = null,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun incrementExpected(line: CycleCountLine) {
+        val current = _state.value.countsByLineId[line.countLineId]?.trim().orEmpty()
         val nextQty = (current.toIntOrNull() ?: 0) + 1
         _state.update {
             it.copy(
-                countsByLineId = it.countsByLineId + (match.countLineId to nextQty.toString()),
+                countsByLineId = it.countsByLineId + (line.countLineId to nextQty.toString()),
                 scanInput = "",
-                lastScannedLineId = match.countLineId,
+                lastScannedLineId = line.countLineId,
+                lastScannedUnexpectedItemId = null,
                 error = null,
-                message = "+1 ${match.sku}",
+                message = "+1 ${line.sku}",
+            )
+        }
+    }
+
+    private fun incrementUnexpected(itemId: Int) {
+        val existing = _state.value.unexpectedByItemId[itemId] ?: return
+        val next = existing.copy(countedQuantity = existing.countedQuantity + 1)
+        _state.update {
+            it.copy(
+                unexpectedByItemId = it.unexpectedByItemId + (itemId to next),
+                scanInput = "",
+                lastScannedLineId = null,
+                lastScannedUnexpectedItemId = itemId,
+                error = null,
+                message = "+1 unexpected ${existing.sku}",
             )
         }
     }
@@ -142,6 +258,8 @@ class CycleCountState(
                     submitResult = null,
                     queuedOffline = false,
                     lastScannedLineId = null,
+                    lastScannedUnexpectedItemId = null,
+                    unexpectedByItemId = emptyMap(),
                 )
             }
             try {
@@ -189,7 +307,9 @@ class CycleCountState(
                 submitResult = null,
                 queuedOffline = false,
                 lastScannedLineId = null,
+                lastScannedUnexpectedItemId = null,
                 scanInput = "",
+                unexpectedByItemId = emptyMap(),
             )
         }
         try {
@@ -222,7 +342,7 @@ class CycleCountState(
             _state.update { it.copy(error = "Load a cycle count first") }
             return
         }
-        if (_state.value.submitting || _state.value.loading) return
+        if (_state.value.submitting || _state.value.loading || _state.value.scanning) return
 
         val lines = mutableListOf<CycleCountSubmitLine>()
         for (line in detail.lines) {
@@ -238,6 +358,21 @@ class CycleCountState(
                 CycleCountSubmitLine.Expected(
                     countLineId = line.countLineId,
                     countedQuantity = qty,
+                ),
+            )
+        }
+        for (unexpected in _state.value.unexpectedByItemId.values) {
+            if (unexpected.countedQuantity < 0) {
+                _state.update {
+                    it.copy(error = "Invalid unexpected qty for ${unexpected.sku}")
+                }
+                return
+            }
+            lines.add(
+                CycleCountSubmitLine.Unexpected(
+                    itemId = unexpected.itemId,
+                    sku = unexpected.sku,
+                    countedQuantity = unexpected.countedQuantity,
                 ),
             )
         }
@@ -260,7 +395,9 @@ class CycleCountState(
                         message = "Submitted: ${result.linesMatched} matched, ${result.linesWithVariance} variance",
                         detail = null,
                         lastScannedLineId = null,
+                        lastScannedUnexpectedItemId = null,
                         scanInput = "",
+                        unexpectedByItemId = emptyMap(),
                     )
                 }
             } catch (e: Throwable) {
@@ -282,7 +419,9 @@ class CycleCountState(
                             error = null,
                             detail = null,
                             lastScannedLineId = null,
+                            lastScannedUnexpectedItemId = null,
                             scanInput = "",
+                            unexpectedByItemId = emptyMap(),
                         )
                     }
                 } else {
