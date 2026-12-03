@@ -84,7 +84,14 @@ fun CycleCountScreen(
             Text(err, color = MaterialTheme.colorScheme.error)
         }
         ui.message?.let { msg ->
-            Text(msg, color = MaterialTheme.colorScheme.primary)
+            Text(
+                msg,
+                color = if (ui.queuedOffline) {
+                    MaterialTheme.colorScheme.tertiary
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+            )
         }
 
         ui.detail?.let { detail ->
