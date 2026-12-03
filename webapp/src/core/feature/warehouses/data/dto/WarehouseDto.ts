@@ -1,12 +1,13 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 export type WarehouseListItemDto = {
 	id?: number; warehouse_id?: number; name?: string; warehouse_name?: string;
 	code?: string; warehouse_code?: string; address?: string | null;
 	active?: boolean; is_active?: boolean; created_at?: string | null;
 };
-export type WarehouseListResponseDto = {
-	warehouses?: WarehouseListItemDto[]; items?: WarehouseListItemDto[]; data?: WarehouseListItemDto[];
-	total?: number; page?: number; per_page?: number; pages?: number;
+export type WarehouseListResponseDto = PageMetadataDto & {
+	warehouses: WarehouseListItemDto[];
 };
+export type WarehouseOptionsResponseDto = { warehouses: WarehouseListItemDto[] };
 export type WarehouseDetailResponseDto = { warehouse: WarehouseListItemDto; zones?: ZoneDto[] };
 export type ZoneDto = {
 	zone_id: number; warehouse_id: number; zone_code: string; zone_name: string;
