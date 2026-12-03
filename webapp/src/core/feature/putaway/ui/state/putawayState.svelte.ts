@@ -1,11 +1,14 @@
+import { getContext } from 'svelte';
 import { createPutawayDependencies, type PutawayDependencies } from '../../di/putaway.dependencies';
 import type { ConfirmPutawayResult, PendingPutawayItem, StagingBinSummary, PutawaySuggestion } from '../../domain/entity/Putaway';
-import { authSession } from '../../../../infrastructure/auth/AuthSession';
 import { toUserMessage } from '../../../../infrastructure/errors/ApiError';
+import { beginWarehouseScopedRequest } from '../../../../infrastructure/warehouse/WarehouseRequestScope';
+import type { WarehouseSelectionState } from '../../../warehouses/ui/state/warehouseSelectionState.svelte';
 
-export function createPutawayState(dependencies: PutawayDependencies = createPutawayDependencies()) {
-	const defaultWh = authSession.getUser()?.warehouseIds?.[0] ?? 1;
-	let warehouseId = $state(defaultWh);
+export function createPutawayState(
+	dependencies: PutawayDependencies = createPutawayDependencies(),
+	selection = getContext<WarehouseSelectionState | undefined>('warehouseSelection')
+) {
 	let items = $state<PendingPutawayItem[]>([]);
 	let stagingBins = $state<StagingBinSummary[]>([]);
 	let toBinByKey = $state<Record<string, string>>({});
@@ -17,15 +20,40 @@ export function createPutawayState(dependencies: PutawayDependencies = createPut
 	let feedback = $state<string | null>(null);
 	let lastResult = $state<ConfirmPutawayResult | null>(null);
 	let loadedOnce = $state(false);
+	let requestVersion = 0;
 
 	function keyOf(item: PendingPutawayItem) { return String(item.inventoryId); }
+	function requireWarehouseId(): number {
+		if (!selection) throw new Error('No se pudo validar el contexto del almacén.');
+		return selection.requireWarehouseId();
+	}
+
+	function resetForWarehouseChange() {
+		requestVersion++;
+		items = [];
+		stagingBins = [];
+		toBinByKey = {};
+		toBarcodeByKey = {};
+		suggestions = {};
+		lastResult = null;
+		loadedOnce = false;
+		loading = false;
+		submittingKey = null;
+		error = null;
+		feedback = null;
+	}
 
 	async function load() {
 		if (loading || submittingKey != null) return false;
-		if (!Number.isInteger(warehouseId) || warehouseId <= 0) {
-			error = 'warehouseId debe ser un entero positivo';
+		let warehouseId: number;
+		try { warehouseId = requireWarehouseId(); }
+		catch (err) {
+			resetForWarehouseChange();
+			error = toUserMessage(err, 'Selecciona un almacén autorizado antes de consultar Putaway.');
 			return false;
 		}
+		const version = ++requestVersion;
+		const scope = beginWarehouseScopedRequest();
 		loading = true;
 		error = null;
 		feedback = null;
@@ -35,6 +63,7 @@ export function createPutawayState(dependencies: PutawayDependencies = createPut
 				dependencies.listPending.execute(warehouseId),
 				dependencies.stagingSummary.execute(warehouseId)
 			]);
+			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return false;
 			items = pending;
 			stagingBins = summary;
 			toBinByKey = Object.fromEntries(pending.filter(item => item.suggestedBin).map(item => [keyOf(item), String(item.suggestedBin!.binId)]));
@@ -42,18 +71,18 @@ export function createPutawayState(dependencies: PutawayDependencies = createPut
 			loadedOnce = true;
 			return true;
 		} catch (err) {
-			error = toUserMessage(err, 'No se pudo cargar la mercancía pendiente de ubicación');
-			items = [];
-			stagingBins = [];
+			if (scope.isCurrent() && version === requestVersion) {
+				error = toUserMessage(err, 'No se pudo cargar la mercancía pendiente de ubicación');
+				items = [];
+				stagingBins = [];
+			}
 			return false;
 		} finally {
-			loading = false;
+			scope.release();
+			if (scope.isCurrent() && version === requestVersion) loading = false;
 		}
 	}
 
-	function setWarehouseId(value: number) {
-		warehouseId = Number.isFinite(value) ? Math.trunc(value) : 0;
-	}
 	function setToBin(item: PendingPutawayItem, value: string) {
 		toBinByKey = { ...toBinByKey, [keyOf(item)]: value };
 	}
@@ -62,9 +91,15 @@ export function createPutawayState(dependencies: PutawayDependencies = createPut
 	}
 
 	async function suggest(item: PendingPutawayItem) {
+		let warehouseId: number;
+		try { warehouseId = requireWarehouseId(); }
+		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado.'); return null; }
+		const version = ++requestVersion;
+		const scope = beginWarehouseScopedRequest();
 		error = null;
 		try {
 			const result = await dependencies.suggestDestination.execute(item.itemId);
+			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return null;
 			suggestions = { ...suggestions, [keyOf(item)]: result };
 			const bin = result.suggestedBin;
 			if (bin) {
@@ -78,31 +113,39 @@ export function createPutawayState(dependencies: PutawayDependencies = createPut
 			}
 			return result;
 		} catch (err) {
-			error = toUserMessage(err, 'No se pudo obtener la sugerencia de ubicación');
+			if (scope.isCurrent() && version === requestVersion) error = toUserMessage(err, 'No se pudo obtener la sugerencia de ubicación');
 			return null;
-		}
+		} finally { scope.release(); }
 	}
 
 	async function updatePreferred(item: PendingPutawayItem) {
+		let warehouseId: number;
+		try { warehouseId = requireWarehouseId(); }
+		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado.'); return false; }
 		const suggestion = suggestions[keyOf(item)];
 		const binId = suggestion ? suggestion.suggestedBin?.binId : item.suggestedBin?.binId;
 		if (!binId) {
 			error = 'No hay una ubicación Pickable sugerida para establecer como preferida';
 			return false;
 		}
+		const version = ++requestVersion;
+		const scope = beginWarehouseScopedRequest();
 		try {
 			const result = await dependencies.updatePreferredBin.execute(item.itemId, binId);
-			await load();
+			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return false;
 			feedback = result.message;
-			return true;
+			return await load();
 		} catch (err) {
-			error = toUserMessage(err, 'No se pudo actualizar la ubicación preferida');
+			if (scope.isCurrent() && version === requestVersion) error = toUserMessage(err, 'No se pudo actualizar la ubicación preferida');
 			return false;
-		}
+		} finally { scope.release(); }
 	}
 
 	async function confirm(item: PendingPutawayItem) {
 		if (loading || submittingKey != null) return false;
+		let warehouseId: number;
+		try { warehouseId = requireWarehouseId(); }
+		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado antes de confirmar Putaway.'); return false; }
 		const k = keyOf(item);
 		const barcode = toBarcodeByKey[k]?.trim();
 		const toBinId = Number(toBinByKey[k]);
@@ -114,6 +157,8 @@ export function createPutawayState(dependencies: PutawayDependencies = createPut
 			error = 'El bin destino debe ser distinto del origen (' + item.binCode + ')';
 			return false;
 		}
+		const version = ++requestVersion;
+		const scope = beginWarehouseScopedRequest();
 		submittingKey = k;
 		error = null;
 		feedback = null;
@@ -125,21 +170,23 @@ export function createPutawayState(dependencies: PutawayDependencies = createPut
 				quantity: item.quantity,
 				lotNumber: item.lotNumber
 			});
-			submittingKey = null;
-			await load();
+			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return false;
 			lastResult = result;
 			feedback = 'Put-away completado: ' + result.item + ' · ' + result.fromBin + ' → ' + result.toBin;
 			return true;
 		} catch (err) {
-			error = toUserMessage(err, 'No se pudo confirmar el put-away');
+			if (scope.isCurrent() && version === requestVersion) error = toUserMessage(err, 'No se pudo confirmar el put-away');
 			return false;
 		} finally {
-			submittingKey = null;
+			scope.release();
+			if (scope.isCurrent() && version === requestVersion) submittingKey = null;
 		}
 	}
 
 	return {
-		get warehouseId() { return warehouseId; },
+		get warehouseId() { return selection?.warehouseId ?? null; },
+		get warehouseContextInitialized() { return selection?.initialized ?? false; },
+		get warehouseGeneration() { return selection?.generation ?? 0; },
 		get items() { return items; },
 		get stagingBins() { return stagingBins; },
 		get toBinByKey() { return toBinByKey; },
@@ -151,6 +198,6 @@ export function createPutawayState(dependencies: PutawayDependencies = createPut
 		get feedback() { return feedback; },
 		get lastResult() { return lastResult; },
 		get loadedOnce() { return loadedOnce; },
-		setWarehouseId, setToBin, setToBarcode, load, confirm, suggest, updatePreferred, keyOf
+		setToBin, setToBarcode, load, confirm, suggest, updatePreferred, keyOf, resetForWarehouseChange
 	};
 }
