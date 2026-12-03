@@ -1,3 +1,4 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 export type InventoryRowDto = {
 	inventory_id: number;
 	item_id: number;
@@ -15,12 +16,8 @@ export type InventoryRowDto = {
 	last_counted_at: string | null;
 };
 
-export type InventoryOverviewDto = {
+export type InventoryOverviewDto = PageMetadataDto & {
 	inventory: InventoryRowDto[];
-	total: number;
-	page: number;
-	per_page: number;
-	pages: number;
 };
 
 export type CycleCountSummaryDto = {
