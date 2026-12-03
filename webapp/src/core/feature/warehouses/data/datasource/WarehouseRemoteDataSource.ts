@@ -1,7 +1,7 @@
 import type { ApiClient } from '../../../../infrastructure/api/ApiClient';
 import type {
 	BinDetailResponseDto, BinDto, BinListResponseDto, MessageDto,
-	WarehouseDetailResponseDto, WarehouseListItemDto, WarehouseListResponseDto,
+	WarehouseDetailResponseDto, WarehouseListItemDto, WarehouseListResponseDto, WarehouseOptionsResponseDto,
 	ZoneDto, ZoneListResponseDto
 } from '../dto/WarehouseDto';
 import type {
@@ -9,21 +9,12 @@ import type {
 	UpdateBinRequestDto, UpdateWarehouseRequestDto, UpdateZoneRequestDto
 } from '../dto/WarehouseMutationDto';
 
-function asList<T>(
-	body: T[] | { warehouses?: T[]; zones?: T[]; bins?: T[]; items?: T[]; data?: T[] },
-	keys: Array<'warehouses' | 'zones' | 'bins' | 'items' | 'data'>
-): T[] {
-	if (Array.isArray(body)) return body;
-	for (const key of keys) if (Array.isArray(body[key])) return body[key] as T[];
-	return [];
-}
-
 export class WarehouseRemoteDataSource {
 	constructor(private readonly api: ApiClient) {}
 
 	async listActive(): Promise<WarehouseListItemDto[]> {
-		const body = await this.api.get<WarehouseListResponseDto | WarehouseListItemDto[]>('/api/warehouses/list');
-		return asList(body, ['warehouses', 'items', 'data']);
+		const response = await this.api.get<WarehouseOptionsResponseDto>('/api/warehouses/list');
+		return response.warehouses;
 	}
 	async listAdminPage(page = 1, perPage = 50): Promise<WarehouseListResponseDto> {
 		return this.api.get<WarehouseListResponseDto>('/api/admin/warehouses?page=' + page + '&per_page=' + perPage);
