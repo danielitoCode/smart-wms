@@ -2,6 +2,10 @@ package com.tecnotactil.smartwms.feature.inventory.data.repository
 
 import com.tecnotactil.smartwms.feature.inventory.data.datasource.remote.InventoryRemoteDataSource
 import com.tecnotactil.smartwms.feature.inventory.data.mapper.InventoryMapper
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitResult
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSummary
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryPage
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryQuery
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.ItemBarcodeLookup
@@ -27,4 +31,18 @@ class InventoryRepositoryImpl(
 
     override suspend fun getItemInventory(itemId: Int, params: InventoryQuery): InventoryPage =
         getOverview(params.copy(itemId = itemId))
+
+    override suspend fun createCycleCounts(warehouseId: Int, binIds: List<Int>): List<CycleCountSummary> {
+        val response = remote.createCycleCounts(warehouseId, binIds)
+        return response.counts.map { InventoryMapper.toCycleCountSummary(it, warehouseId) }
+    }
+
+    override suspend fun getCycleCount(countId: Int): CycleCountDetail =
+        InventoryMapper.toCycleCountDetail(remote.getCycleCount(countId))
+
+    override suspend fun submitCycleCount(
+        countId: Int,
+        lines: List<CycleCountSubmitLine>,
+    ): CycleCountSubmitResult =
+        InventoryMapper.toSubmitResult(remote.submitCycleCount(countId, lines))
 }
