@@ -12,6 +12,25 @@ export type ApiErrorCode =
 	| 'network'
 	| 'api_error';
 
+const API_ERROR_CODES = new Set<ApiErrorCode>([
+	'validation_error',
+	'bad_request',
+	'unauthorized',
+	'forbidden',
+	'not_found',
+	'conflict',
+	'unprocessable',
+	'server_error',
+	'timeout',
+	'cancelled',
+	'network',
+	'api_error'
+]);
+
+function isApiErrorCode(value: unknown): value is ApiErrorCode {
+	return typeof value === 'string' && API_ERROR_CODES.has(value as ApiErrorCode);
+}
+
 /**
  * Normalized HTTP / transport failure.
  * UI and use cases should branch on `status` and `code`, not on raw fetch errors.
@@ -88,10 +107,9 @@ export class ApiError extends Error {
 				null;
 
 			if (message) {
-				const code: ApiErrorCode =
-					typeof record.code === 'string' && record.code
-						? (record.code as ApiErrorCode)
-						: fallbackCode;
+				const code: ApiErrorCode = isApiErrorCode(record.code)
+					? record.code
+					: fallbackCode;
 				return new ApiError(status, message, code, body);
 			}
 		}
