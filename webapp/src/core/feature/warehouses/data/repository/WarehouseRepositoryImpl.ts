@@ -22,17 +22,17 @@ export class WarehouseRepositoryImpl implements WarehouseManagementRepository {
 		const response = await this.datasource.listAdminPage(params?.page ?? 1, params?.perPage ?? 50);
 		return {
 			items: (response.warehouses ?? []).map(WarehouseMapper.toWarehouse),
-			total: response.total ?? 0,
-			page: response.page ?? params?.page ?? 1,
-			pages: response.pages ?? 1,
-			perPage: response.per_page ?? params?.perPage ?? 50
+			...PageMetadataMapper.toDomain(response)
 		};
 	}
 	async getById(id: number): Promise<Warehouse> { return WarehouseMapper.toWarehouse(await this.datasource.getById(id)); }
 	async listZones(warehouseId: number): Promise<Zone[]> { return (await this.datasource.listZones(warehouseId)).map(WarehouseMapper.toZone); }
 	async listBins(params?: BinListQuery): Promise<BinPage> {
 		const response = await this.datasource.listBins(params);
-		return { items: (response.bins ?? []).map(WarehouseMapper.toBin), total: response.total ?? 0, page: response.page ?? 1, pages: response.pages ?? 1, perPage: response.per_page ?? 50 };
+		return {
+			items: (response.bins ?? []).map(WarehouseMapper.toBin),
+			...PageMetadataMapper.toDomain(response)
+		};
 	}
 	async createWarehouse(input: CreateWarehouseInput): Promise<Warehouse> {
 		return WarehouseMapper.toWarehouse(await this.datasource.createWarehouse({ warehouse_code: input.code, warehouse_name: input.name, address: input.address }));
