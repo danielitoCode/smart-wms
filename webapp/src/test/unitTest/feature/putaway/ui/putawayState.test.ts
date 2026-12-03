@@ -66,7 +66,7 @@ describe('Putaway UI state', () => {
 	});
 
 	it('confirms using the preselected suggestion without operator-entered IDs', async () => {
-		const state = createPutawayState(dependencies);
+		const state = createPutawayState(dependencies, createSelection());
 		await state.load();
 
 		await expect(state.confirm(pendingItem)).resolves.toBe(true);
@@ -84,7 +84,7 @@ describe('Putaway UI state', () => {
 	it('confirms with a scanned destination barcode and source bin barcode', async () => {
 		const scannedItem = { ...pendingItem, binBarcode: 'STAGE-02-BC' };
 		vi.mocked(dependencies.listPending.execute).mockResolvedValue([scannedItem]);
-		const state = createPutawayState(dependencies);
+		const state = createPutawayState(dependencies, createSelection());
 		await state.load();
 		state.setToBarcode(scannedItem, 'PICK-04-BC');
 		await expect(state.confirm(scannedItem)).resolves.toBe(true);
@@ -95,7 +95,7 @@ describe('Putaway UI state', () => {
 	});
 
 	it('refreshes staging summary after successful putaway', async () => {
-		const state = createPutawayState(dependencies);
+		const state = createPutawayState(dependencies, createSelection());
 		await state.load();
 		await state.confirm(pendingItem);
 		expect(dependencies.stagingSummary.execute).toHaveBeenCalledTimes(2);
@@ -104,7 +104,7 @@ describe('Putaway UI state', () => {
 	it('does not preselect a destination when no preferred or default bin exists', async () => {
 		const withoutSuggestion = { ...pendingItem, suggestedBin: null };
 		vi.mocked(dependencies.listPending.execute).mockResolvedValueOnce([withoutSuggestion]);
-		const state = createPutawayState(dependencies);
+		const state = createPutawayState(dependencies, createSelection());
 		await state.load();
 
 		expect(state.toBinByKey[state.keyOf(withoutSuggestion)]).toBeUndefined();
