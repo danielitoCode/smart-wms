@@ -7,16 +7,6 @@ import type {
 	ItemWriteBodyDto
 } from '../dto/ItemDto';
 
-function asItemList(body: ItemDto[] | { items?: ItemDto[]; data?: ItemDto[]; results?: ItemDto[] }): ItemDto[] {
-	if (Array.isArray(body)) return body;
-	if (body && typeof body === 'object') {
-		if (Array.isArray(body.items)) return body.items;
-		if (Array.isArray(body.data)) return body.data;
-		if (Array.isArray(body.results)) return body.results;
-	}
-	return [];
-}
-
 export class ItemRemoteDataSource {
 	constructor(private readonly api: ApiClient) {}
 
@@ -59,11 +49,10 @@ export class ItemRemoteDataSource {
 		return this.api.delete<void>(`/api/admin/items/${id}`);
 	}
 
-	async search(query: string): Promise<ItemDto[]> {
-		const body = await this.api.get<ItemDto[] | ItemListResponseDto>('/api/lookup/item/search', {
+	search(query: string): Promise<ItemDto[]> {
+		return this.api.get<ItemDto[]>('/api/lookup/item/search', {
 			query: { q: query }
 		});
-		return asItemList(body);
 	}
 
 	lookupByBarcode(barcode: string): Promise<ItemDto> {
