@@ -21,13 +21,13 @@ describe('SalesOrderRemoteDataSource', () => {
       q: ' SO-8 ', excludePostFulfillment: true, orderType: 'sale',
       hidePrinted: true, includePrimaryBin: true, includeLineCount: true, localPickup: true
     });
-    const url = new URL(String(vi.mocked(api.get).mock.calls[0][0]), 'http://localhost');
-    expect(url.pathname).toBe('/api/admin/sales-orders');
-    expect(Object.fromEntries(url.searchParams.entries())).toEqual({
-      status: 'OPEN,PICKED', warehouse_id: '4', page: '2', per_page: '25',
-      q: 'SO-8', exclude_post_fulfillment: 'true', order_type: 'sale',
-      hide_printed: 'true', include_primary_bin: 'true',
-      include_line_count: 'true', local_pickup: 'true'
+    expect(api.get).toHaveBeenCalledWith('/api/admin/sales-orders', {
+      query: {
+        status: 'OPEN,PICKED', warehouse_id: 4, page: 2, per_page: 25,
+        q: 'SO-8', exclude_post_fulfillment: 'true', order_type: 'sale',
+        hide_printed: 'true', include_primary_bin: 'true',
+        include_line_count: 'true', local_pickup: 'true'
+      }
     });
   });
 
