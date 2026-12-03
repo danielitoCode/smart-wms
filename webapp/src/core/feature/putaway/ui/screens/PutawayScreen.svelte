@@ -1,17 +1,26 @@
 <script lang="ts">
 	import UiStatePanel from '#lib/components/UiStatePanel.svelte';
-	import { getContext, onMount } from 'svelte';
+	import { getContext } from 'svelte';
 	import type { I18nState } from '../../../../../lib/i18n/i18n.svelte';
 	import { createPutawayState } from '../state/putawayState.svelte';
 	const i18n = getContext<I18nState>('i18n');
 	const state = createPutawayState();
-	onMount(() => { void state.load(); });
+	let lastWarehouseGeneration = -1;
+	$effect(() => {
+		const initialized = state.warehouseContextInitialized;
+		const generation = state.warehouseGeneration;
+		if (!initialized) { lastWarehouseGeneration = -1; state.resetForWarehouseChange(); return; }
+		if (lastWarehouseGeneration === generation) return;
+		lastWarehouseGeneration = generation;
+		state.resetForWarehouseChange();
+		if (state.warehouseId != null) void state.load();
+	});
 </script>
 <section class="page">
 	<header><h1>{i18n.t('Ubicación de productos')}</h1><p class="subtitle">{i18n.t('Traslada los productos recibidos a su ubicación definitiva.')}</p></header>
 	<div class="toolbar">
-		<label>{i18n.t('ID de almacén')}<input type="number" min="1" value={state.warehouseId} oninput={(e) => state.setWarehouseId(Number(e.currentTarget.value))} /></label>
-		<button type="button" onclick={() => state.load()} disabled={state.loading}>{state.loading ? i18n.t('Cargando…') : i18n.t('Actualizar')}</button>
+		<p class="warehouse-context" aria-live="polite"><strong>{i18n.t('Almacén activo')}:</strong> {state.warehouseId ?? i18n.t('Sin almacén autorizado')}</p>
+		<button type="button" onclick={() => state.load()} disabled={state.loading || !state.warehouseContextInitialized || state.warehouseId == null}>{state.loading ? i18n.t('Cargando…') : i18n.t('Actualizar')}</button>
 	</div>
 	{#if state.error}<p class="status error" role="alert">{state.error}</p>{/if}
 	{#if state.feedback}<p class="status ok" role="status">{state.feedback}</p>{/if}
