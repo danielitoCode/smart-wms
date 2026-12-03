@@ -1,3 +1,4 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 import type { PurchaseOrderStatus, PurchaseOrderLineStatus } from '../../domain/entity/PurchaseOrder';
 
 export type PurchaseOrderLineDto = {
@@ -12,8 +13,8 @@ export type PurchaseOrderDto = {
   warehouse_id: number; notes: string | null; created_at: string | null;
   received_at?: string | null; created_by?: string | null;
 };
-export type PurchaseOrderListDto = {
-  purchase_orders: PurchaseOrderDto[]; total: number; page: number; per_page: number; pages: number;
+export type PurchaseOrderListDto = PageMetadataDto & {
+  purchase_orders: PurchaseOrderDto[];
 };
 export type PurchaseOrderDetailDto = { purchase_order: PurchaseOrderDto; lines: PurchaseOrderLineDto[] };
 export type PurchaseOrderReceiptDto = {
