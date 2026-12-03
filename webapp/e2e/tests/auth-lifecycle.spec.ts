@@ -146,14 +146,16 @@ test.describe('F1.3-F — ciclo E2E de autenticación', () => {
 		});
 
 		await page.goto('/receiving', { waitUntil: 'domcontentloaded' });
-		const lookupInput = page.getByPlaceholder('Número de orden de compra o código de barras');
+		// Stable structural selectors: the app's primary locale is Italian.
+		const lookupForm = page.locator('form.lookup');
+		const lookupInput = lookupForm.locator('input[type="text"]');
 		await expect(lookupInput).toBeVisible();
 		await lookupInput.fill('PO-AUTH-401-E2E');
 		const protectedRequest = page.waitForResponse((response) =>
 			response.url().includes('/api/receiving/po/') &&
 			response.request().method() === 'GET'
 		);
-		await page.getByRole('button', { name: 'Buscar' }).click();
+		await lookupForm.locator('button[type="submit"]').click();
 		expect((await protectedRequest).status()).toBe(401);
 
 		await expectLoginWithoutProtectedShell(page);
