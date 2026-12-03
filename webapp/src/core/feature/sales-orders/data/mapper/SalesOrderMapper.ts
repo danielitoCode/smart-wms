@@ -1,3 +1,4 @@
+import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 import type {
   RelatedSalesOrder, SalesOrder, SalesOrderAddress, SalesOrderLine,
   SalesOrderPage, SalesOrderPickTask
@@ -117,8 +118,8 @@ export const SalesOrderMapper = {
   toDomain,
   toPage(dto: SalesOrderListResponseDto): SalesOrderPage {
     return {
-      items: dto.sales_orders.map(toDomain), total: dto.total,
-      page: dto.page, perPage: dto.per_page, pages: dto.pages
+      items: dto.sales_orders.map(toDomain),
+      ...PageMetadataMapper.toDomain(dto)
     };
   },
   toDetail(dto: SalesOrderDetailResponseDto): SalesOrder {
