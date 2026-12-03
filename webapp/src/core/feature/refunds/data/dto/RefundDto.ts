@@ -39,11 +39,8 @@ export type RefundLineDto = {
   status: string;
 };
 
-export type RefundListDto = {
+export type RefundListDto = PageMetadataDto & {
   sales_orders: RefundHeaderDto[];
-  total: number;
-  page: number;
-  pages: number;
 };
 
 export type RefundDetailDto = {
