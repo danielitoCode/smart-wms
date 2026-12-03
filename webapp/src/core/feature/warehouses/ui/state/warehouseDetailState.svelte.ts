@@ -38,9 +38,12 @@ export function createWarehouseDetailState(warehouseId: number, includeBins = tr
 		}
 	}
 
-	async function refreshZones(): Promise<Zone[]> {
+	async function refreshZones(isCurrent: () => boolean = () => true): Promise<Zone[]> {
 		if (!includeZones) { zones = []; return zones; }
 		const result = await deps.listZones.execute(warehouseId);
+		// A zone response is not allowed to mutate this state after the
+		// warehouse generation that requested it has been invalidated.
+		if (!isCurrent()) return zones;
 		if (result.some((zone) => zone.warehouseId !== warehouseId)) {
 			throw new Error('The zones response contains a zone from another warehouse');
 		}
@@ -75,15 +78,35 @@ export function createWarehouseDetailState(warehouseId: number, includeBins = tr
 			// full admin warehouse list or detail projection.
 			const user = authSession.getUser();
 			const canReadWarehouse = user?.role === 'ADMIN' || (user?.allowedPages ?? []).includes('warehouses');
-			warehouse = canReadWarehouse
+			const nextWarehouse = canReadWarehouse
 				? await deps.getWarehouse.execute(warehouseId)
 				: { id: warehouseId, code: String(warehouseId), name: 'Almacén seleccionado', address: null, active: true, createdAt: null };
-			await refreshZones();
 			if (!scopedRequest.isCurrent()) return false;
+			warehouse = nextWarehouse;
+			await refreshZones(() => scopedRequest.isCurrent());
+			if (!scopedRequest.isCurrent()) {
+				warehouse = null;
+				zones = [];
+				bins = [];
+				selectedZoneId = null;
+				selectedBinDetail = null;
+				return false;
+			}
 			if (initialZoneId != null && includeZones && !zones.some(zone => zone.id === initialZoneId)) {
 				throw new Error('La zona seleccionada no pertenece al almacén activo');
 			}
-			if (includeBins && !(await loadBinsForZone(initialZoneId, 1))) return false;
+			if (includeBins) {
+				const binsLoaded = await loadBinsForZone(initialZoneId, 1);
+				if (!scopedRequest.isCurrent()) {
+					warehouse = null;
+					zones = [];
+					bins = [];
+					selectedZoneId = null;
+					selectedBinDetail = null;
+					return false;
+				}
+				if (!binsLoaded) return false;
+			}
 			return true;
 		} catch (err) {
 			if (!scopedRequest.isCurrent()) return false;
@@ -91,7 +114,7 @@ export function createWarehouseDetailState(warehouseId: number, includeBins = tr
 			return false;
 		} finally {
 			scopedRequest.release();
-			if (scopedRequest.isCurrent()) loading = false;
+			loading = false;
 		}
 	}
 
