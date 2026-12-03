@@ -7,9 +7,12 @@ describe('POS Activity Flask contracts',()=>{
 		const get=vi.fn().mockResolvedValue({sales_orders:[],total:0,page:2,per_page:25,pages:0});
 		const source=new PosActivityRemoteDataSource({get} as unknown as ApiClient);
 		await source.list({page:2,perPage:25,date:'2026-11-17',orderType:'all',channel:'phone',status:'CANCELLED',terminalId:'REG-2',cashierId:'alice'});
-		const url=new URL(get.mock.calls[0][0],'https://example.test');
-		expect(url.pathname).toBe('/api/admin/pos/sales-orders');
-		expect(Object.fromEntries(url.searchParams.entries())).toEqual({page:'2',per_page:'25',order_type:'all',date:'2026-11-17',terminal_id:'REG-2',cashier_id:'alice',status:'CANCELLED',channel:'phone'});
+		expect(get).toHaveBeenCalledWith('/api/admin/pos/sales-orders', {
+			query: {
+				page: 2, per_page: 25, order_type: 'all', date: '2026-11-17',
+				terminal_id: 'REG-2', cashier_id: 'alice', status: 'CANCELLED', channel: 'phone'
+			}
+		});
 	});
 	it('maps signed sale/refund cents and nullable audit fields',()=>{
 		const page=PosActivityMapper.page({sales_orders:[{so_id:9,so_number:'POS-9',status:'CANCELLED',order_type:'refund',channel:'Phone Order',created_at:null,customer_name:null,customer_phone:null,external_txn_ref:null,warehouse_id:4,total_cents:-1200,cashier_id:null,terminal_id:null,payment_method:null}],total:1,page:1,per_page:50,pages:1});
