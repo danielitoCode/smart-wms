@@ -17,7 +17,9 @@ export class WarehouseRemoteDataSource {
 		return response.warehouses;
 	}
 	async listAdminPage(page = 1, perPage = 50): Promise<WarehouseListResponseDto> {
-		return this.api.get<WarehouseListResponseDto>('/api/admin/warehouses?page=' + page + '&per_page=' + perPage);
+		return this.api.get<WarehouseListResponseDto>('/api/admin/warehouses', {
+			query: { page, per_page: perPage }
+		});
 	}
 	async getById(id: number): Promise<WarehouseListItemDto> {
 		const response = await this.api.get<WarehouseDetailResponseDto>('/api/admin/warehouses/' + id);
@@ -28,25 +30,26 @@ export class WarehouseRemoteDataSource {
 		let page = 1;
 		let pages = 1;
 		do {
-			const response = await this.api.get<ZoneListResponseDto>(
-				'/api/admin/zones?warehouse_id=' + warehouseId + '&page=' + page + '&per_page=1000'
-			);
-			all.push(...(response.zones ?? []));
-			pages = response.pages ?? 1;
+			const response = await this.api.get<ZoneListResponseDto>('/api/admin/zones', {
+				query: { warehouse_id: warehouseId, page, per_page: 1000 }
+			});
+			all.push(...response.zones);
+			pages = response.pages;
 			page += 1;
 		} while (page <= pages);
 		return all;
 	}
 	async listBins(params?: { warehouseId?: number; zoneId?: number; binType?: string; page?: number; perPage?: number; q?: string }): Promise<BinListResponseDto> {
-		const query = new URLSearchParams();
-		if (params?.warehouseId != null) query.set('warehouse_id', String(params.warehouseId));
-		if (params?.zoneId != null) query.set('zone_id', String(params.zoneId));
-		if (params?.binType) query.set('bin_type', params.binType);
-		if (params?.page != null) query.set('page', String(params.page));
-		if (params?.perPage != null) query.set('per_page', String(params.perPage));
-		if (params?.q) query.set('q', params.q);
-		const qs = query.toString();
-		return this.api.get<BinListResponseDto>('/api/admin/bins' + (qs ? '?' + qs : ''));
+		return this.api.get<BinListResponseDto>('/api/admin/bins', {
+			query: {
+				warehouse_id: params?.warehouseId,
+				zone_id: params?.zoneId,
+				bin_type: params?.binType,
+				page: params?.page,
+				per_page: params?.perPage,
+				q: params?.q
+			}
+		});
 	}
 	createWarehouse(input: CreateWarehouseRequestDto): Promise<WarehouseListItemDto> {
 		return this.api.post<WarehouseListItemDto>('/api/admin/warehouses', input);
