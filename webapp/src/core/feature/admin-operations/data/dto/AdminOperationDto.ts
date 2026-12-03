@@ -1,3 +1,4 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 /**
  * Wire contracts for read-only administrative projections.
  * These DTOs mirror Flask response payloads and never leak into the UI.
@@ -185,12 +186,7 @@ export type VendorDto = {
 };
 
 
-export type AdminOperationRemotePagination = {
-  page: number;
-  per_page: number;
-  total: number;
-  pages: number;
-};
+export type AdminOperationRemotePagination = PageMetadataDto;
 
 export type AdminOperationRemoteResult =
   | { feature: 'backorders'; rows: BackorderDto[]; summary: null; pagination: null }
