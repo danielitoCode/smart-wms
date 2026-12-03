@@ -4,6 +4,7 @@ import type {
 	UpdateBinInput, UpdateWarehouseInput, UpdateZoneInput, Warehouse, Zone
 } from '../../domain/entity/Warehouse';
 import type { WarehouseRemoteDataSource } from '../datasource/WarehouseRemoteDataSource';
+import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 import { WarehouseMapper } from '../mapper/WarehouseMapper';
 
 export class WarehouseRepositoryImpl implements WarehouseManagementRepository {
