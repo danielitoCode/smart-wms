@@ -26,8 +26,13 @@ import com.tecnotactil.smartwms.feature.auth.domain.usecase.LoginUseCase
 import com.tecnotactil.smartwms.feature.auth.domain.usecase.LogoutUseCase
 import com.tecnotactil.smartwms.feature.auth.ui.screens.LoginScreen
 import com.tecnotactil.smartwms.feature.auth.ui.state.LoginState
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateCycleCountUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.GetCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBarcodeUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.SubmitCycleCountUseCase
+import com.tecnotactil.smartwms.feature.inventory.ui.screens.CycleCountScreen
 import com.tecnotactil.smartwms.feature.inventory.ui.screens.InventoryLookupScreen
+import com.tecnotactil.smartwms.feature.inventory.ui.state.CycleCountState
 import com.tecnotactil.smartwms.feature.inventory.ui.state.InventoryLookupState
 import com.tecnotactil.smartwms.feature.packing.domain.usecase.CompletePackingUseCase
 import com.tecnotactil.smartwms.feature.packing.domain.usecase.LoadPackingOrderUseCase
@@ -64,6 +69,7 @@ import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncScheduler
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncWorker
+import com.tecnotactil.smartwms.infrastructure.navigation.FloorCycleCount
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorHome
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorInventory
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorPacking
@@ -171,6 +177,7 @@ private fun FloorNavHost(
                     onPacking = { backStack.add(FloorPacking) },
                     onShipping = { backStack.add(FloorShipping) },
                     onInventory = { backStack.add(FloorInventory) },
+                    onCycleCount = { backStack.add(FloorCycleCount) },
                     onLogout = onLogout,
                 )
             }
@@ -271,6 +278,23 @@ private fun FloorNavHost(
                     onBack = { backStack.removeLastOrNull() },
                 )
             }
+            entry<FloorCycleCount> {
+                val createUc: CreateCycleCountUseCase = koinInject()
+                val getUc: GetCycleCountUseCase = koinInject()
+                val submitUc: SubmitCycleCountUseCase = koinInject()
+                val st = remember(createUc, getUc, submitUc, warehouseContext) {
+                    CycleCountState(
+                        createCycleCount = createUc,
+                        getCycleCount = getUc,
+                        submitCycleCount = submitUc,
+                        warehouseContext = warehouseContext,
+                    )
+                }
+                CycleCountScreen(
+                    stateHolder = st,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
         },
     )
 }
@@ -285,6 +309,7 @@ private fun FloorHomeScreen(
     onPacking: () -> Unit,
     onShipping: () -> Unit,
     onInventory: () -> Unit,
+    onCycleCount: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val logout: LogoutUseCase = koinInject()
@@ -334,6 +359,7 @@ private fun FloorHomeScreen(
             Text(msg, style = MaterialTheme.typography.bodySmall)
         }
         Button(onClick = onInventory, modifier = Modifier.fillMaxWidth()) { Text("Inventory lookup") }
+        Button(onClick = onCycleCount, modifier = Modifier.fillMaxWidth()) { Text("Cycle count") }
         Button(onClick = onReceiving, modifier = Modifier.fillMaxWidth()) { Text("Receiving") }
         Button(onClick = onPutaway, modifier = Modifier.fillMaxWidth()) { Text("Putaway") }
         Button(onClick = onPicking, modifier = Modifier.fillMaxWidth()) { Text("Picking") }
