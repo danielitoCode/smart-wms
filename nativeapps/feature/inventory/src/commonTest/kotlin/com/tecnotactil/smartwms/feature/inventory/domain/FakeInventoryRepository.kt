@@ -1,5 +1,11 @@
 package com.tecnotactil.smartwms.feature.inventory.domain
 
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountLine
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountStatus
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitResult
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSummary
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryPage
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryQuery
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryStock
@@ -9,13 +15,16 @@ import com.tecnotactil.smartwms.feature.inventory.domain.repository.InventoryRep
 
 /**
  * In-memory [InventoryRepository] for unit tests.
- * Configure [lookupResult], [lookupError], [itemInventoryResult], [itemInventoryError]
- * before calling the use case under test.
  */
 class FakeInventoryRepository : InventoryRepository {
     var lastLookupBarcode: String? = null
     var lastGetItemId: Int? = null
     var lastGetParams: InventoryQuery? = null
+    var lastCreateWarehouseId: Int? = null
+    var lastCreateBinIds: List<Int>? = null
+    var lastGetCycleCountId: Int? = null
+    var lastSubmitCountId: Int? = null
+    var lastSubmitLines: List<CycleCountSubmitLine>? = null
 
     var lookupResult: ItemBarcodeLookup = sampleLookup()
     var lookupError: Throwable? = null
@@ -25,6 +34,15 @@ class FakeInventoryRepository : InventoryRepository {
 
     var overviewResult: InventoryPage = samplePage()
     var overviewError: Throwable? = null
+
+    var createResult: List<CycleCountSummary> = listOf(sampleSummary())
+    var createError: Throwable? = null
+
+    var cycleCountDetail: CycleCountDetail = sampleDetail()
+    var getCycleCountError: Throwable? = null
+
+    var submitResult: CycleCountSubmitResult = sampleSubmitResult()
+    var submitError: Throwable? = null
 
     override suspend fun lookupBarcode(barcode: String): ItemBarcodeLookup {
         lastLookupBarcode = barcode
@@ -43,6 +61,29 @@ class FakeInventoryRepository : InventoryRepository {
         lastGetParams = params
         itemInventoryError?.let { throw it }
         return itemInventoryResult
+    }
+
+    override suspend fun createCycleCounts(warehouseId: Int, binIds: List<Int>): List<CycleCountSummary> {
+        lastCreateWarehouseId = warehouseId
+        lastCreateBinIds = binIds
+        createError?.let { throw it }
+        return createResult
+    }
+
+    override suspend fun getCycleCount(countId: Int): CycleCountDetail {
+        lastGetCycleCountId = countId
+        getCycleCountError?.let { throw it }
+        return cycleCountDetail
+    }
+
+    override suspend fun submitCycleCount(
+        countId: Int,
+        lines: List<CycleCountSubmitLine>,
+    ): CycleCountSubmitResult {
+        lastSubmitCountId = countId
+        lastSubmitLines = lines
+        submitError?.let { throw it }
+        return submitResult
     }
 
     companion object {
@@ -100,5 +141,54 @@ class FakeInventoryRepository : InventoryRepository {
                 pages = if (total == 0) 0 else ((total + perPage - 1) / perPage),
             )
         }
+
+        fun sampleSummary(
+            countId: Int = 10,
+            warehouseId: Int = 1,
+            binId: Int = 7,
+            status: CycleCountStatus = CycleCountStatus.PENDING,
+        ): CycleCountSummary = CycleCountSummary(
+            countId = countId,
+            warehouseId = warehouseId,
+            binId = binId,
+            binCode = "A-01-01",
+            status = status,
+            lineCount = 1,
+            assignedTo = null,
+        )
+
+        fun sampleDetail(
+            countId: Int = 10,
+            status: CycleCountStatus = CycleCountStatus.PENDING,
+            lines: List<CycleCountLine> = listOf(
+                CycleCountLine(
+                    countLineId = 100,
+                    itemId = 42,
+                    sku = "SKU-42",
+                    itemName = "Widget",
+                    expectedQuantity = 10.0,
+                ),
+            ),
+        ): CycleCountDetail = CycleCountDetail(
+            countId = countId,
+            warehouseId = 1,
+            binId = 7,
+            binCode = "A-01-01",
+            status = status,
+            showExpected = true,
+            lines = lines,
+        )
+
+        fun sampleSubmitResult(
+            countId: Int = 10,
+            status: CycleCountStatus = CycleCountStatus.COMPLETED,
+        ): CycleCountSubmitResult = CycleCountSubmitResult(
+            countId = countId,
+            binCode = "A-01-01",
+            status = status,
+            totalLines = 1,
+            linesMatched = 1,
+            linesWithVariance = 0,
+        )
     }
 }
