@@ -75,6 +75,10 @@ export function createPutawayState(
 				error = toUserMessage(err, 'No se pudo cargar la mercancía pendiente de ubicación');
 				items = [];
 				stagingBins = [];
+				toBinByKey = {};
+				toBarcodeByKey = {};
+				suggestions = {};
+				loadedOnce = false;
 			}
 			return false;
 		} finally {
