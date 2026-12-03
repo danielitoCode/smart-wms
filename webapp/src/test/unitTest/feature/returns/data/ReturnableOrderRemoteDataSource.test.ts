@@ -7,9 +7,14 @@ describe('ReturnsRemoteDataSource return authorization contract', () => {
     const get = vi.fn().mockResolvedValue({ sales_orders: [] });
     const source = new ReturnsRemoteDataSource({ get } as unknown as ApiClient);
     await source.originals(' SO-10 ');
-    expect(get).toHaveBeenCalledWith(expect.stringContaining('order_type=sale'));
-    expect(get).toHaveBeenCalledWith(expect.stringContaining('status=SHIPPED'));
-    expect(get).toHaveBeenCalledWith(expect.stringContaining('q=SO-10'));
+    expect(get).toHaveBeenCalledWith('/api/admin/sales-orders', {
+      query: {
+        order_type: 'sale',
+        per_page: 50,
+        q: 'SO-10',
+        status: 'SHIPPED'
+      }
+    });
   });
 
   it('subtracts quantities authorized by every non-voided RMA child', async () => {
