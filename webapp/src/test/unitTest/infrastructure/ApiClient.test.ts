@@ -164,12 +164,25 @@ describe('ApiClient browser cookie contract', () => {
 		unsubscribe();
 	});
 
-	it.each(['/api/auth/login', '/api/auth/me', '/api/auth/logout', '/api/auth/refresh'])('excludes %s from the global expiration signal', async (path) => {
+	it.each(['/api/auth/login', '/api/auth/me', '/api/auth/logout'])('excludes %s from the global expiration signal', async (path) => {
 		const expired = vi.fn();
 		const unsubscribe = subscribeSessionExpired(expired);
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, text: async () => '{"error":"unauthorized"}' }));
 		await expect(new ApiClient('https://wms.test').get(path)).rejects.toMatchObject({ status: 401 });
 		expect(expired).not.toHaveBeenCalled();
+		unsubscribe();
+	});
+
+	it('publishes a global expiration signal when session refresh is unauthorized', async () => {
+		const expired = vi.fn();
+		const unsubscribe = subscribeSessionExpired(expired);
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+			ok: false,
+			status: 401,
+			text: async () => '{"error":"session expired"}'
+		}));
+		await expect(new ApiClient('https://wms.test').post('/api/auth/refresh')).rejects.toMatchObject({ status: 401 });
+		expect(expired).toHaveBeenCalledOnce();
 		unsubscribe();
 	});
 
