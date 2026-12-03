@@ -1,3 +1,4 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 export type BackorderStatusDto =
   | 'WAITING_STOCK' | 'OPEN' | 'PICKED' | 'PACKED' | 'SHIPPED'
   | 'CANCELLED' | 'REFUNDED';
@@ -50,10 +51,6 @@ export interface BackorderAuditEntryDto {
   created_at: string | null;
 }
 
-export interface BackorderAuditHistoryDto {
+export type BackorderAuditHistoryDto = PageMetadataDto & {
   entries: BackorderAuditEntryDto[];
-  total: number;
-  page: number;
-  per_page: number;
-  pages: number;
-}
+};
