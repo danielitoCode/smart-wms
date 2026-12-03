@@ -1,3 +1,4 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 export type AuditLogEntryDto = {
 	log_id: number;
 	action_type: string;
@@ -12,10 +13,6 @@ export type AuditLogEntryDto = {
 	created_at?: string | null;
 };
 
-export type AuditLogListResponseDto = {
+export type AuditLogListResponseDto = PageMetadataDto & {
 	entries: AuditLogEntryDto[];
-	page: number;
-	per_page: number;
-	total: number;
-	pages: number;
 };
