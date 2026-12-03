@@ -38,16 +38,16 @@ describe('purchaseOrdersState request ownership', () => {
   });
 
   it('does not let an older detail or receipt request replace the newest selection', async () => {
-    const firstDetail = deferred<never>();
     const firstReceipts = deferred<never>();
-    deps.detail.execute.mockReturnValueOnce(firstDetail.promise).mockResolvedValueOnce(order(2));
+    deps.detail.execute.mockResolvedValueOnce(order(1)).mockResolvedValueOnce(order(2));
     deps.receipts.execute.mockReturnValueOnce(firstReceipts.promise).mockResolvedValueOnce([{ id: 2 }]);
 
     const state = createPurchaseOrdersState();
     const first = state.detail(1);
+    await Promise.resolve();
     const second = state.detail(2);
     await second;
-    firstDetail.resolve(order(1));
+    firstReceipts.resolve([{ id: 1 }]);
     await first;
 
     expect(state.selected).toMatchObject({ id: 2 });
