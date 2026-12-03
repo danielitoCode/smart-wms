@@ -127,6 +127,37 @@ test.describe('F1.3-F — ciclo E2E de autenticación', () => {
 		expect(await currentMeStatus(secondTab)).toBe(401);
 	});
 
+	test('un 401 de una API protegida invalida el shell una sola vez', async ({ page }) => {
+		await login(page, '/dashboard');
+
+		let loginNavigations = 0;
+		page.on('framenavigated', (frame) => {
+			if (frame === page.mainFrame() && new URL(frame.url()).pathname === '/login') {
+				loginNavigations += 1;
+			}
+		});
+
+		await page.route('**/api/admin/purchase-orders**', async (route) => {
+			await route.fulfill({
+				status: 401,
+				contentType: 'application/json',
+				body: JSON.stringify({ error: 'session expired' })
+			});
+		});
+
+		const protectedRequest = page.waitForResponse((response) =>
+			response.url().includes('/api/admin/purchase-orders') &&
+			response.request().method() === 'GET'
+		);
+		await page.goto('/receiving', { waitUntil: 'domcontentloaded' });
+		expect((await protectedRequest).status()).toBe(401);
+
+		await expectLoginWithoutProtectedShell(page);
+		await expect(page).toHaveURL(/notice=session-expired/);
+		expect(new URL(page.url()).searchParams.get('redirect')).toBe('/receiving');
+		expect(loginNavigations).toBe(1);
+	});
+
 	test('cookie ausente al recargar devuelve al login y conserva el destino solicitado', async ({
 		page,
 		context
