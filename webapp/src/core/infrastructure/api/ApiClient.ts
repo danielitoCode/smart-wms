@@ -50,16 +50,14 @@ export class ApiClient {
 		const requestId = nextRequestId();
 		const started = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
-		const headers: Record<string, string> = {
-			Accept: 'application/json',
-			...options.headers
-		};
-
-		// Never allow callers to inject Authorization or Cookie via headers.
-		delete headers['Authorization'];
-		delete headers['authorization'];
-		delete headers['Cookie'];
-		delete headers['cookie'];
+		// Treat security-sensitive header names case-insensitively. Callers may
+		// never provide credentials or a CSRF token; the latter is sourced only
+		// from the double-submit cookie below.
+		const protectedHeaders = new Set(['authorization', 'cookie', 'x-csrf-token']);
+		const headers: Record<string, string> = { Accept: 'application/json' };
+		for (const [name, value] of Object.entries(options.headers ?? {})) {
+			if (!protectedHeaders.has(name.toLowerCase())) headers[name] = value;
+		}
 
 		if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 		// Mutating methods only (GET has no CSRF). HEAD not in HttpMethod union.
