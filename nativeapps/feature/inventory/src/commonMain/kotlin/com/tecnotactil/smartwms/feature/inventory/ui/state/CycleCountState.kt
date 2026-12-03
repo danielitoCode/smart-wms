@@ -1,5 +1,6 @@
 package com.tecnotactil.smartwms.feature.inventory.ui.state
 
+import com.tecnotactil.smartwms.feature.inventory.data.dto.buildCycleCountSubmitPayload
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitResult
@@ -7,7 +8,11 @@ import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSummar
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.GetCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.SubmitCycleCountUseCase
+import com.tecnotactil.smartwms.infrastructure.api.ApiError
 import com.tecnotactil.smartwms.infrastructure.api.toUserMessage
+import com.tecnotactil.smartwms.infrastructure.db.OutboxFeature
+import com.tecnotactil.smartwms.infrastructure.db.OutboxOperation
+import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
 import com.tecnotactil.smartwms.infrastructure.warehouse.WarehouseContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +22,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 data class CycleCountUiState(
     val binIdInput: String = "",
@@ -30,19 +37,22 @@ data class CycleCountUiState(
     val submitResult: CycleCountSubmitResult? = null,
     val error: String? = null,
     val message: String? = null,
+    val queuedOffline: Boolean = false,
 )
 
 /**
  * Floor cycle-count: create by bin → load detail → enter counts → submit.
- * Online-first for now (submit can later enqueue outbox).
+ * On network failure during submit, enqueues outbox for later sync.
  */
 class CycleCountState(
     private val createCycleCount: CreateCycleCountUseCase,
     private val getCycleCount: GetCycleCountUseCase,
     private val submitCycleCount: SubmitCycleCountUseCase,
     private val warehouseContext: WarehouseContext,
+    private val outbox: OutboxRepository,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
+    private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
     private val _state = MutableStateFlow(CycleCountUiState())
     val state: StateFlow<CycleCountUiState> = _state.asStateFlow()
 
@@ -73,7 +83,14 @@ class CycleCountState(
 
         scope.launch {
             _state.update {
-                it.copy(loading = true, error = null, message = null, created = emptyList(), submitResult = null)
+                it.copy(
+                    loading = true,
+                    error = null,
+                    message = null,
+                    created = emptyList(),
+                    submitResult = null,
+                    queuedOffline = false,
+                )
             }
             try {
                 val warehouseId = warehouseContext.requireWarehouseId()
@@ -113,7 +130,13 @@ class CycleCountState(
 
     private suspend fun loadDetail(countId: Int) {
         _state.update {
-            it.copy(loading = true, error = null, detail = null, submitResult = null)
+            it.copy(
+                loading = true,
+                error = null,
+                detail = null,
+                submitResult = null,
+                queuedOffline = false,
+            )
         }
         try {
             warehouseContext.requireWarehouseId()
@@ -170,7 +193,9 @@ class CycleCountState(
         }
 
         scope.launch {
-            _state.update { it.copy(submitting = true, error = null, message = null) }
+            _state.update {
+                it.copy(submitting = true, error = null, message = null, queuedOffline = false)
+            }
             try {
                 warehouseContext.requireWarehouseId()
                 val result = submitCycleCount.execute(detail.countId, lines)
@@ -183,11 +208,32 @@ class CycleCountState(
                     )
                 }
             } catch (e: Throwable) {
-                _state.update {
-                    it.copy(
-                        submitting = false,
-                        error = toUserMessage(e, "No se pudo enviar el cycle count"),
+                if (e is ApiError && e.isNetwork) {
+                    val payload = json.encodeToString(
+                        buildCycleCountSubmitPayload(detail.countId, lines),
                     )
+                    outbox.enqueue(
+                        feature = OutboxFeature.INVENTORY,
+                        operation = OutboxOperation.SUBMIT_CYCLE_COUNT,
+                        payloadJson = payload,
+                        warehouseId = warehouseContext.activeWarehouseId,
+                    )
+                    _state.update {
+                        it.copy(
+                            submitting = false,
+                            queuedOffline = true,
+                            message = "Sin red · cycle count encolado para sync",
+                            error = null,
+                            detail = null,
+                        )
+                    }
+                } else {
+                    _state.update {
+                        it.copy(
+                            submitting = false,
+                            error = toUserMessage(e, "No se pudo enviar el cycle count"),
+                        )
+                    }
                 }
             }
         }
