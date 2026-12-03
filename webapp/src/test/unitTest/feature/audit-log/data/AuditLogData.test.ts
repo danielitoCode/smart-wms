@@ -12,12 +12,12 @@ describe('Audit log Flask data contract', () => {
 			startDate: '2026-11-01', endDate: '2026-11-17',
 			page: 2, perPage: 25, sortBy: 'created_at', sortDirection: 'asc'
 		});
-		const url = new URL(get.mock.calls[0][0], 'https://example.test');
-		expect(url.pathname).toBe('/api/admin/audit-log');
-		expect(Object.fromEntries(url.searchParams.entries())).toEqual({
-			page: '2', per_page: '25', sort_by: 'created_at', sort_direction: 'asc',
-			action_type: 'TOKEN_ISSUE', user_id: 'operator', item_id: '42',
-			start_date: '2026-11-01', end_date: '2026-11-17T23:59:59.999999'
+		expect(get).toHaveBeenCalledWith('/api/admin/audit-log', {
+			query: {
+				page: 2, per_page: 25, sort_by: 'created_at', sort_direction: 'asc',
+				action_type: 'TOKEN_ISSUE', user_id: 'operator', item_id: 42,
+				start_date: '2026-11-01', end_date: '2026-11-17T23:59:59.999999'
+			}
 		});
 		expect(result.pages).toBe(2);
 	});
