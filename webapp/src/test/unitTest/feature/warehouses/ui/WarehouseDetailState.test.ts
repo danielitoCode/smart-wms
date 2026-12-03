@@ -295,6 +295,8 @@ describe('WarehouseDetailState zone and bins interactions', () => {
 		notifyWarehouseChanged();
 		resolveZones([zone]);
 		expect(await pending).toBe(false);
+		expect(state.zones).toEqual([]);
+		expect(state.warehouse).toBeNull();
 		expect(deps.listBins.execute).not.toHaveBeenCalled();
 	});
 
