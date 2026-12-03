@@ -15,7 +15,7 @@ describe('WarehouseRemoteDataSource Flask contract', () => {
 		vi.mocked(api.get).mockResolvedValue(response);
 		const source = new WarehouseRemoteDataSource(api);
 		await expect(source.listAdminPage(2, 50)).resolves.toEqual(response);
-		expect(api.get).toHaveBeenCalledWith('/api/admin/warehouses?page=2&per_page=50');
+		expect(api.get).toHaveBeenCalledWith('/api/admin/warehouses', { query: { page: 2, per_page: 50 } });
 	});
 
 	it('uses warehouse_id as the detail, update and delete path identifier', async () => {
@@ -50,8 +50,8 @@ describe('WarehouseRemoteDataSource Flask contract', () => {
 		await expect(source.listZones(8)).resolves.toEqual([
 			{ zone_id: 4, warehouse_id: 8 }, { zone_id: 5, warehouse_id: 8 }
 		]);
-		expect(api.get).toHaveBeenNthCalledWith(1, '/api/admin/zones?warehouse_id=8&page=1&per_page=1000');
-		expect(api.get).toHaveBeenNthCalledWith(2, '/api/admin/zones?warehouse_id=8&page=2&per_page=1000');
+		expect(api.get).toHaveBeenNthCalledWith(1, '/api/admin/zones', { query: { warehouse_id: 8, page: 1, per_page: 1000 } });
+		expect(api.get).toHaveBeenNthCalledWith(2, '/api/admin/zones', { query: { warehouse_id: 8, page: 2, per_page: 1000 } });
 	});
 
 	it('sends all bin catalogue filters with Flask query parameter names', async () => {
@@ -59,7 +59,7 @@ describe('WarehouseRemoteDataSource Flask contract', () => {
 		vi.mocked(api.get).mockResolvedValue({ bins: [], total: 0, page: 2, per_page: 25, pages: 0 });
 		const source = new WarehouseRemoteDataSource(api);
 		await source.listBins({ warehouseId: 1, zoneId: 4, binType: 'Pickable', q: 'A 01', page: 2, perPage: 25 });
-		expect(api.get).toHaveBeenCalledWith('/api/admin/bins?warehouse_id=1&zone_id=4&bin_type=Pickable&page=2&per_page=25&q=A+01');
+		expect(api.get).toHaveBeenCalledWith('/api/admin/bins', { query: { warehouse_id: 1, zone_id: 4, bin_type: 'Pickable', page: 2, per_page: 25, q: 'A 01' } });
 	});
 
 	it('omits unset bin catalogue filters', async () => {
@@ -67,7 +67,7 @@ describe('WarehouseRemoteDataSource Flask contract', () => {
 		vi.mocked(api.get).mockResolvedValue({ bins: [] });
 		const source = new WarehouseRemoteDataSource(api);
 		await source.listBins({ warehouseId: 1 });
-		expect(api.get).toHaveBeenCalledWith('/api/admin/bins?warehouse_id=1');
+		expect(api.get).toHaveBeenCalledWith('/api/admin/bins', { query: { warehouse_id: 1, zone_id: undefined, bin_type: undefined, page: undefined, per_page: undefined, q: undefined } });
 	});
 
 	it('uses the admin bin collection and canonical bin_id detail/mutation endpoints', async () => {
