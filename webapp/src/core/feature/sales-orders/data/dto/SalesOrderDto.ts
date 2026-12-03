@@ -1,3 +1,4 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 /**
  * Explicit wire contracts for the admin Sales Orders API.
  *
@@ -178,12 +179,8 @@ export interface AvailableSalesOrderBinsResponseDto {
   bins: AvailableSalesOrderBinDto[];
 }
 
-export interface SalesOrderListResponseDto {
+export interface SalesOrderListResponseDto extends PageMetadataDto {
   sales_orders: SalesOrderListItemDto[];
-  total: number;
-  page: number;
-  per_page: number;
-  pages: number;
 }
 
 export interface SalesOrderDetailResponseDto {
