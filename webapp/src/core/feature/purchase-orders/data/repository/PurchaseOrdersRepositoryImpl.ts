@@ -5,6 +5,7 @@ import type {
 import type { PurchaseOrdersRepository } from '../../domain/repository/PurchaseOrdersRepository';
 import type { PurchaseOrdersRemoteDataSource } from '../datasource/PurchaseOrdersRemoteDataSource';
 import { PurchaseOrderMapper as mapper } from '../mapper/PurchaseOrderMapper';
+import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 
 export class PurchaseOrdersRepositoryImpl implements PurchaseOrdersRepository {
   constructor(private readonly remote: PurchaseOrdersRemoteDataSource) {}
@@ -13,7 +14,7 @@ export class PurchaseOrdersRepositoryImpl implements PurchaseOrdersRepository {
     const result = await this.remote.list(params);
     return {
       items: result.purchase_orders.map(order => mapper.header(order)),
-      total: result.total, page: result.page, perPage: result.per_page, pages: result.pages
+      ...PageMetadataMapper.toDomain(result)
     };
   }
 
