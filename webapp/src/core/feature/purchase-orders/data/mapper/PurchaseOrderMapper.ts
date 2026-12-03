@@ -1,12 +1,19 @@
 import type {
-  PurchaseOrder, PurchaseOrderLine, PurchaseOrderReceipt, CreatePurchaseOrder,
+  PurchaseOrder, PurchaseOrderLine, PurchaseOrderReceipt, PurchaseOrderPage, CreatePurchaseOrder,
   UpdatePurchaseOrder, AddPurchaseOrderLine
 } from '../../domain/entity/PurchaseOrder';
 import type {
-  PurchaseOrderDto, PurchaseOrderLineDto, PurchaseOrderReceiptDto
+  PurchaseOrderDto, PurchaseOrderLineDto, PurchaseOrderReceiptDto, PurchaseOrderListDto
 } from '../dto/PurchaseOrderDto';
+import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 
 export const PurchaseOrderMapper = {
+  toPage(dto: PurchaseOrderListDto): PurchaseOrderPage {
+    return {
+      items: dto.purchase_orders.map(order => PurchaseOrderMapper.header(order)),
+      ...PageMetadataMapper.toDomain(dto)
+    };
+  },
   line(dto: PurchaseOrderLineDto): PurchaseOrderLine {
     return {
       poLineId: dto.po_line_id, lineNumber: dto.line_number, itemId: dto.item_id,
