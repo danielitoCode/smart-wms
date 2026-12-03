@@ -8,18 +8,11 @@ plugins {
 
 dependencies {
     implementation(project(":shared"))
-    implementation(project(":feature:auth"))
-    implementation(project(":feature:warehouses"))
-    implementation(project(":feature:receiving"))
-    implementation(project(":feature:putaway"))
-    implementation(project(":feature:picking"))
-    implementation(project(":feature:packing"))
-    implementation(project(":feature:shipping"))
+    implementation(project(":feature:floor-shell"))
 
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(libs.compose.material3)
-    implementation(libs.navigation3.ui)
     implementation(libs.kotlinx.coroutinesSwing)
     implementation(libs.compose.uiToolingPreview)
     implementation(libs.koin.compose)

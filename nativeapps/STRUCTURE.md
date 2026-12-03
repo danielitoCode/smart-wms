@@ -4,88 +4,38 @@ Este directorio contiene el proyecto Kotlin Multiplatform de Smart WMS.
 
 ## Estado actual
 
-Plantilla KMP funcional (Compose Multiplatform):
+- `shared/` — infraestructura KMP (ApiClient, auth, warehouse context, Room outbox, Nav3 keys, theme)
+- `feature/*` — features operativas (auth, warehouses, receiving, putaway, picking, packing, shipping)
+- `feature/floor-shell` — **shell compartido** de la app de piso (AuthGate + FloorNavHost + home)
+- `androidApp/` / `desktopApp/` — entry points delgados (Koin bootstrap + `FloorShellApp()`)
 
-- `shared/` — código compartido (bootstrap actual)
-- `androidApp/` — aplicación Android de entrada
-- `desktopApp/` — aplicación Desktop de entrada
-- `iosApp/` — aplicación iOS de entrada
-
-## Estructura objetivo (scaffolding añadido)
+## Dependencias
 
 ```text
-nativeapps/
-├── shared/                    # Kotlin Multiplatform Library (núcleo)
-│   └── src/
-│       ├── commonMain/kotlin/
-│       ├── androidMain/kotlin/
-│       ├── desktopMain/kotlin/   # o jvmMain según template
-│       └── iosMain/kotlin/
-│
-├── feature/                   # Features operativas (KMP Library cada una)
-│   ├── receiving/
-│   ├── putaway/
-│   ├── picking/
-│   ├── packing/
-│   ├── shipping/
-│   ├── inventory/
-│   └── transfer/
-│
-├── ui-common/                 # Componentes UI compartidos (KMP + Compose)
-│
-├── app-floor/                 # App principal de piso (familia multiplataforma)
-│   ├── sharedApp/             # navegación + composición de features
-│   ├── androidApp/
-│   └── desktopApp/
-│
-├── app-inventory/             # App distinta (solo Android, UI propia)
-│   └── androidApp/
-│
-├── app-supervisor/            # App distinta (solo Android, opcional)
-│   └── androidApp/
-│
-├── androidApp/                # Bootstrap actual (se migrará hacia app-floor)
-├── desktopApp/                # Bootstrap actual
-└── iosApp/                    # Bootstrap actual
+androidApp / desktopApp
+        │
+        ▼
+feature:floor-shell  ──►  feature:{auth,warehouses,receiving,putaway,picking,packing,shipping}
+        │                              │
+        └──────────────┬───────────────┘
+                       ▼
+                    shared
 ```
 
-## Tipos de módulo Gradle
+- **shared**: nunca depende de features ni de apps.
+- **feature-***: solo dependen de `shared` (salvo floor-shell, que compone features).
+- **floor-shell**: compone UI + módulos Koin de features de piso; no contiene reglas de negocio propias.
+- **apps**: solo paths, engine HTTP, `ApiConfig` y llamada a `FloorShellApp()`.
 
-| Carpeta | Tipo de módulo |
-|---------|----------------|
-| `shared` | Kotlin Multiplatform Library |
-| `feature/*` | Kotlin Multiplatform Library |
-| `ui-common` | Kotlin Multiplatform Library (Compose) |
-| `app-*/sharedApp` | Kotlin Multiplatform Library |
-| `app-*/androidApp` | Android Application |
-| `app-*/desktopApp` | Compose Desktop Application |
-| `iosApp` | Xcode / iOS entry |
+## Apps previstas (scaffolding)
 
-## Regla de dependencias
-
-```text
-App  →  Feature(s)  →  shared
-App  →  ui-common
-Feature ↛ App
-Feature ↛ Feature (evitar acoplamiento fuerte)
-```
-
-- **shared**: entidades, DTOs, mappers, ApiClient, auth, WarehouseContext.
-- **feature-***: casos de uso y estado de dominio de una capacidad.
-- **ui-common**: componentes visuales realmente reutilizables.
-- **app-***: entry points + UI propia + selección de features.
-
-## Apps previstas
-
-| App | Rol | Plataformas | Features típicas |
-|-----|-----|-------------|------------------|
-| app-floor | Operario de piso | Android + Desktop (+ iOS futuro) | receiving, putaway, picking, packing, shipping, inventory, transfer |
-| app-inventory | Contador / auditor | Android | inventory (+ auth) |
-| app-supervisor | Supervisor de piso | Android | subset + excepciones |
+| App | Rol | Plataformas | Shell |
+|-----|-----|-------------|-------|
+| floor (actual androidApp/desktopApp) | Operario de piso | Android + Desktop | `:feature:floor-shell` |
+| app-inventory | Contador / auditor | Android | shell propio futuro |
+| app-supervisor | Supervisor | Android | shell propio futuro |
 
 ## Notas
 
-- Las carpetas de `feature/`, `ui-common/` y `app-*` están preparadas con `.gitkeep`.
-- Aún **no** están registradas en `settings.gradle.kts` ni tienen `build.gradle.kts`.
-- El siguiente paso es registrar módulos uno a uno y mover el bootstrap actual hacia `app-floor`.
-- No modificar el backend Flask desde este árbol.
+- Backend Flask no se modifica desde este árbol.
+- Offline-first (outbox) vive en `shared` y se orquesta desde el shell.
