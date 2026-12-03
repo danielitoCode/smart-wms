@@ -51,3 +51,18 @@ data class ConfirmPutawayResponseDto(
     @SerialName("to_bin") val toBin: String = "",
     val quantity: Double = 0.0,
 )
+
+@Serializable
+data class UpdatePreferredRequestDto(
+    @SerialName("item_id") val itemId: Int,
+    @SerialName("bin_id") val binId: Int,
+    @SerialName("set_as_primary") val setAsPrimary: Boolean = true,
+)
+
+@Serializable
+data class UpdatePreferredResponseDto(
+    val message: String = "",
+    @SerialName("item_id") val itemId: Int = 0,
+    @SerialName("bin_id") val binId: Int = 0,
+    @SerialName("bin_code") val binCode: String = "",
+)
