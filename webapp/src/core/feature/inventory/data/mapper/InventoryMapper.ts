@@ -1,3 +1,4 @@
+import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 import type { InventoryPage, InventoryStock } from '../../domain/entity/InventoryStock';
 import type {
 	CycleCountDetail,
@@ -44,11 +45,8 @@ export const InventoryMapper = {
 
 	toOverview(dto: InventoryOverviewDto): InventoryPage {
 		return {
-			items: (dto.inventory ?? []).map(InventoryMapper.toStock),
-			page: dto.page,
-			perPage: dto.per_page,
-			total: dto.total,
-			pages: dto.pages
+			items: dto.inventory.map(InventoryMapper.toStock),
+			...PageMetadataMapper.toDomain(dto)
 		};
 	},
 
