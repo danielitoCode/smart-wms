@@ -1,3 +1,4 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 export type ReturnStatusDto = 'OPEN' | 'PARTIALLY_RECEIVED' | 'RECEIVED';
 export type ReturnHeaderDto = {
  so_id:number;so_number:string;so_barcode:string|null;customer_name:string|null;customer_phone:string|null;
@@ -14,7 +15,7 @@ export type ReturnHeaderDto = {
 };
 export type ReturnLineDto = {so_line_id:number;line_number:number;item_id:number;sku:string;item_name:string;quantity_ordered:number;quantity_allocated:number;quantity_picked:number;quantity_packed:number;quantity_shipped:number;quantity_received:number;status:string;original_so_line_id:number|null};
 export type ReturnReceiptDto = {receipt_id:number;so_line_id:number|null;item_id:number;sku:string;item_name:string;quantity_received:number;bin_id:number;bin_code:string;warehouse_id:number;warehouse_code:string;received_by:string;received_at:string|null;notes:string|null};
-export type ReturnListDto={sales_orders:ReturnHeaderDto[];total:number;page:number;pages:number};
+export type ReturnListDto = PageMetadataDto & { sales_orders: ReturnHeaderDto[] };
 export type ReturnDetailDto={sales_order:ReturnHeaderDto;lines:ReturnLineDto[]};
 export type ReturnReceiptsDto={receipts:ReturnReceiptDto[]};
 export type WarehouseOptionDto={warehouse_id:number;warehouse_code:string;warehouse_name:string};
