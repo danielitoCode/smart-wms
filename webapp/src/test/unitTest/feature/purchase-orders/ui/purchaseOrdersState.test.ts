@@ -38,7 +38,7 @@ describe('purchaseOrdersState request ownership', () => {
   });
 
   it('does not let an older detail or receipt request replace the newest selection', async () => {
-    const firstReceipts = deferred<never>();
+    const firstReceipts = deferred<Array<{ id: number }>>();
     deps.detail.execute.mockResolvedValueOnce(order(1)).mockResolvedValueOnce(order(2));
     deps.receipts.execute.mockReturnValueOnce(firstReceipts.promise).mockResolvedValueOnce([{ id: 2 }]);
 
@@ -70,7 +70,7 @@ describe('purchaseOrdersState request ownership', () => {
   });
 
   it('does not allow an older receipt request to publish after selection is cleared', async () => {
-    const pendingReceipts = deferred<never>();
+    const pendingReceipts = deferred<Array<{ id: number }>>();
     deps.receipts.execute.mockReturnValueOnce(pendingReceipts.promise);
     const state = createPurchaseOrdersState();
     const pending = state.detail(3);
