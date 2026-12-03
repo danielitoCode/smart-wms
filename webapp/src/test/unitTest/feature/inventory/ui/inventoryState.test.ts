@@ -130,6 +130,20 @@ describe('inventory lookup state', () => {
 		expect(state.items).toEqual([]);
 	});
 
+	it('does not publish bins returned after the active warehouse changes', async () => {
+		const pending = deferred<{ items: Array<{ id: number; warehouseId: number }> }>();
+		mocks.listBins.execute.mockReturnValueOnce(pending.promise);
+		const state = createInventoryOverviewState();
+		const loading = state.load({ warehouseId: 1 });
+		await vi.waitFor(() => expect(mocks.listBins.execute).toHaveBeenCalledTimes(1));
+		selection.warehouseId = 2;
+		selection.generation = notifyWarehouseChanged();
+		pending.resolve({ items: [{ id: 31, warehouseId: 1 }] });
+		await loading;
+		expect(state.bins).toEqual([]);
+		expect(state.items).toEqual([]);
+	});
+
 	it('drops a late barcode result after changing warehouse context', async () => {
 		const pending = deferred<{ itemId: number; sku: string; itemName: string; upc: string | null }>();
 		mocks.lookupBarcode.execute.mockReturnValueOnce(pending.promise);
