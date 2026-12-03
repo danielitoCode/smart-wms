@@ -31,6 +31,15 @@ const confirmed: ConfirmPutawayResult = {
 	quantity: 8
 };
 
+function createSelection(warehouseId: number | null = 7) {
+	return {
+		get warehouseId() { return warehouseId; },
+		get initialized() { return true; },
+		get generation() { return 1; },
+		requireWarehouseId: () => { if (warehouseId == null) throw new Error('No active warehouse'); return warehouseId; }
+	} as unknown as import('../../../../../core/feature/warehouses/ui/state/warehouseSelectionState.svelte').WarehouseSelectionState;
+}
+
 function createDependencies() {
 	return {
 		listPending: { execute: vi.fn().mockResolvedValue([pendingItem]) },
@@ -49,7 +58,7 @@ describe('Putaway UI state', () => {
 	});
 
 	it('preselects the suggested bin ID and keeps its code and priority in domain state', async () => {
-		const state = createPutawayState(dependencies);
+		const state = createPutawayState(dependencies, createSelection());
 		await state.load();
 
 		expect(state.items[0].suggestedBin).toEqual(pendingItem.suggestedBin);
