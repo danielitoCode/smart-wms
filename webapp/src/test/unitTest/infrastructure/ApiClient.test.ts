@@ -79,10 +79,11 @@ describe('ApiClient browser cookie contract', () => {
 
 		const [, options] = fetchMock.mock.calls[0];
 		const sentHeaders = options.headers as Record<string, string>;
-		for (const [name, value] of Object.entries(sentHeaders)) {
-			expect(['authorization', 'cookie', 'x-csrf-token']).not.toContain(name.toLowerCase());
+		for (const name of Object.keys(sentHeaders)) {
+			expect(['authorization', 'cookie']).not.toContain(name.toLowerCase());
 		}
-		expect(sentHeaders['X-CSRF-Token']).toBe('trusted-token');
+		const csrfHeaders = Object.entries(sentHeaders).filter(([name]) => name.toLowerCase() === 'x-csrf-token');
+		expect(csrfHeaders).toEqual([['X-CSRF-Token', 'trusted-token']]);
 		expect(sentHeaders['X-Trace-Id']).toBe('trace-1');
 	});
 
