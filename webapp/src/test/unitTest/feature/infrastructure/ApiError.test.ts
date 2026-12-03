@@ -17,6 +17,13 @@ describe('ApiError.fromResponse', () => {
 		expect(err.code).toBe('bad_request');
 	});
 
+	it('accepts only known server error codes and falls back to the HTTP status for unknown codes', () => {
+		expect(ApiError.fromResponse(403, { code: 'made_up_code', message: 'Denied' }).code).toBe('forbidden');
+		expect(ApiError.fromResponse(500, { code: 'unknown', message: 'Broken' }).code).toBe('server_error');
+		expect(ApiError.fromResponse(400, { code: 'validation_error', message: 'Invalid' }).code).toBe('validation_error');
+		expect(ApiError.fromResponse(400, { code: 'bad_request', message: 'Invalid' }).code).toBe('bad_request');
+	});
+
 	it('maps status-specific codes', () => {
 		expect(ApiError.fromResponse(401, {}).code).toBe('unauthorized');
 		expect(ApiError.fromResponse(403, {}).code).toBe('forbidden');
