@@ -1,3 +1,4 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 export type FraudReviewDto = {
   so_id: number;
   so_number: string;
@@ -22,12 +23,8 @@ export type FraudReviewDto = {
   shipping_address_postal_code?: string | null;
 };
 
-export type FraudReviewListDto = {
+export type FraudReviewListDto = PageMetadataDto & {
   sales_orders: FraudReviewDto[];
-  total: number;
-  page: number;
-  per_page: number;
-  pages: number;
 };
 
 export type FraudAuditEntryDto = {
@@ -39,12 +36,8 @@ export type FraudAuditEntryDto = {
   created_at: string | null;
 };
 
-export type FraudAuditHistoryDto = {
+export type FraudAuditHistoryDto = PageMetadataDto & {
   entries: FraudAuditEntryDto[];
-  total: number;
-  page: number;
-  per_page: number;
-  pages: number;
 };
 
 export type FraudReviewDetailDto = {
