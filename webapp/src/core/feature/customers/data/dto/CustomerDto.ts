@@ -1,3 +1,4 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 /** Fields actually returned by GET /api/admin/sales-orders list. */
 export type SalesOrderCustomerDto = {
 	so_id?: number;
@@ -22,12 +23,8 @@ export type SalesOrderCustomerDto = {
 	shipping_address_postal_code?: string | null;
 };
 
-export type SalesOrderListForCustomersDto = {
-	sales_orders?: SalesOrderCustomerDto[];
-	total?: number;
-	page?: number;
-	per_page?: number;
-	pages?: number;
+export type SalesOrderListForCustomersDto = PageMetadataDto & {
+	sales_orders: SalesOrderCustomerDto[];
 };
 
 export type SalesOrderDetailForCustomerDto = {
