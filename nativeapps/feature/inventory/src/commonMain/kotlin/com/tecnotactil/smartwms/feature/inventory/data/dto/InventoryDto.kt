@@ -2,6 +2,7 @@ package com.tecnotactil.smartwms.feature.inventory.data.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class InventoryRowDto(
@@ -54,4 +55,106 @@ data class ItemLocationDto(
     @SerialName("quantity_allocated") val quantityAllocated: Double = 0.0,
     @SerialName("quantity_available") val quantityAvailable: Double = 0.0,
     @SerialName("lot_number") val lotNumber: String? = null,
+)
+
+@Serializable
+data class CycleCountSummaryDto(
+    @SerialName("count_id") val countId: Int,
+    @SerialName("bin_id") val binId: Int,
+    @SerialName("bin_code") val binCode: String = "",
+    val status: String = "PENDING",
+    val lines: Int = 0,
+    @SerialName("assigned_to") val assignedTo: String? = null,
+)
+
+@Serializable
+data class CreateCycleCountRequestDto(
+    @SerialName("warehouse_id") val warehouseId: Int,
+    @SerialName("bin_ids") val binIds: List<Int>,
+)
+
+@Serializable
+data class CreateCycleCountResponseDto(
+    val message: String = "",
+    val counts: List<CycleCountSummaryDto> = emptyList(),
+)
+
+@Serializable
+data class CycleCountLineDto(
+    @SerialName("count_line_id") val countLineId: Int,
+    @SerialName("item_id") val itemId: Int,
+    val sku: String = "",
+    @SerialName("item_name") val itemName: String = "",
+    val upc: String? = null,
+    @SerialName("expected_quantity") val expectedQuantity: Double = 0.0,
+    @SerialName("counted_quantity") val countedQuantity: Double? = null,
+    val variance: Double? = null,
+    val scanned: Boolean = false,
+    val unexpected: Boolean = false,
+)
+
+@Serializable
+data class CycleCountHeaderDto(
+    @SerialName("count_id") val countId: Int,
+    @SerialName("bin_id") val binId: Int,
+    @SerialName("bin_code") val binCode: String = "",
+    @SerialName("bin_barcode") val binBarcode: String? = null,
+    @SerialName("warehouse_id") val warehouseId: Int,
+    val status: String = "PENDING",
+    @SerialName("assigned_to") val assignedTo: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class CycleCountDetailDto(
+    @SerialName("cycle_count") val cycleCount: CycleCountHeaderDto,
+    @SerialName("show_expected") val showExpected: Boolean = true,
+    val lines: List<CycleCountLineDto> = emptyList(),
+)
+
+@Serializable
+data class CycleCountSubmitExpectedLineDto(
+    @SerialName("count_line_id") val countLineId: Int,
+    @SerialName("counted_quantity") val countedQuantity: Int,
+)
+
+@Serializable
+data class CycleCountSubmitUnexpectedLineDto(
+    val unexpected: Boolean = true,
+    @SerialName("item_id") val itemId: Int,
+    val sku: String? = null,
+    @SerialName("counted_quantity") val countedQuantity: Int,
+)
+
+@Serializable
+data class CycleCountSubmitRequestDto(
+    @SerialName("count_id") val countId: Int,
+    val lines: List<JsonElement>,
+)
+
+@Serializable
+data class CycleCountAdjustmentDto(
+    val sku: String = "",
+    val expected: Double = 0.0,
+    val counted: Double = 0.0,
+    val variance: Double = 0.0,
+    @SerialName("adjustment_id") val adjustmentId: Int = 0,
+    val unexpected: Boolean? = null,
+)
+
+@Serializable
+data class CycleCountSubmitSummaryDto(
+    @SerialName("total_lines") val totalLines: Int = 0,
+    @SerialName("lines_matched") val linesMatched: Int = 0,
+    @SerialName("lines_with_variance") val linesWithVariance: Int = 0,
+    val adjustments: List<CycleCountAdjustmentDto> = emptyList(),
+)
+
+@Serializable
+data class CycleCountSubmitResponseDto(
+    val message: String = "",
+    @SerialName("count_id") val countId: Int,
+    @SerialName("bin_code") val binCode: String = "",
+    val status: String = "COMPLETED",
+    val summary: CycleCountSubmitSummaryDto = CycleCountSubmitSummaryDto(),
 )
