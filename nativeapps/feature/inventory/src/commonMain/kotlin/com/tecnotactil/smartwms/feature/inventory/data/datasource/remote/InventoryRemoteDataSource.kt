@@ -1,9 +1,18 @@
 package com.tecnotactil.smartwms.feature.inventory.data.datasource.remote
 
+import com.tecnotactil.smartwms.feature.inventory.data.dto.CreateCycleCountRequestDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.CreateCycleCountResponseDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountDetailDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountSubmitRequestDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountSubmitResponseDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.InventoryOverviewDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.ItemBarcodeLookupDto
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.infrastructure.api.ApiClient
 import io.ktor.http.encodeURLPathPart
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 
 class InventoryRemoteDataSource(
     private val api: ApiClient,
@@ -32,5 +41,38 @@ class InventoryRemoteDataSource(
         }
         val qs = params.joinToString("&") { (k, v) -> "$k=$v" }
         return api.get("/api/admin/inventory?$qs")
+    }
+
+    suspend fun createCycleCounts(warehouseId: Int, binIds: List<Int>): CreateCycleCountResponseDto =
+        api.post(
+            "/api/inventory/cycle-count/create",
+            body = CreateCycleCountRequestDto(warehouseId = warehouseId, binIds = binIds),
+        )
+
+    suspend fun getCycleCount(countId: Int): CycleCountDetailDto =
+        api.get("/api/inventory/cycle-count/$countId")
+
+    suspend fun submitCycleCount(
+        countId: Int,
+        lines: List<CycleCountSubmitLine>,
+    ): CycleCountSubmitResponseDto {
+        val payloadLines = lines.map { line ->
+            when (line) {
+                is CycleCountSubmitLine.Expected -> buildJsonObject {
+                    put("count_line_id", JsonPrimitive(line.countLineId))
+                    put("counted_quantity", JsonPrimitive(line.countedQuantity))
+                }
+                is CycleCountSubmitLine.Unexpected -> buildJsonObject {
+                    put("unexpected", JsonPrimitive(true))
+                    put("item_id", JsonPrimitive(line.itemId))
+                    line.sku?.let { put("sku", JsonPrimitive(it)) }
+                    put("counted_quantity", JsonPrimitive(line.countedQuantity))
+                }
+            }
+        }
+        return api.post(
+            "/api/inventory/cycle-count/submit",
+            body = CycleCountSubmitRequestDto(countId = countId, lines = payloadLines),
+        )
     }
 }
