@@ -64,11 +64,9 @@ export class SalesOrderRemoteDataSource {
   }
 
   async listShortPicks(params?: { days?: number; warehouseId?: number }): Promise<ShortPicksResponseDto> {
-    const query = new URLSearchParams();
-    if (params?.days != null) query.set('days', String(params.days));
-    if (params?.warehouseId != null) query.set('warehouse_id', String(params.warehouseId));
-    const qs = query.toString();
-    return this.api.get<ShortPicksResponseDto>(`/api/admin/short-picks${qs ? `?${qs}` : ''}`);
+    return this.api.get<ShortPicksResponseDto>('/api/admin/short-picks', {
+      query: { days: params?.days, warehouse_id: params?.warehouseId }
+    });
   }
 
   async cancel(id: number): Promise<void> {
