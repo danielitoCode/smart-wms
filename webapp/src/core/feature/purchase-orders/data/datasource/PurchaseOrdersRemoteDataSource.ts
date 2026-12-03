@@ -10,16 +10,18 @@ export class PurchaseOrdersRemoteDataSource {
     warehouseId?: number | null; search?: string; status?: string; dateFrom?: string;
     dateTo?: string; page?: number; perPage?: number; includeArchived?: boolean;
   } = {}): Promise<PurchaseOrderListDto> {
-    const query = new URLSearchParams();
-    query.set('page', String(params.page ?? 1));
-    query.set('per_page', String(params.perPage ?? 50));
-    if (params.warehouseId != null) query.set('warehouse_id', String(params.warehouseId));
-    if (params.search?.trim()) query.set('q', params.search.trim());
-    if (params.status) query.set('status', params.status);
-    if (params.dateFrom) query.set('expected_from', params.dateFrom);
-    if (params.dateTo) query.set('expected_to', params.dateTo);
-    if (params.includeArchived) query.set('include_archived', 'true');
-    return this.api.get<PurchaseOrderListDto>(`/api/admin/purchase-orders?${query.toString()}`);
+    return this.api.get<PurchaseOrderListDto>('/api/admin/purchase-orders', {
+      query: {
+        page: params.page ?? 1,
+        per_page: params.perPage ?? 50,
+        warehouse_id: params.warehouseId ?? undefined,
+        q: params.search?.trim() || undefined,
+        status: params.status || undefined,
+        expected_from: params.dateFrom || undefined,
+        expected_to: params.dateTo || undefined,
+        include_archived: params.includeArchived ? 'true' : undefined
+      }
+    });
   }
 
   detail(id: number): Promise<PurchaseOrderDetailDto> {
