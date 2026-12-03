@@ -5,17 +5,13 @@ import type {
 import type { PurchaseOrdersRepository } from '../../domain/repository/PurchaseOrdersRepository';
 import type { PurchaseOrdersRemoteDataSource } from '../datasource/PurchaseOrdersRemoteDataSource';
 import { PurchaseOrderMapper as mapper } from '../mapper/PurchaseOrderMapper';
-import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 
 export class PurchaseOrdersRepositoryImpl implements PurchaseOrdersRepository {
   constructor(private readonly remote: PurchaseOrdersRemoteDataSource) {}
 
   async list(params: ListPurchaseOrdersParams = {}): Promise<PurchaseOrderPage> {
     const result = await this.remote.list(params);
-    return {
-      items: result.purchase_orders.map(order => mapper.header(order)),
-      ...PageMetadataMapper.toDomain(result)
-    };
+    return mapper.toPage(result);
   }
 
   async detail(id: number): Promise<PurchaseOrder> {
