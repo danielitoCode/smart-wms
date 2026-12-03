@@ -1,3 +1,4 @@
+import { getContext } from 'svelte';
 import { createInventoryDependencies } from '../../di/inventory.dependencies';
 import type {
 	CycleCountDetail,
@@ -5,15 +6,13 @@ import type {
 	CycleCountSummary
 } from '../../domain/entity/CycleCount';
 import { canSubmitCycleCount } from '../../domain/entity/CycleCount';
-import { authSession } from '../../../../infrastructure/auth/AuthSession';
 import { toUserMessage } from '../../../../infrastructure/errors/ApiError';
+import { beginWarehouseScopedRequest } from '../../../../infrastructure/warehouse/WarehouseRequestScope';
+import type { WarehouseSelectionState } from '../../../warehouses/ui/state/warehouseSelectionState.svelte';
 
 const deps = createInventoryDependencies();
 
-export function createCycleCountState() {
-	const defaultWh = authSession.getUser()?.warehouseIds?.[0] ?? 1;
-
-	let warehouseId = $state(defaultWh);
+export function createCycleCountState(selection = getContext<WarehouseSelectionState | undefined>('warehouseSelection')) {
 	let binIdsInput = $state('');
 	let created = $state<CycleCountSummary[]>([]);
 	let selectedCountId = $state<number | null>(null);
@@ -21,18 +20,35 @@ export function createCycleCountState() {
 	/** Counted quantities keyed by snapshot countLineId. */
 	let countsByLine = $state<Record<number, number>>({});
 	let submitResult = $state<CycleCountSubmitResult | null>(null);
-
 	let loading = $state(false);
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 	let info = $state<string | null>(null);
+	let requestVersion = 0;
+
+	function requireWarehouseId(): number {
+		if (!selection) throw new Error('No se pudo validar el contexto del almacén.');
+		return selection.requireWarehouseId();
+	}
+
+	function resetForWarehouseChange() {
+		requestVersion++;
+		created = [];
+		selectedCountId = null;
+		detail = null;
+		countsByLine = {};
+		submitResult = null;
+		error = null;
+		info = null;
+		loading = false;
+		busy = false;
+	}
 
 	async function create() {
 		if (busy || loading) return false;
-		if (!Number.isInteger(warehouseId) || warehouseId <= 0) {
-			error = 'warehouseId debe ser un entero positivo';
-			return false;
-		}
+		let warehouseId: number;
+		try { warehouseId = requireWarehouseId(); }
+		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado antes de crear conteos.'); return false; }
 		const rawBinIds = binIdsInput
 			.split(/[\\s,;]+/)
 			.map((value) => value.trim())
@@ -47,46 +63,61 @@ export function createCycleCountState() {
 			return false;
 		}
 
+		const version = ++requestVersion;
+		const scope = beginWarehouseScopedRequest();
 		busy = true;
 		error = null;
 		info = null;
 		submitResult = null;
 		try {
-			created = await deps.createCycleCount.execute(warehouseId, binIds);
+			const result = await deps.createCycleCount.execute(warehouseId, binIds);
+			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return false;
+			created = result;
 			info = `Creados ${created.length} conteo(s)`;
 			if (created[0]) await loadDetail(created[0].countId);
 			return true;
 		} catch (err) {
-			error = toUserMessage(err, 'No se pudo crear el cycle count');
+			if (scope.isCurrent() && version === requestVersion) error = toUserMessage(err, 'No se pudo crear el cycle count');
 			return false;
 		} finally {
-			busy = false;
+			scope.release();
+			if (scope.isCurrent() && version === requestVersion) busy = false;
 		}
 	}
 
 	async function loadDetail(countId: number, preserveSubmitResult = false) {
-		if (loading) return false;
+		if (loading || busy) return false;
+		let warehouseId: number;
+		try { warehouseId = requireWarehouseId(); }
+		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado para consultar el conteo.'); return false; }
 		if (!Number.isInteger(countId) || countId <= 0) {
 			error = 'countId inválido';
 			return false;
 		}
+		const version = ++requestVersion;
+		const scope = beginWarehouseScopedRequest();
 		loading = true;
 		error = null;
 		selectedCountId = countId;
 		if (!preserveSubmitResult) submitResult = null;
 		try {
-			detail = await deps.getCycleCount.execute(countId);
+			const result = await deps.getCycleCount.execute(countId);
+			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return false;
+			detail = result;
 			// Blind-count behavior: do not seed counted values from expected stock.
 			const next: Record<number, number> = {};
-			for (const line of detail.lines) next[line.countLineId] = line.countedQuantity ?? 0;
+			for (const line of result.lines) next[line.countLineId] = line.countedQuantity ?? 0;
 			countsByLine = next;
 			return true;
 		} catch (err) {
-			error = toUserMessage(err, 'No se pudo cargar el conteo');
-			detail = null;
+			if (scope.isCurrent() && version === requestVersion) {
+				error = toUserMessage(err, 'No se pudo cargar el conteo');
+				detail = null;
+			}
 			return false;
 		} finally {
-			loading = false;
+			scope.release();
+			if (scope.isCurrent() && version === requestVersion) loading = false;
 		}
 	}
 
@@ -97,6 +128,9 @@ export function createCycleCountState() {
 
 	async function submit() {
 		if (!detail || busy || loading) return false;
+		let warehouseId: number;
+		try { warehouseId = requireWarehouseId(); }
+		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado antes de enviar el conteo.'); return false; }
 		if (!canSubmitCycleCount(detail.status)) {
 			error = `El conteo está en estado ${detail.status} y no admite envío`;
 			return false;
@@ -113,6 +147,8 @@ export function createCycleCountState() {
 			}
 		}
 
+		const version = ++requestVersion;
+		const scope = beginWarehouseScopedRequest();
 		busy = true;
 		error = null;
 		info = null;
@@ -123,21 +159,27 @@ export function createCycleCountState() {
 				countLineId: line.countLineId,
 				countedQuantity: countsByLine[line.countLineId] ?? 0
 			}));
-			submitResult = await deps.submitCycleCount.execute(countId, lines);
-			info = `Conteo ${submitResult.status} · variaciones ${submitResult.linesWithVariance}`;
-			// Refresh after releasing the busy flag; the use case itself verifies persisted status.
+			const result = await deps.submitCycleCount.execute(countId, lines);
+			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return false;
+			submitResult = result;
+			info = `Conteo ${result.status} · variaciones ${result.linesWithVariance}`;
 			return true;
 		} catch (err) {
-			error = toUserMessage(err, 'No se pudo enviar el conteo');
+			if (scope.isCurrent() && version === requestVersion) error = toUserMessage(err, 'No se pudo enviar el conteo');
 			return false;
 		} finally {
-			busy = false;
-			if (submitResult) await loadDetail(countId, true);
+			scope.release();
+			if (scope.isCurrent() && version === requestVersion) {
+				busy = false;
+				if (submitResult) await loadDetail(countId, true);
+			}
 		}
 	}
 
 	return {
-		get warehouseId() { return warehouseId; },
+		get warehouseId() { return selection?.warehouseId ?? null; },
+		get warehouseContextInitialized() { return selection?.initialized ?? false; },
+		get warehouseGeneration() { return selection?.generation ?? 0; },
 		get binIdsInput() { return binIdsInput; },
 		get created() { return created; },
 		get selectedCountId() { return selectedCountId; },
@@ -148,9 +190,9 @@ export function createCycleCountState() {
 		get busy() { return busy; },
 		get error() { return error; },
 		get info() { return info; },
-		setWarehouseId: (value: number) => { warehouseId = Number.isFinite(value) ? Math.trunc(value) : 1; },
 		setBinIdsInput: (value: string) => { binIdsInput = value; },
 		setCounted,
+		resetForWarehouseChange,
 		create,
 		loadDetail,
 		submit
