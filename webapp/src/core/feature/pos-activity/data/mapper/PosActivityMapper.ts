@@ -1,3 +1,5 @@
+import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 import type { PosActivity, PosActivityPage, PosActivitySummary, PosActivityKpis } from '../../domain/entity/PosActivity';
 import type { PosActivityDto, PosActivitySummaryDto } from '../dto/PosActivityDto';
 import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
