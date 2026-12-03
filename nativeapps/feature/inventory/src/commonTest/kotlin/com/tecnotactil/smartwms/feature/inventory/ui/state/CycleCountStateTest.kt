@@ -1,6 +1,7 @@
 package com.tecnotactil.smartwms.feature.inventory.ui.state
 
 import com.tecnotactil.smartwms.feature.inventory.domain.FakeInventoryRepository
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountStatus
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateCycleCountUseCase
@@ -50,6 +51,26 @@ class CycleCountStateTest {
 
     private suspend fun withWarehouse(id: Int = 1) {
         warehouseContext.syncFromUser(listOf(id))
+    }
+
+    private suspend fun loadSampleDetail(
+        state: CycleCountState,
+        lines: List<CycleCountLine> = listOf(
+            CycleCountLine(
+                countLineId = 100,
+                itemId = 42,
+                sku = "SKU-42",
+                itemName = "Widget",
+                upc = "012345678905",
+                expectedQuantity = 10.0,
+            ),
+        ),
+    ) {
+        withWarehouse(1)
+        repo.cycleCountDetail = FakeInventoryRepository.sampleDetail(countId = 10, lines = lines)
+        state.onCountIdChange("10")
+        state.load()
+        advanceUntilIdle()
     }
 
     @Test
@@ -144,6 +165,90 @@ class CycleCountStateTest {
         assertNull(ui.error)
         assertNotNull(ui.detail)
         assertEquals("3", ui.countsByLineId[100])
+    }
+
+    @Test
+    fun applyScan_withoutDetail_setsError() = runTest(dispatcher) {
+        val state = createState()
+        state.onScanInputChange("SKU-42")
+        state.applyScan()
+
+        assertEquals("Load a cycle count first", state.state.value.error)
+    }
+
+    @Test
+    fun applyScan_blank_setsError() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+
+        state.onScanInputChange("   ")
+        state.applyScan()
+
+        assertEquals("Scan a SKU or UPC", state.state.value.error)
+    }
+
+    @Test
+    fun applyScan_unknownCode_setsError() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+
+        state.onScanInputChange("UNKNOWN")
+        state.applyScan()
+
+        val ui = state.state.value
+        assertNotNull(ui.error)
+        assertTrue(ui.error!!.contains("No line matches"))
+        assertNull(ui.lastScannedLineId)
+    }
+
+    @Test
+    fun applyScan_skuMatch_incrementsAndClearsBuffer() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+
+        state.onScanInputChange("sku-42")
+        state.applyScan()
+
+        val ui = state.state.value
+        assertEquals("1", ui.countsByLineId[100])
+        assertEquals("", ui.scanInput)
+        assertEquals(100, ui.lastScannedLineId)
+        assertNull(ui.error)
+        assertTrue(ui.message!!.contains("+1"))
+
+        state.onScanInputChange("SKU-42")
+        state.applyScan()
+        assertEquals("2", state.state.value.countsByLineId[100])
+    }
+
+    @Test
+    fun applyScan_upcMatch_increments() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+
+        state.onScanInputChange("012345678905")
+        state.applyScan()
+
+        val ui = state.state.value
+        assertEquals("1", ui.countsByLineId[100])
+        assertEquals(100, ui.lastScannedLineId)
+    }
+
+    @Test
+    fun findLineByScan_matchesSkuAndUpc_caseInsensitive() {
+        val lines = listOf(
+            CycleCountLine(
+                countLineId = 1,
+                itemId = 1,
+                sku = "ABC",
+                itemName = "A",
+                upc = "111",
+                expectedQuantity = 1.0,
+            ),
+        )
+        assertEquals(1, CycleCountState.findLineByScan(lines, "abc")?.countLineId)
+        assertEquals(1, CycleCountState.findLineByScan(lines, "111")?.countLineId)
+        assertNull(CycleCountState.findLineByScan(lines, "zzz"))
     }
 
     @Test
@@ -311,13 +416,17 @@ class CycleCountStateTest {
         state.load()
         advanceUntilIdle()
         assertNotNull(state.state.value.detail)
+        state.onScanInputChange("SKU-42")
+        state.applyScan()
 
         state.clear()
 
         val ui = state.state.value
         assertEquals("", ui.binIdInput)
         assertEquals("", ui.countIdInput)
+        assertEquals("", ui.scanInput)
         assertTrue(ui.countsByLineId.isEmpty())
+        assertNull(ui.lastScannedLineId)
         assertFalse(ui.loading)
         assertFalse(ui.submitting)
         assertTrue(ui.created.isEmpty())
