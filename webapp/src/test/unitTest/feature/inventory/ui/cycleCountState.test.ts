@@ -66,4 +66,16 @@ describe('Cycle Count shared warehouse context', () => {
 		expect(state.selectedCountId).toBeNull();
 		expect(state.countsByLine).toEqual({});
 	});
+	it('rejects a count detail that belongs to another warehouse', async () => {
+		mocks.getCycleCount.execute.mockResolvedValueOnce({
+			countId: 41, warehouseId: 99, binId: 3, binCode: 'OTHER',
+			binBarcode: null, status: 'PENDING', assignedTo: null, createdAt: null,
+			showExpected: false, lines: []
+		});
+		const state = createCycleCountState(selection(12));
+		await expect(state.loadDetail(41)).resolves.toBe(false);
+		expect(state.detail).toBeNull();
+		expect(state.error).toContain('almacén activo');
+	});
+
 });
