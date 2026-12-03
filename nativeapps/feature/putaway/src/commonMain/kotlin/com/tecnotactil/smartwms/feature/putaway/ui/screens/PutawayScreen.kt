@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ fun PutawayScreen(
     onBack: (() -> Unit)? = null,
 ) {
     val ui by stateHolder.state.collectAsState()
+    val busy = ui.loading || ui.confirming || ui.updatingPreferred
 
     LaunchedEffect(Unit) {
         stateHolder.load()
@@ -43,18 +45,18 @@ fun PutawayScreen(
     ) {
         Text("Putaway", style = MaterialTheme.typography.titleLarge)
         if (onBack != null) {
-            Button(onClick = onBack, enabled = !ui.confirming) { Text("← Floor home") }
+            Button(onClick = onBack, enabled = !busy) { Text("← Floor home") }
         }
 
         Button(
             onClick = stateHolder::load,
-            enabled = !ui.loading && !ui.confirming,
+            enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(if (ui.loading) "Loading…" else "Refresh pending")
         }
 
-        if (ui.loading) {
+        if (busy) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
         }
 
@@ -82,7 +84,7 @@ fun PutawayScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text("To bin ID") },
-                enabled = !ui.confirming,
+                enabled = !busy,
             )
             OutlinedTextField(
                 value = ui.qtyText,
@@ -90,11 +92,24 @@ fun PutawayScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text("Quantity") },
-                enabled = !ui.confirming,
+                enabled = !busy,
             )
+            OutlinedButton(
+                onClick = stateHolder::setPreferredFromDestination,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    if (ui.updatingPreferred) {
+                        "Updating preferred…"
+                    } else {
+                        "Set preferred bin (to-bin)"
+                    },
+                )
+            }
             Button(
                 onClick = stateHolder::confirmSelected,
-                enabled = !ui.confirming,
+                enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(if (ui.confirming) "Confirming…" else "Confirm putaway")
@@ -107,7 +122,7 @@ fun PutawayScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = !ui.confirming) { stateHolder.select(item) }
+                        .clickable(enabled = !busy) { stateHolder.select(item) }
                         .padding(vertical = 6.dp),
                 ) {
                     Text("${item.sku} · ${item.itemName}")
