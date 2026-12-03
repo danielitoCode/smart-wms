@@ -33,6 +33,7 @@ export function createCycleCountState(selection = getContext<WarehouseSelectionS
 
 	function resetForWarehouseChange() {
 		requestVersion++;
+		binIdsInput = '';
 		created = [];
 		selectedCountId = null;
 		detail = null;
