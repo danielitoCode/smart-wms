@@ -48,7 +48,7 @@ describe('SalesOrderRemoteDataSource', () => {
     const api = createApi();
     const source = new SalesOrderRemoteDataSource(api);
     await source.listShortPicks({ days: 14, warehouseId: 6 });
-    expect(api.get).toHaveBeenCalledWith('/api/admin/short-picks?days=14&warehouse_id=6');
+    expect(api.get).toHaveBeenCalledWith('/api/admin/short-picks', { query: { days: 14, warehouse_id: 6 } });
   });
 
   it('uses dedicated PATCH contracts for structured addresses and allocation delta', async () => {
