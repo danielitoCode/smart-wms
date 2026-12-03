@@ -22,15 +22,16 @@ export class InventoryRemoteDataSource {
 	constructor(private readonly api: ApiClient) {}
 
 	async getOverview(params: InventoryRequestParams = {}): Promise<InventoryOverviewDto> {
-		const query = new URLSearchParams();
-		if (params.warehouseId != null) query.set('warehouse_id', String(params.warehouseId));
-		if (params.itemId != null) query.set('item_id', String(params.itemId));
-		if (params.binId != null) query.set('bin_id', String(params.binId));
-		if (params.query?.trim()) query.set('q', params.query.trim());
-		query.set('page', String(params.page ?? 1));
-		query.set('per_page', String(params.perPage ?? 50));
-
-		return this.api.get<InventoryOverviewDto>(`/api/admin/inventory?${query.toString()}`);
+		return this.api.get<InventoryOverviewDto>('/api/admin/inventory', {
+			query: {
+				warehouse_id: params.warehouseId,
+				item_id: params.itemId,
+				bin_id: params.binId,
+				q: params.query?.trim() || undefined,
+				page: params.page ?? 1,
+				per_page: params.perPage ?? 50
+			}
+		});
 	}
 
 	lookupBarcode(barcode: string): Promise<ItemBarcodeLookupDto> {
