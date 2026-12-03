@@ -56,4 +56,19 @@ describe('InventoryMapper', () => {
 
 		expect(InventoryMapper.toStock(row).quantityOnHand).toBe(0);
 	});
+	it('maps inventory collection and shared pagination metadata', () => {
+		const page = InventoryMapper.toOverview({
+			inventory: [{
+				inventory_id: 1, item_id: 2, sku: 'SKU-2', item_name: 'Bearing',
+				bin_id: 3, bin_code: 'A-03', zone_name: null,
+				quantity_on_hand: 8, quantity_allocated: 2, quantity_available: 6,
+				committed_to_orders: 1, lot_number: null, last_counted_at: null
+			}],
+			total: 81, page: 3, per_page: 25, pages: 4
+		});
+		expect(page).toMatchObject({ total: 81, page: 3, perPage: 25, pages: 4 });
+		expect(page.items).toHaveLength(1);
+		expect(page.items[0].quantityAvailable).toBe(6);
+	});
+
 });
