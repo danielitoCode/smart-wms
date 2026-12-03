@@ -1,8 +1,7 @@
 import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 import type { PosActivity, PosActivityPage, PosActivitySummary, PosActivityKpis } from '../../domain/entity/PosActivity';
-import type { PosActivityDto, PosActivitySummaryDto } from '../dto/PosActivityDto';
-import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
+import type { PosActivityDto, PosActivityListDto, PosActivitySummaryDto } from '../dto/PosActivityDto';
 import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 const kpis = (d: PosActivitySummaryDto['today']): PosActivityKpis => ({
 	salesCount:d.sales_count,salesTotalCents:d.sales_total_cents,refundCount:d.refund_count,
@@ -11,7 +10,7 @@ const kpis = (d: PosActivitySummaryDto['today']): PosActivityKpis => ({
 });
 export const PosActivityMapper = {
 	row(d:PosActivityDto):PosActivity{return {salesOrderId:d.so_id,salesOrderNumber:d.so_number,status:d.status,orderType:d.order_type,channel:d.channel,createdAt:d.created_at,customerName:d.customer_name,customerPhone:d.customer_phone,externalTxnRef:d.external_txn_ref,warehouseId:d.warehouse_id,totalCents:d.total_cents,cashierId:d.cashier_id,terminalId:d.terminal_id,paymentMethod:d.payment_method};},
-	page(rows:PosActivityDto[],meta:PageMetadataDto):PosActivityPage{return {salesOrders:rows.map(x=>PosActivityMapper.row(x)),...PageMetadataMapper.toDomain(meta)};},
+	page(dto:PosActivityListDto):PosActivityPage{return {salesOrders:dto.sales_orders.map(x=>PosActivityMapper.row(x)),...PageMetadataMapper.toDomain(dto)};},
 	summary(d:PosActivitySummaryDto):PosActivitySummary{return {
 		date:d.date,isToday:d.is_today,currentHour:d.current_hour,today:kpis(d.today),yesterday:kpis(d.yesterday),
 		vsYesterdayCents:d.vs_yesterday_cents,paceToday:d.pace.today,paceYesterday:d.pace.yesterday,
