@@ -6,14 +6,14 @@ export class VendorRemoteDataSource {
 	constructor(private readonly api: ApiClient) {}
 
 	async list(query: VendorListQuery = {}): Promise<VendorListDto> {
-		const params = new URLSearchParams({
-			page: String(query.page ?? 1),
-			per_page: String(query.perPage ?? 50)
+		return this.api.get<VendorListDto>('/api/admin/vendors', {
+			query: {
+				page: query.page ?? 1,
+				per_page: query.perPage ?? 50,
+				q: query.search,
+				active: query.filter === 'active' ? 'true' : query.filter === 'archived' ? 'false' : undefined
+			}
 		});
-		if (query.search) params.set('q', query.search);
-		if (query.filter === 'active') params.set('active', 'true');
-		else if (query.filter === 'archived') params.set('active', 'false');
-		return this.api.get<VendorListDto>('/api/admin/vendors?' + params.toString());
 	}
 
 	async getById(id: string): Promise<VendorDto> {
