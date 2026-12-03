@@ -6,6 +6,8 @@ import com.tecnotactil.smartwms.feature.putaway.domain.entity.ConfirmPutawayInpu
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.ConfirmPutawayResult
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.PendingPutawayItem
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.PutawaySuggestion
+import com.tecnotactil.smartwms.feature.putaway.domain.entity.UpdatePreferredInput
+import com.tecnotactil.smartwms.feature.putaway.domain.entity.UpdatePreferredResult
 import com.tecnotactil.smartwms.feature.putaway.domain.repository.PutawayRepository
 
 class PutawayRepositoryImpl(
@@ -19,4 +21,7 @@ class PutawayRepositoryImpl(
 
     override suspend fun confirm(input: ConfirmPutawayInput): ConfirmPutawayResult =
         PutawayMapper.toConfirmResult(remote.confirm(input))
+
+    override suspend fun updatePreferred(input: UpdatePreferredInput): UpdatePreferredResult =
+        PutawayMapper.toUpdatePreferredResult(remote.updatePreferred(input))
 }
