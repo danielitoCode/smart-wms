@@ -171,6 +171,10 @@ export function createPutawayState(
 				lotNumber: item.lotNumber
 			});
 			if (!scope.isCurrent() || version !== requestVersion || selection?.warehouseId !== warehouseId) return false;
+			scope.release();
+			submittingKey = null;
+			await load();
+			if (selection?.warehouseId !== warehouseId) return false;
 			lastResult = result;
 			feedback = 'Put-away completado: ' + result.item + ' · ' + result.fromBin + ' → ' + result.toBin;
 			return true;
