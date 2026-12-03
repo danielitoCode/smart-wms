@@ -23,12 +23,8 @@ export type UserPermissionsDto = {
 };
 
 /** GET /api/admin/users returns a paginated envelope, not a bare array. */
-export type ManagedUsersListDto = {
+export type ManagedUsersListDto = PageMetadataDto & {
 	users: ManagedUserDto[];
-	total: number;
-	page: number;
-	per_page: number;
-	pages: number;
 };
 
 export type CreateManagedUserRequestDto = {
