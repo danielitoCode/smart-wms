@@ -88,6 +88,7 @@ class OutboxSyncWorker(
             OutboxOperation.VERIFY_PACK -> "/api/packing/verify"
             OutboxOperation.COMPLETE_PACK -> "/api/packing/complete"
             OutboxOperation.FULFILL_SHIPMENT -> "/api/shipping/fulfill"
+            OutboxOperation.SUBMIT_CYCLE_COUNT -> "/api/inventory/cycle-count/submit"
             else -> null
         }
     }
