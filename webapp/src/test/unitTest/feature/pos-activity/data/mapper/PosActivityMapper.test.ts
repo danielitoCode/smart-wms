@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PosActivityMapper } from '../../../../../core/feature/pos-activity/data/mapper/PosActivityMapper';
+import { PosActivityMapper } from '../../../../../../core/feature/pos-activity/data/mapper/PosActivityMapper';
 
 describe('PosActivityMapper', () => {
 	it('maps POS rows with shared page metadata', () => {
