@@ -1,3 +1,4 @@
+import { PageMetadataMapper } from '../../../../infrastructure/api/mapper/PageMetadataMapper';
 import type { CreateVendor, UpdateVendor, Vendor, VendorPage } from '../../domain/entity/Vendor';
 import type { VendorDto, VendorListDto, VendorMutationDto } from '../dto/VendorDto';
 
@@ -28,10 +29,7 @@ export const VendorMapper = {
 		if (!Array.isArray(dto.vendors)) throw new Error('Invalid vendors list returned by API');
 		return {
 			items: dto.vendors.map(this.toDomain),
-			total: dto.total,
-			page: dto.page,
-			perPage: dto.per_page,
-			pages: dto.pages
+			...PageMetadataMapper.toDomain(dto)
 		};
 	},
 	toCreateDto(input: CreateVendor): VendorMutationDto {
