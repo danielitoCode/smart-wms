@@ -120,4 +120,19 @@ describe('Putaway UI state', () => {
 		expect(state.loadedOnce).toBe(false);
 	});
 
+	it('rejects actions from a stale list after the global warehouse changes', async () => {
+		const active = { id: 7 };
+		const context = {
+			get warehouseId() { return active.id; },
+			get initialized() { return true; },
+			get generation() { return 1; },
+			requireWarehouseId: () => active.id
+		} as unknown as import('../../../../../core/feature/warehouses/ui/state/warehouseSelectionState.svelte').WarehouseSelectionState;
+		const state = createPutawayState(dependencies, context);
+		await state.load();
+		active.id = 8;
+		await expect(state.confirm(pendingItem)).resolves.toBe(false);
+		expect(dependencies.confirm.execute).not.toHaveBeenCalled();
+	});
+
 });
