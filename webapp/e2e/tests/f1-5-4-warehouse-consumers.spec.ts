@@ -57,9 +57,41 @@ test.describe('F1.5.4 — Cycle Count y Putaway con contexto compartido', () => 
 		await expect.poll(() => requests.some(path => path.endsWith('/' + firstId))).toBe(true);
 		await expect(page.getByLabel('ID de almacén')).toHaveCount(0);
 
+		const requestStart = requests.length;
 		const targetCode = (await picker.innerText()).includes('APT-LAB') ? 'WH-R2-E2E' : 'APT-LAB';
 		const secondId = await switchWarehouse(page, targetCode);
 		expect(secondId).not.toBe(firstId);
-		await expect.poll(() => requests.some(path => path.endsWith('/' + secondId))).toBe(true);
+		await expect.poll(() => requests.slice(requestStart).some(path => path.endsWith('/' + secondId))).toBe(true);
+		expect(requests.slice(requestStart).every(path => path.endsWith('/' + secondId))).toBe(true);
 	});
+	test('Cycle Count muestra la denegación del servidor sin simular creación', async ({ page }) => {
+		await login(page, 'admin');
+		await page.route('**/api/inventory/cycle-count/create', async route => {
+			if (route.request().method() === 'POST') {
+				await route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'Forbidden' }) });
+				return;
+			}
+			await route.continue();
+		});
+		await page.goto('/cycle-count', { waitUntil: 'domcontentloaded' });
+		await expect(page.locator('.warehouse-context')).toBeVisible({ timeout: authTimeout });
+		await page.locator('form.panel input[type="text"]').fill('3');
+		await page.locator('form.panel button[type="submit"]').click();
+		await expect(page.getByRole('alert')).toBeVisible();
+		await expect(page.locator('.created li')).toHaveCount(0);
+	});
+
+	test('Putaway muestra la denegación del servidor y no habilita acciones de tarea', async ({ page }) => {
+		await login(page, 'admin');
+		await page.route('**/api/putaway/pending/*', route =>
+			route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'Forbidden' }) })
+		);
+		await page.route('**/api/putaway/staging-summary/*', route =>
+			route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'Forbidden' }) })
+		);
+		await page.goto('/putaway', { waitUntil: 'domcontentloaded' });
+		await expect(page.getByRole('alert')).toBeVisible({ timeout: authTimeout });
+		await expect(page.getByRole('button', { name: /Confirmar putaway|Conferma putaway|Confirm putaway/i })).toHaveCount(0);
+	});
+
 });
