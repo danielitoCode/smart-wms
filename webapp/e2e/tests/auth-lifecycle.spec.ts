@@ -137,7 +137,7 @@ test.describe('F1.3-F — ciclo E2E de autenticación', () => {
 			}
 		});
 
-		await page.route('**/api/admin/purchase-orders**', async (route) => {
+		await page.route('**/api/receiving/po/**', async (route) => {
 			await route.fulfill({
 				status: 401,
 				contentType: 'application/json',
@@ -145,11 +145,15 @@ test.describe('F1.3-F — ciclo E2E de autenticación', () => {
 			});
 		});
 
+		await page.goto('/receiving', { waitUntil: 'domcontentloaded' });
+		const lookupInput = page.getByPlaceholder('Número de orden de compra o código de barras');
+		await expect(lookupInput).toBeVisible();
+		await lookupInput.fill('PO-AUTH-401-E2E');
 		const protectedRequest = page.waitForResponse((response) =>
-			response.url().includes('/api/admin/purchase-orders') &&
+			response.url().includes('/api/receiving/po/') &&
 			response.request().method() === 'GET'
 		);
-		await page.goto('/receiving', { waitUntil: 'domcontentloaded' });
+		await page.getByRole('button', { name: 'Buscar' }).click();
 		expect((await protectedRequest).status()).toBe(401);
 
 		await expectLoginWithoutProtectedShell(page);
