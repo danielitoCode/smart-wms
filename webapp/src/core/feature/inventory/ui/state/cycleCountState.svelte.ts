@@ -135,6 +135,7 @@ export function createCycleCountState(selection = getContext<WarehouseSelectionS
 		let warehouseId: number;
 		try { warehouseId = requireWarehouseId(); }
 		catch (err) { error = toUserMessage(err, 'Selecciona un almacén autorizado antes de enviar el conteo.'); return false; }
+		if (detail.warehouseId !== warehouseId) { error = 'El conteo no pertenece al almacén activo.'; return false; }
 		if (!canSubmitCycleCount(detail.status)) {
 			error = `El conteo está en estado ${detail.status} y no admite envío`;
 			return false;
