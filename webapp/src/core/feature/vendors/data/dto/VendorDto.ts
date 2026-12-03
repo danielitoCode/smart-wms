@@ -1,3 +1,4 @@
+import type { PageMetadataDto } from '../../../../infrastructure/api/dto/PageMetadataDto';
 export type VendorDto = {
 	canonical_id: string;
 	external_id: string;
@@ -14,12 +15,8 @@ export type VendorDto = {
 	updated_at: string;
 };
 
-export type VendorListDto = {
+export type VendorListDto = PageMetadataDto & {
 	vendors: VendorDto[];
-	total: number;
-	page: number;
-	per_page: number;
-	pages: number;
 };
 
 export type VendorMutationDto = {
