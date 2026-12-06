@@ -29,6 +29,13 @@ function expectTextContrast(foreground: string, background: string, label: strin
 	).toBeGreaterThanOrEqual(4.5);
 }
 
+function expectFocusContrast(foreground: string, background: string, label: string) {
+	expect(
+		contrastRatio(foreground, background),
+		`${label} must meet the 3:1 focus-indicator contrast target`
+	).toBeGreaterThanOrEqual(3);
+}
+
 describe('F1.11 semantic theme contrast', () => {
 	const lightBlock = css.split('@media (prefers-color-scheme: dark)')[0];
 	const light = declarations(lightBlock);
@@ -40,6 +47,15 @@ describe('F1.11 semantic theme contrast', () => {
 			expectTextContrast(light['--muted'], surface, `Light muted text on ${surface}`);
 		}
 		expectTextContrast(light['--warning'], light['--warning-bg'], 'Light warning text on warning surface');
+	});
+
+\tit('keeps keyboard focus indicators distinct from theme surfaces', () => {
+		for (const surface of ['#ffffff', light['--surface-2'], light['--bg'], light['--surface-subtle'], light['--surface-3']]) {
+			expectFocusContrast(light['--focus-outline'], surface, `Light focus outline on ${surface}`);
+		}
+		for (const surface of [dark['--surface'], dark['--surface-2'], dark['--surface-3']]) {
+			expectFocusContrast(dark['--focus-outline'], surface, `Dark focus outline on ${surface}`);
+		}
 	});
 
 	it('keeps dark theme muted and warning text readable', () => {
