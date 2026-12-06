@@ -44,8 +44,10 @@ class InventoryLookupState(
         }
         if (_state.value.loading) return
 
+        // Set loading synchronously so re-entrancy is ignored and UI/tests observe it
+        // before the coroutine is scheduled on the test dispatcher.
+        _state.update { it.copy(loading = true, error = null, result = null) }
         scope.launch {
-            _state.update { it.copy(loading = true, error = null, result = null) }
             try {
                 // Touch warehouse context so callers fail closed if no WH selected.
                 warehouseContext.requireWarehouseId()
