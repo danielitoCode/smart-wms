@@ -13,7 +13,7 @@
 		action?: ToastAction;
 		dismissible?: boolean;
 		class?: string;
-	dismissLabel?: string;
+		dismissLabel?: string;
 	}
 
 	let {
@@ -24,7 +24,7 @@
 		action,
 		dismissible = true,
 		class: className = '',
-	dismissLabel = 'Close'
+		dismissLabel = 'Close'
 	}: Props = $props();
 
 	const PADDING = 10;
