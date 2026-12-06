@@ -17,7 +17,8 @@
 		onchange?: (checked: boolean) => void;
 	} = $props();
 
-	const inputId = $derived(id ?? `ui-check-${Math.random().toString(36).slice(2, 9)}`);
+	const generatedId = $props.id();
+	const inputId = $derived(id ?? generatedId);
 
 	function onInputChange(e: Event) {
 		const el = e.currentTarget as HTMLInputElement;
