@@ -47,6 +47,7 @@ export function createManagedUsersState(
 	}
 
 	async function create(input: CreateManagedUser): Promise<ManagedUser | null> {
+		if (saving) return null;
 		saving = true;
 		error = null;
 		try {
@@ -62,6 +63,7 @@ export function createManagedUsersState(
 	}
 
 	async function update(input: UpdateManagedUser): Promise<boolean> {
+		if (saving) return false;
 		saving = true;
 		error = null;
 		try {
@@ -77,6 +79,7 @@ export function createManagedUsersState(
 	}
 
 	async function remove(userId: number): Promise<boolean> {
+		if (saving) return false;
 		saving = true;
 		error = null;
 		try {
@@ -120,6 +123,7 @@ export function createManagedUsersState(
 	 * The returned snapshot is committed only while that editor is still active.
 	 */
 	async function savePermissions(userId: number, pageKeys: string[]): Promise<boolean> {
+		if (saving) return false;
 		const request = ++permissionRequestSequence;
 		saving = true;
 		error = null;
