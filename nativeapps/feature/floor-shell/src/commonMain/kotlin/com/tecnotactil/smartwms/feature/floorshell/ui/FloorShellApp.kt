@@ -27,21 +27,23 @@ import com.tecnotactil.smartwms.feature.auth.domain.usecase.LogoutUseCase
 import com.tecnotactil.smartwms.feature.auth.ui.screens.LoginScreen
 import com.tecnotactil.smartwms.feature.auth.ui.state.LoginState
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateCycleCountUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateDirectAdjustmentUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.GetCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBarcodeUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.SubmitCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.ui.screens.CycleCountScreen
+import com.tecnotactil.smartwms.feature.inventory.ui.screens.DirectAdjustmentScreen
 import com.tecnotactil.smartwms.feature.inventory.ui.screens.InventoryLookupScreen
 import com.tecnotactil.smartwms.feature.inventory.ui.state.CycleCountState
+import com.tecnotactil.smartwms.feature.inventory.ui.state.DirectAdjustmentState
 import com.tecnotactil.smartwms.feature.inventory.ui.state.InventoryLookupState
-import com.tecnotactil.smartwms.feature.packing.domain.usecase.CompletePackingUseCase
-import com.tecnotactil.smartwms.feature.packing.domain.usecase.LoadPackingOrderUseCase
-import com.tecnotactil.smartwms.feature.packing.domain.usecase.VerifyPackItemUseCase
+import com.tecnotactil.smartwms.feature.packing.domain.usecase.CompletePackUseCase
+import com.tecnotactil.smartwms.feature.packing.domain.usecase.LoadPackOrderUseCase
+import com.tecnotactil.smartwms.feature.packing.domain.usecase.VerifyPackUseCase
 import com.tecnotactil.smartwms.feature.packing.ui.screens.PackingScreen
 import com.tecnotactil.smartwms.feature.packing.ui.state.PackingState
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.CompleteBatchUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.ConfirmPickUseCase
-import com.tecnotactil.smartwms.feature.picking.domain.usecase.CreateBatchUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.GetActiveBatchUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.GetNextPickTaskUseCase
 import com.tecnotactil.smartwms.feature.picking.domain.usecase.ShortPickUseCase
@@ -71,6 +73,7 @@ import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncScheduler
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncWorker
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorCycleCount
+import com.tecnotactil.smartwms.infrastructure.navigation.FloorDirectAdjustment
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorHome
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorInventory
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorPacking
@@ -119,6 +122,7 @@ private fun FloorAuthGate() {
             val loginUi by loginState.state.collectAsState()
             LaunchedEffect(loginUi.loggedInUser) {
                 if (loginUi.loggedInUser != null) {
+                    session.getUser()?.warehouseIds?.let { warehouseContext.syncFromUser(it) }
                     authenticated = true
                     warehouseReady = warehouseContext.activeWarehouseId != null
                 }
@@ -128,11 +132,11 @@ private fun FloorAuthGate() {
         !warehouseReady -> {
             val listWh: ListWarehousesUseCase = koinInject()
             val pickerState = remember(listWh, warehouseContext) {
-                WarehousePickerState(listWarehouses = listWh, warehouseContext = warehouseContext)
-            }
-            val pickerUi by pickerState.state.collectAsState()
-            LaunchedEffect(pickerUi.confirmed) {
-                if (pickerUi.confirmed) warehouseReady = true
+                WarehousePickerState(
+                    listWarehouses = listWh,
+                    warehouseContext = warehouseContext,
+                    onSelected = { warehouseReady = true },
+                )
             }
             WarehousePickerScreen(stateHolder = pickerState)
         }
@@ -179,6 +183,7 @@ private fun FloorNavHost(
                     onShipping = { backStack.add(FloorShipping) },
                     onInventory = { backStack.add(FloorInventory) },
                     onCycleCount = { backStack.add(FloorCycleCount) },
+                    onDirectAdjustment = { backStack.add(FloorDirectAdjustment) },
                     onLogout = onLogout,
                 )
             }
@@ -193,26 +198,23 @@ private fun FloorNavHost(
                     )
                 }
                 Column {
-                    Button(
-                        onClick = { backStack.removeLastOrNull() },
-                        modifier = Modifier.padding(8.dp),
-                    ) { Text("← Floor home") }
-                    ReceivingLookupScreen(stateHolder = st)
+                    ReceivingLookupScreen(
+                        stateHolder = st,
+                        onBack = { backStack.removeLastOrNull() },
+                    )
                 }
             }
             entry<FloorPutaway> {
                 val listPending: ListPendingPutawayUseCase = koinInject()
-                val suggestUc: SuggestPutawayUseCase = koinInject()
-                val confirmUc: ConfirmPutawayUseCase = koinInject()
-                val updatePreferredUc: UpdatePreferredBinUseCase = koinInject()
-                val st = remember(
-                    listPending, suggestUc, confirmUc, updatePreferredUc, warehouseContext, outbox,
-                ) {
+                val suggest: SuggestPutawayUseCase = koinInject()
+                val confirm: ConfirmPutawayUseCase = koinInject()
+                val updatePreferred: UpdatePreferredBinUseCase = koinInject()
+                val st = remember(listPending, suggest, confirm, updatePreferred, outbox, warehouseContext) {
                     PutawayState(
                         listPending = listPending,
-                        suggest = suggestUc,
-                        confirm = confirmUc,
-                        updatePreferred = updatePreferredUc,
+                        suggestBin = suggest,
+                        confirmPutaway = confirm,
+                        updatePreferredBin = updatePreferred,
                         warehouseContext = warehouseContext,
                         outbox = outbox,
                     )
@@ -223,27 +225,25 @@ private fun FloorNavHost(
                 )
             }
             entry<FloorPicking> {
-                val getBatch: GetActiveBatchUseCase = koinInject()
-                val getNext: GetNextPickTaskUseCase = koinInject()
-                val confirm: ConfirmPickUseCase = koinInject()
-                val short: ShortPickUseCase = koinInject()
-                val complete: CompleteBatchUseCase = koinInject()
                 val waveValidate: WaveValidateUseCase = koinInject()
                 val waveCreate: WaveCreateUseCase = koinInject()
-                val createBatch: CreateBatchUseCase = koinInject()
+                val getActive: GetActiveBatchUseCase = koinInject()
+                val getNext: GetNextPickTaskUseCase = koinInject()
+                val confirmPick: ConfirmPickUseCase = koinInject()
+                val shortPick: ShortPickUseCase = koinInject()
+                val completeBatch: CompleteBatchUseCase = koinInject()
                 val st = remember(
-                    getBatch, getNext, confirm, short, complete,
-                    waveValidate, waveCreate, createBatch, warehouseContext, outbox,
+                    waveValidate, waveCreate, getActive, getNext,
+                    confirmPick, shortPick, completeBatch, outbox, warehouseContext,
                 ) {
                     PickingState(
-                        getActiveBatch = getBatch,
-                        getNextTask = getNext,
-                        confirmPick = confirm,
-                        shortPick = short,
-                        completeBatch = complete,
                         waveValidate = waveValidate,
                         waveCreate = waveCreate,
-                        createBatch = createBatch,
+                        getActiveBatch = getActive,
+                        getNextPickTask = getNext,
+                        confirmPick = confirmPick,
+                        shortPick = shortPick,
+                        completeBatch = completeBatch,
                         warehouseContext = warehouseContext,
                         outbox = outbox,
                     )
@@ -254,11 +254,16 @@ private fun FloorNavHost(
                 )
             }
             entry<FloorPacking> {
-                val load: LoadPackingOrderUseCase = koinInject()
-                val verify: VerifyPackItemUseCase = koinInject()
-                val complete: CompletePackingUseCase = koinInject()
+                val load: LoadPackOrderUseCase = koinInject()
+                val verify: VerifyPackUseCase = koinInject()
+                val complete: CompletePackUseCase = koinInject()
                 val st = remember(load, verify, complete, outbox) {
-                    PackingState(load, verify, complete, outbox)
+                    PackingState(
+                        loadPackOrder = load,
+                        verifyPack = verify,
+                        completePack = complete,
+                        outbox = outbox,
+                    )
                 }
                 PackingScreen(
                     stateHolder = st,
@@ -269,7 +274,11 @@ private fun FloorNavHost(
                 val load: LoadShippingOrderUseCase = koinInject()
                 val fulfill: FulfillShipmentUseCase = koinInject()
                 val st = remember(load, fulfill, outbox) {
-                    ShippingState(load, fulfill, outbox)
+                    ShippingState(
+                        loadShippingOrder = load,
+                        fulfillShipment = fulfill,
+                        outbox = outbox,
+                    )
                 }
                 ShippingScreen(
                     stateHolder = st,
@@ -309,6 +318,22 @@ private fun FloorNavHost(
                     onBack = { backStack.removeLastOrNull() },
                 )
             }
+            entry<FloorDirectAdjustment> {
+                val lookupUc: LookupBarcodeUseCase = koinInject()
+                val createUc: CreateDirectAdjustmentUseCase = koinInject()
+                val st = remember(lookupUc, createUc, outbox, warehouseContext) {
+                    DirectAdjustmentState(
+                        lookupBarcode = lookupUc,
+                        createDirectAdjustment = createUc,
+                        warehouseContext = warehouseContext,
+                        outbox = outbox,
+                    )
+                }
+                DirectAdjustmentScreen(
+                    stateHolder = st,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
         },
     )
 }
@@ -324,15 +349,20 @@ private fun FloorHomeScreen(
     onShipping: () -> Unit,
     onInventory: () -> Unit,
     onCycleCount: () -> Unit,
+    onDirectAdjustment: () -> Unit,
     onLogout: () -> Unit,
 ) {
-    val logout: LogoutUseCase = koinInject()
     val outbox: OutboxRepository = koinInject()
     val syncWorker: OutboxSyncWorker = koinInject()
+    val logout: LogoutUseCase = koinInject()
     val scope = rememberCoroutineScope()
-    val pendingCount by outbox.observePendingCount().collectAsState(initial = 0)
+    var pendingCount by remember { mutableStateOf(0) }
     var syncing by remember { mutableStateOf(false) }
     var syncMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        pendingCount = outbox.countPending()
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -360,6 +390,7 @@ private fun FloorHomeScreen(
                         syncMessage =
                             "Sync: ${result.succeeded} ok · ${result.failed} fail · " +
                                 "${result.skipped} skip"
+                        pendingCount = outbox.countPending()
                         syncing = false
                     }
                 },
@@ -374,6 +405,7 @@ private fun FloorHomeScreen(
         }
         Button(onClick = onInventory, modifier = Modifier.fillMaxWidth()) { Text("Inventory lookup") }
         Button(onClick = onCycleCount, modifier = Modifier.fillMaxWidth()) { Text("Cycle count") }
+        Button(onClick = onDirectAdjustment, modifier = Modifier.fillMaxWidth()) { Text("Ajuste inventario") }
         Button(onClick = onReceiving, modifier = Modifier.fillMaxWidth()) { Text("Receiving") }
         Button(onClick = onPutaway, modifier = Modifier.fillMaxWidth()) { Text("Putaway") }
         Button(onClick = onPicking, modifier = Modifier.fillMaxWidth()) { Text("Picking") }
