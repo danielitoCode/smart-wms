@@ -166,3 +166,9 @@ body .shell .content section.page {
 		scroll-snap-type: none;
 	}
 }
+
+/* Keyboard focus: consistent, high-contrast indicator across native controls and links. */
+body :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+	outline: 3px solid var(--focus-outline, var(--navy)) !important;
+	outline-offset: 2px !important;
+}
