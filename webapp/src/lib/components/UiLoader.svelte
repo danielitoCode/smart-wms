@@ -17,7 +17,7 @@
 
 	const i18n = getContext<I18nState | undefined>('i18n');
 	// Unique gradient ids per instance (multiple loaders on one page)
-	const uid = `chip-${Math.random().toString(36).slice(2, 9)}`;
+	const uid = $props.id();
 	const caption = $derived(label ?? (i18n ? i18n.t('Cargando…') : 'Cargando…'));
 </script>
 
