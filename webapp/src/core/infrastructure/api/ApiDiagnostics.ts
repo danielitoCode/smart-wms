@@ -1,12 +1,12 @@
 /**
  * Safe diagnostic hooks for HTTP traffic.
- * Never logs cookies, Authorization, CSRF, or request/response bodies with secrets.
+ * Never logs cookies, Authorization, CSRF, query strings, or request/response bodies.
  */
 
 export type ApiDiagnosticEvent = {
 	requestId: string;
 	method: string;
-	/** Path only — no full absolute URL with tokens */
+	/** Sanitized pathname only — no origin, query string, or fragment. */
 	path: string;
 	status?: number;
 	durationMs: number;
@@ -19,29 +19,48 @@ type Listener = (event: ApiDiagnosticEvent) => void;
 
 const listeners = new Set<Listener>();
 
+function sanitizeDiagnosticPath(path: string): string {
+	const pathname = path.split(/[?#]/, 1)[0] || '/';
+	if (!/^[a-z][a-z\\d+.-]*:\/\//i.test(pathname)) return pathname;
+	try {
+		return new URL(pathname).pathname || '/';
+	} catch {
+		return '[redacted-path]';
+	}
+}
+
 export function subscribeApiDiagnostics(listener: Listener): () => void {
 	listeners.add(listener);
 	return () => listeners.delete(listener);
 }
 
 export function emitApiDiagnostic(event: ApiDiagnosticEvent): void {
+	// Sanitize once at the boundary so neither console output nor subscribers
+	// can accidentally receive query values (which may contain PII or secrets).
+	const safeEvent: ApiDiagnosticEvent = {
+		...event,
+		path: sanitizeDiagnosticPath(event.path)
+	};
 	for (const listener of listeners) {
 		try {
-			listener(event);
+			listener(safeEvent);
 		} catch {
 			/* diagnostics must not break the request path */
 		}
 	}
-	if (typeof console !== 'undefined' && console.debug) {
+
+	// Diagnostic console output is deliberately development-only. Consumers
+	// may still subscribe to the sanitized event stream in production.
+	if (import.meta.env.DEV && typeof console !== 'undefined' && console.debug) {
 		console.debug('[api]', {
-			id: event.requestId,
-			method: event.method,
-			path: event.path,
-			status: event.status,
-			ms: event.durationMs,
-			ok: event.ok,
-			code: event.code,
-			aborted: event.aborted
+			id: safeEvent.requestId,
+			method: safeEvent.method,
+			path: safeEvent.path,
+			status: safeEvent.status,
+			ms: safeEvent.durationMs,
+			ok: safeEvent.ok,
+			code: safeEvent.code,
+			aborted: safeEvent.aborted
 		});
 	}
 }
