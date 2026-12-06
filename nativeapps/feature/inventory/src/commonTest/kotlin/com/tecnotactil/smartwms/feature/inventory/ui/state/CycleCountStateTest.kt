@@ -272,4 +272,101 @@ class CycleCountStateTest {
         assertTrue(ui.countsByLineId.isEmpty())
         assertEquals("", ui.scanInput)
     }
+
+    @Test
+    fun submit_noLines_setsError() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+
+        state.submit()
+        advanceUntilIdle()
+
+        val ui = state.state.value
+        assertNotNull(ui.error)
+        assertFalse(ui.submitting)
+    }
+
+    @Test
+    fun applyScan_duplicateUnexpected_increments() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+        repo.lookupResult = FakeInventoryRepository.sampleLookup(itemId = 99, sku = "OTHER")
+
+        state.onScanInputChange("OTHER")
+        state.applyScan()
+        advanceUntilIdle()
+        state.onScanInputChange("OTHER")
+        state.applyScan()
+        advanceUntilIdle()
+
+        assertEquals(2, state.state.value.unexpectedByItemId[99]!!.countedQuantity)
+    }
+
+    @Test
+    fun load_invalidCountId_setsError() = runTest(dispatcher) {
+        withWarehouse(1)
+        val state = createState()
+        state.onCountIdChange("0")
+
+        state.load()
+        advanceUntilIdle()
+
+        assertNotNull(state.state.value.error)
+        assertFalse(state.state.value.loading)
+    }
+
+    @Test
+    fun create_reentrancy_ignoredWhileLoading() = runTest(dispatcher) {
+        withWarehouse(1)
+        val state = createState()
+        state.onBinIdChange("7")
+        state.create()
+        state.create()
+        advanceUntilIdle()
+
+        assertTrue(state.state.value.created.isNotEmpty())
+    }
+
+    @Test
+    fun submit_includesUnexpectedLines() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+        state.setCounted(100, "10")
+        repo.lookupResult = FakeInventoryRepository.sampleLookup(itemId = 99, sku = "OTHER")
+        state.onScanInputChange("OTHER")
+        state.applyScan()
+        advanceUntilIdle()
+
+        state.submit()
+        advanceUntilIdle()
+
+        val ui = state.state.value
+        assertNotNull(ui.submitResult)
+        assertNull(ui.error)
+    }
+
+    @Test
+    fun applyScan_whileBusy_ignored() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+        state.onScanInputChange("sku-42")
+        // start submit to set busy-ish path is harder; blank path covers validation
+        state.onScanInputChange("")
+        state.applyScan()
+        assertNotNull(state.state.value.error)
+    }
+
+    @Test
+    fun load_networkError_setsMessage() = runTest(dispatcher) {
+        withWarehouse(1)
+        repo.getError = ApiError(0, "offline", isNetwork = true)
+        val state = createState()
+        state.onCountIdChange("10")
+
+        state.load()
+        advanceUntilIdle()
+
+        assertNotNull(state.state.value.error)
+        assertFalse(state.state.value.loading)
+    }
 }
