@@ -317,6 +317,7 @@
 									<a
 										class="nav-link"
 										class:active={isActive(item.href)}
+										aria-current={page.url.pathname === item.href ? 'page' : undefined}
 										href={item.href}
 										title={item.label}
 										onclick={() => (sidebarOpen = false)}
@@ -337,7 +338,7 @@
 					<button type="button" class="menu-btn" onclick={() => (sidebarOpen = !sidebarOpen)} aria-label={i18n.t('Menú')}>
 						<AppIcon name="menu" size={18} />
 					</button>
-					<nav class="crumbs" aria-label="Breadcrumb">
+					<nav class="crumbs" aria-label={i18n.t('Ruta de navegación')}>
 						<span class="crumb-section">{crumb.section}</span>
 						<span class="crumb-sep" aria-hidden="true">/</span>
 						<span class="crumb-page">{crumb.page}</span>
