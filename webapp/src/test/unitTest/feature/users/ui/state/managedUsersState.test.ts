@@ -126,7 +126,7 @@ describe('managed users state — mutation submission guard', () => {
 		const first = state.create(input);
 		expect(await state.create(input)).toBeNull();
 		expect(deps.create.execute).toHaveBeenCalledTimes(1);
-		pending.resolve({ userId: 1, username: 'ada', fullName: 'Ada', role: 'USER', warehouseIds: [], allowedFunctions: [], isActive: true, mustChangePassword: false, lastLogin: null });
+		pending.resolve({ userId: 1, username: 'ada', fullName: 'Ada', role: 'USER', warehouseId: null, warehouseIds: [], allowedFunctions: [], isActive: true, mustChangePassword: false, lastLogin: null });
 		expect(await first).not.toBeNull();
 	});
 
