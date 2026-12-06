@@ -4,6 +4,7 @@ import com.tecnotactil.smartwms.feature.inventory.data.datasource.remote.Invento
 import com.tecnotactil.smartwms.feature.inventory.data.repository.InventoryRepositoryImpl
 import com.tecnotactil.smartwms.feature.inventory.domain.repository.InventoryRepository
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateCycleCountUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateDirectAdjustmentUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.GetCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.GetItemInventoryUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBarcodeUseCase
@@ -18,4 +19,5 @@ val inventoryModule = module {
     factory { CreateCycleCountUseCase(repository = get()) }
     factory { GetCycleCountUseCase(repository = get()) }
     factory { SubmitCycleCountUseCase(repository = get()) }
+    factory { CreateDirectAdjustmentUseCase(repository = get()) }
 }
