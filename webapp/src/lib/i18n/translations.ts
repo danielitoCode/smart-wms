@@ -800,7 +800,13 @@ const additionalTranslations: Record<Locale, Record<string, string>> = {
 		'Ubicación sugerida': 'Ubicazione suggerita',
 		'Ubicación predeterminada': 'Ubicazione predefinita',
 		'Sin ubicación sugerida': 'Nessuna ubicazione suggerita',
-		'Destino': 'Destinazione'
+		'Destino': 'Destinazione',
+		'Cerrar diálogo': 'Chiudi finestra di dialogo',
+		'Confirmar eliminación': 'Conferma eliminazione',
+		'Eliminado': 'Eliminato',
+		'Conservado': 'Mantenuto',
+		'Procesando…': 'Elaborazione…',
+		'No se pudo completar la operación. Inténtalo de nuevo.': 'Impossibile completare l’operazione. Riprova.'
 	},
 	es: {},
 	en: {
@@ -831,7 +837,13 @@ const additionalTranslations: Record<Locale, Record<string, string>> = {
 		'Motivo del rechazo': 'Rejection reason',
 		'Necesitas el permiso Ajustes para consultar y decidir aprobaciones.': 'You need the Adjustments permission to view and decide approvals.',
 		'Indica el motivo del rechazo (obligatorio, máximo 500 caracteres):': 'Enter a rejection reason (required, maximum 500 characters):',
-		'El motivo no puede superar 500 caracteres.': 'The reason cannot exceed 500 characters.'
+		'El motivo no puede superar 500 caracteres.': 'The reason cannot exceed 500 characters.',
+		'Cerrar diálogo': 'Close dialog',
+		'Confirmar eliminación': 'Confirm deletion',
+		'Eliminado': 'Deleted',
+		'Conservado': 'Kept',
+		'Procesando…': 'Processing…',
+		'No se pudo completar la operación. Inténtalo de nuevo.': 'The operation could not be completed. Please try again.'
 	}
 };
 
