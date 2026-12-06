@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
-import UiDialog from '../../../../../lib/components/UiDialog.svelte';
-import UiConfirmDialog from '../../../../../lib/components/UiConfirmDialog.svelte';
+import UiDialog from '../../../../lib/components/UiDialog.svelte';
+import UiConfirmDialog from '../../../../lib/components/UiConfirmDialog.svelte';
 
 const i18n = { t: (value: string) => value };
 
@@ -10,8 +10,7 @@ describe('UiDialog', () => {
 		const { body } = render(UiDialog, {
 			props: {
 				title: 'Edit warehouse',
-				open: false,
-				children: (() => {}) as never
+				open: false
 			},
 			context: new Map([['i18n', i18n]])
 		});
@@ -25,7 +24,7 @@ describe('UiDialog', () => {
 
 	it('provides a translated close control', () => {
 		const { body } = render(UiDialog, {
-			props: { title: 'Details', open: false, children: (() => {}) as never },
+			props: { title: 'Details', open: false },
 			context: new Map([['i18n', i18n]])
 		});
 
