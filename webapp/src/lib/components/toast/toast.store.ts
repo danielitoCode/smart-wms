@@ -99,7 +99,7 @@ function upsert(partial: Omit<ToastItem, 'createdAt'> & { createdAt?: number }) 
 
 function show(type: ToastType, title: string, options: ToastOptions = {}) {
 	const dedupeId = options.dedupeKey ? dedupeIds.get(options.dedupeKey) : undefined;
-	const id = options.id ?? dedupeId ?? nextId();
+	const id = dedupeId ?? options.id ?? nextId();
 	const duration =
 		options.duration ?? (type === 'loading' ? Number.POSITIVE_INFINITY : DEFAULT_DURATION);
 
