@@ -74,8 +74,7 @@
 		<span class="chev" aria-hidden="true">▾</span>
 	</button>
 
-	{#if open}
-		<div id="locale-menu" class="menu" role="group" aria-label={i18n.t('Idioma')}>
+	<div id="locale-menu" class="menu" role="group" aria-label={i18n.t('Idioma')} hidden={!open}>
 			{#each locales as loc}
 				<div class="option-row">
 					<button
@@ -102,8 +101,7 @@
 					</button>
 				</div>
 			{/each}
-		</div>
-	{/if}
+	</div>
 </div>
 
 <style>
