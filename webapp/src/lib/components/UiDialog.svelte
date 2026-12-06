@@ -69,6 +69,8 @@
 				? document.activeElement
 				: null;
 			element.showModal();
+			// Move focus to the dialog heading so assistive technology announces its context.
+			element.querySelector<HTMLElement>('.ui-dialog__heading h2')?.focus();
 		} else if (!open && element.open) {
 			element.close();
 		}
@@ -90,7 +92,7 @@
 	<section class="ui-dialog__surface" aria-busy={busy}>
 		<header class="ui-dialog__header">
 			<div class="ui-dialog__heading">
-				<h2 id={`${dialogId}-title`} tabindex="-1" autofocus>{title}</h2>
+				<h2 id={`${dialogId}-title`} tabindex="-1">{title}</h2>
 				{#if description}<p id={`${dialogId}-description`}>{description}</p>{/if}
 			</div>
 			<button
