@@ -113,3 +113,33 @@ describe('managed users state — permission request lifecycle', () => {
 		expect(state.permissions).toEqual(permissions(22));
 	});
 });
+
+
+describe('managed users state — mutation submission guard', () => {
+	it('prevents duplicate user creation while the first request is pending', async () => {
+		const deps = makeDependencies();
+		const pending = deferred<import('../../../../../../core/feature/users/domain/entity/UserManagement').ManagedUser>();
+		vi.mocked(deps.create.execute).mockReturnValueOnce(pending.promise);
+		const state = createManagedUsersState(deps);
+		const input = { username: 'ada', password: 'secret', fullName: 'Ada', role: 'USER' as const, warehouseIds: [], allowedFunctions: [], mustChangePassword: false };
+
+		const first = state.create(input);
+		expect(await state.create(input)).toBeNull();
+		expect(deps.create.execute).toHaveBeenCalledTimes(1);
+		pending.resolve({ userId: 1, username: 'ada', fullName: 'Ada', role: 'USER', warehouseIds: [], allowedFunctions: [], isActive: true, mustChangePassword: false, lastLogin: null });
+		expect(await first).not.toBeNull();
+	});
+
+	it('prevents a second grant write while a permission save is pending', async () => {
+		const deps = makeDependencies();
+		const pending = deferred<UserPagePermissions>();
+		vi.mocked(deps.updatePermissions.execute).mockReturnValueOnce(pending.promise);
+		const state = createManagedUsersState(deps);
+		const first = state.savePermissions(9, ['inventory']);
+
+		expect(await state.savePermissions(9, ['users'])).toBe(false);
+		expect(deps.updatePermissions.execute).toHaveBeenCalledTimes(1);
+		pending.resolve(permissions(9, ['inventory']));
+		expect(await first).toBe(true);
+	});
+});
