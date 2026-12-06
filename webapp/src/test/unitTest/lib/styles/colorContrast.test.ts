@@ -49,7 +49,7 @@ describe('F1.11 semantic theme contrast', () => {
 		expectTextContrast(light['--warning'], light['--warning-bg'], 'Light warning text on warning surface');
 	});
 
-\tit('keeps keyboard focus indicators distinct from theme surfaces', () => {
+	it('keeps keyboard focus indicators distinct from theme surfaces', () => {
 		for (const surface of ['#ffffff', light['--surface-2'], light['--bg'], light['--surface-subtle'], light['--surface-3']]) {
 			expectFocusContrast(light['--focus-outline'], surface, `Light focus outline on ${surface}`);
 		}
