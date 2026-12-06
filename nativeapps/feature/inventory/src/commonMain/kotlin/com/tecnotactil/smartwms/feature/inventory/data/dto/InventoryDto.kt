@@ -75,8 +75,19 @@ data class CreateCycleCountRequestDto(
 
 @Serializable
 data class CreateCycleCountResponseDto(
-    val message: String = "",
     val counts: List<CycleCountSummaryDto> = emptyList(),
+)
+
+@Serializable
+data class CycleCountHeaderDto(
+    @SerialName("count_id") val countId: Int,
+    @SerialName("warehouse_id") val warehouseId: Int = 0,
+    @SerialName("bin_id") val binId: Int = 0,
+    @SerialName("bin_code") val binCode: String = "",
+    @SerialName("bin_barcode") val binBarcode: String? = null,
+    val status: String = "PENDING",
+    @SerialName("assigned_to") val assignedTo: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
 )
 
 @Serializable
@@ -86,7 +97,7 @@ data class CycleCountLineDto(
     val sku: String = "",
     @SerialName("item_name") val itemName: String = "",
     val upc: String? = null,
-    @SerialName("expected_quantity") val expectedQuantity: Double = 0.0,
+    @SerialName("expected_quantity") val expectedQuantity: Double? = null,
     @SerialName("counted_quantity") val countedQuantity: Double? = null,
     val variance: Double? = null,
     val scanned: Boolean = false,
@@ -94,36 +105,10 @@ data class CycleCountLineDto(
 )
 
 @Serializable
-data class CycleCountHeaderDto(
-    @SerialName("count_id") val countId: Int,
-    @SerialName("bin_id") val binId: Int,
-    @SerialName("bin_code") val binCode: String = "",
-    @SerialName("bin_barcode") val binBarcode: String? = null,
-    @SerialName("warehouse_id") val warehouseId: Int,
-    val status: String = "PENDING",
-    @SerialName("assigned_to") val assignedTo: String? = null,
-    @SerialName("created_at") val createdAt: String? = null,
-)
-
-@Serializable
 data class CycleCountDetailDto(
     @SerialName("cycle_count") val cycleCount: CycleCountHeaderDto,
     @SerialName("show_expected") val showExpected: Boolean = true,
     val lines: List<CycleCountLineDto> = emptyList(),
-)
-
-@Serializable
-data class CycleCountSubmitExpectedLineDto(
-    @SerialName("count_line_id") val countLineId: Int,
-    @SerialName("counted_quantity") val countedQuantity: Int,
-)
-
-@Serializable
-data class CycleCountSubmitUnexpectedLineDto(
-    val unexpected: Boolean = true,
-    @SerialName("item_id") val itemId: Int,
-    val sku: String? = null,
-    @SerialName("counted_quantity") val countedQuantity: Int,
 )
 
 @Serializable
@@ -157,4 +142,30 @@ data class CycleCountSubmitResponseDto(
     @SerialName("bin_code") val binCode: String = "",
     val status: String = "COMPLETED",
     val summary: CycleCountSubmitSummaryDto = CycleCountSubmitSummaryDto(),
+)
+
+@Serializable
+data class DirectAdjustmentRequestDto(
+    @SerialName("item_id") val itemId: Int,
+    @SerialName("bin_id") val binId: Int,
+    @SerialName("warehouse_id") val warehouseId: Int,
+    @SerialName("adjustment_type") val adjustmentType: String,
+    val quantity: Int,
+    val reason: String,
+)
+
+@Serializable
+data class DirectAdjustmentResponseDto(
+    @SerialName("adjustment_id") val adjustmentId: Int = 0,
+    @SerialName("item_id") val itemId: Int = 0,
+    val sku: String = "",
+    @SerialName("bin_id") val binId: Int = 0,
+    @SerialName("bin_code") val binCode: String = "",
+    @SerialName("warehouse_id") val warehouseId: Int = 0,
+    @SerialName("adjustment_type") val adjustmentType: String = "",
+    @SerialName("quantity_change") val quantityChange: Int = 0,
+    val reason: String = "",
+    val status: String = "APPROVED",
+    @SerialName("adjusted_at") val adjustedAt: String? = null,
+    val message: String? = null,
 )
