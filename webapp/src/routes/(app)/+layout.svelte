@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getContext, onMount, setContext, untrack } from 'svelte';
+	import { getContext, onMount, setContext, tick, untrack } from 'svelte';
 	import { goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AppIcon from '../../lib/components/AppIcon.svelte';
@@ -19,8 +19,52 @@
 	const i18n = getContext<I18nState>('i18n');
 	let { children } = $props();
 	let sidebarOpen = $state(false);
+	let mobileViewport = $state(false);
+	let sidebarEl = $state<HTMLElement | null>(null);
+	let menuButtonEl = $state<HTMLButtonElement | null>(null);
 	/** Desktop: rail de iconos vs sidebar completa (efecto collapse del demo). */
 	let navCollapsed = $state(false);
+
+	async function toggleMobileSidebar() {
+		const nextOpen = !sidebarOpen;
+		sidebarOpen = nextOpen;
+		if (nextOpen && mobileViewport) {
+			await tick();
+			sidebarEl?.querySelector<HTMLElement>('.nav-link')?.focus();
+		} else if (!nextOpen) {
+			menuButtonEl?.focus();
+		}
+	}
+
+	function handleMobileSidebarKeydown(event: KeyboardEvent) {
+		if (!mobileViewport || !sidebarOpen) return;
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			sidebarOpen = false;
+			menuButtonEl?.focus();
+			return;
+		}
+		if (event.key !== 'Tab' || !sidebarEl) return;
+
+		const focusable = Array.from(
+			sidebarEl.querySelectorAll<HTMLElement>(
+				'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+			)
+		).filter((element) => element.getClientRects().length > 0);
+		if (focusable.length === 0) {
+			event.preventDefault();
+			return;
+		}
+		const first = focusable[0];
+		const last = focusable[focusable.length - 1];
+		if (event.shiftKey && (document.activeElement === first || !sidebarEl.contains(document.activeElement))) {
+			event.preventDefault();
+			last.focus();
+		} else if (!event.shiftKey && (document.activeElement === last || !sidebarEl.contains(document.activeElement))) {
+			event.preventDefault();
+			first.focus();
+		}
+	}
 
 	function toggleNavCollapsed() {
 		navCollapsed = !navCollapsed;
@@ -261,6 +305,15 @@
 	}
 
 	onMount(() => {
+		const mobileMedia = window.matchMedia('(max-width: 900px)');
+		const updateViewport = () => {
+			mobileViewport = mobileMedia.matches;
+			if (!mobileViewport) sidebarOpen = false;
+		};
+		updateViewport();
+		mobileMedia.addEventListener('change', updateViewport);
+		document.addEventListener('keydown', handleMobileSidebarKeydown);
+
 		sessionTabCoordinator = createSessionTabCoordinator(() => {
 			void handleSessionInvalidation('session-ended', false);
 		});
@@ -274,6 +327,8 @@
 		}
 		void bootstrap();
 		return () => {
+			mobileMedia.removeEventListener('change', updateViewport);
+			document.removeEventListener('keydown', handleMobileSidebarKeydown);
 			unsubscribeSessionExpired?.();
 			unsubscribeSessionExpired = null;
 			sessionTabCoordinator?.dispose();
@@ -288,7 +343,15 @@
 	<SessionBootView status="error" message={guard.message} onRetry={retry} />
 {:else if guard.status === 'authenticated'}
 	<div class="shell" class:sidebar-open={sidebarOpen} class:nav-collapsed={navCollapsed}>
-		<aside class="sidebar" aria-label={i18n.t('Navegación principal')}>
+		<aside
+			id="app-sidebar"
+			bind:this={sidebarEl}
+			class="sidebar"
+			aria-label={i18n.t('Navegación principal')}
+			role={mobileViewport && sidebarOpen ? 'dialog' : undefined}
+			aria-modal={mobileViewport && sidebarOpen ? 'true' : undefined}
+			inert={mobileViewport && !sidebarOpen}
+		>
 			<div class="brand-row">
 				<div class="brand">
 					<img
@@ -344,7 +407,15 @@
 		<div class="main">
 			<header class="topbar">
 				<div class="topbar-pill">
-					<button type="button" class="menu-btn" onclick={() => (sidebarOpen = !sidebarOpen)} aria-label={i18n.t('Menú')}>
+					<button
+						type="button"
+						class="menu-btn"
+						bind:this={menuButtonEl}
+						onclick={toggleMobileSidebar}
+						aria-label={i18n.t('Menú')}
+						aria-controls="app-sidebar"
+						aria-expanded={mobileViewport && sidebarOpen}
+					>
 						<AppIcon name="menu" size={18} />
 					</button>
 					<nav class="crumbs" aria-label={i18n.t('Ruta de navegación')}>
@@ -399,7 +470,7 @@
 			</main>
 		</div>
 		{#if sidebarOpen}
-			<button type="button" class="scrim" aria-label={i18n.t('Cerrar menú')} onclick={() => (sidebarOpen = false)}></button>
+			<button type="button" class="scrim" aria-label={i18n.t('Cerrar menú')} tabindex="-1" onclick={() => { sidebarOpen = false; menuButtonEl?.focus(); }}></button>
 			{/if}
 	</div>
 {/if}
