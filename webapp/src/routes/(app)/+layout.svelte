@@ -392,6 +392,7 @@
 										aria-current={page.url.pathname === item.href ? 'page' : undefined}
 										href={item.href}
 										title={item.label}
+										aria-label={navCollapsed ? item.label : undefined}
 										onclick={() => (sidebarOpen = false)}
 									>
 										<span class="nav-ico"><AppIcon name={item.icon} size={18} /></span>
