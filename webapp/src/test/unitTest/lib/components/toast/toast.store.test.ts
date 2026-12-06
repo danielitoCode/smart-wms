@@ -31,6 +31,7 @@ describe('toast store', () => {
 		const firstId = toast.success('Saving', { dedupeKey: 'order-save' });
 		const secondId = toast.error('Could not save', {
 			dedupeKey: 'order-save',
+			id: 'different-id',
 			description: 'Try again'
 		});
 
