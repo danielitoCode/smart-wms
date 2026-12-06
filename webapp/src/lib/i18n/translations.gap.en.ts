@@ -254,4 +254,11 @@ export const gapEn: Record<string, string> = {
   'La validación de capacidad física no está disponible en el servidor.': 'Physical capacity validation is not available on the server.',
   'No se puede cancelar el backorder porque el pedido no tiene un almacén asociado.': 'The backorder cannot be cancelled because the order is not associated with a warehouse.',
   'No se puede cancelar este backorder porque el pedido no tiene un almacén asociado.': 'This backorder cannot be cancelled because the order is not associated with a warehouse.',
+
+  // F1.11 — global error boundary and navigation landmark.
+  'Ocurrió un error al mostrar esta pantalla': 'An error occurred while displaying this screen.',
+  'La aplicación encontró un problema inesperado. Puedes volver a intentar cargar la vista.': 'The application encountered an unexpected problem. You can try loading this view again.',
+  'Reintentar vista': 'Retry view',
+  'Recargar aplicación': 'Reload application',
+  'Ruta de navegación': 'Breadcrumb navigation',
 };
