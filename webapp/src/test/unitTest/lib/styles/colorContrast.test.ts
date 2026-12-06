@@ -36,7 +36,9 @@ describe('F1.11 semantic theme contrast', () => {
 	const dark = declarations(darkMatch?.[1] ?? '');
 
 	it('keeps light theme muted and warning text readable', () => {
-		expectTextContrast(light['--muted'], '#ffffff', 'Light muted text on white surface');
+		for (const surface of ['#ffffff', light['--surface-2'], light['--bg'], light['--surface-subtle'], light['--surface-3']]) {
+			expectTextContrast(light['--muted'], surface, `Light muted text on ${surface}`);
+		}
 		expectTextContrast(light['--warning'], light['--warning-bg'], 'Light warning text on warning surface');
 	});
 
