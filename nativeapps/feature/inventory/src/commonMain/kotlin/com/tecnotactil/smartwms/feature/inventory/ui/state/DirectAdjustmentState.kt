@@ -90,19 +90,20 @@ class DirectAdjustmentState(
         }
         if (_state.value.lookingUp || _state.value.submitting) return
 
+        // Synchronous flag so re-entrancy is ignored and tests observe lookingUp immediately.
+        _state.update {
+            it.copy(
+                lookingUp = true,
+                error = null,
+                message = null,
+                lookup = null,
+                selectedBinId = null,
+                selectedBinCode = null,
+                lastResult = null,
+                queuedOffline = false,
+            )
+        }
         scope.launch {
-            _state.update {
-                it.copy(
-                    lookingUp = true,
-                    error = null,
-                    message = null,
-                    lookup = null,
-                    selectedBinId = null,
-                    selectedBinCode = null,
-                    lastResult = null,
-                    queuedOffline = false,
-                )
-            }
             try {
                 warehouseContext.requireWarehouseId()
                 val result = lookupBarcode.execute(code)
@@ -150,10 +151,11 @@ class DirectAdjustmentState(
             return
         }
 
+        // Synchronous flag for re-entrancy + immediate UI feedback.
+        _state.update {
+            it.copy(submitting = true, error = null, message = null, queuedOffline = false)
+        }
         scope.launch {
-            _state.update {
-                it.copy(submitting = true, error = null, message = null, queuedOffline = false)
-            }
             try {
                 val warehouseId = warehouseContext.requireWarehouseId()
                 val input = DirectAdjustmentInput(
