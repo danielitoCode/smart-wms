@@ -254,4 +254,11 @@ export const gapIt: Record<string, string> = {
   'La validación de capacidad física no está disponible en el servidor.': 'La validazione della capacità fisica non è disponibile sul server.',
   'No se puede cancelar el backorder porque el pedido no tiene un almacén asociado.': 'Impossibile annullare il backorder perché l’ordine non è associato a un magazzino.',
   'No se puede cancelar este backorder porque el pedido no tiene un almacén asociado.': 'Impossibile annullare questo backorder perché l’ordine non è associato a un magazzino.',
+
+  // F1.11 — global error boundary and navigation landmark.
+  'Ocurrió un error al mostrar esta pantalla': 'Si è verificato un errore durante la visualizzazione di questa schermata.',
+  'La aplicación encontró un problema inesperado. Puedes volver a intentar cargar la vista.': 'L’applicazione ha riscontrato un problema imprevisto. Puoi provare a caricare nuovamente la vista.',
+  'Reintentar vista': 'Riprova a caricare la vista',
+  'Recargar aplicación': 'Ricarica l’applicazione',
+  'Ruta de navegación': 'Percorso di navigazione',
 };
