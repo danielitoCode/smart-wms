@@ -4,9 +4,11 @@ import com.tecnotactil.smartwms.feature.putaway.data.dto.ConfirmPutawayRequestDt
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.ConfirmPutawayInput
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.PendingPutawayItem
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.PutawaySuggestion
+import com.tecnotactil.smartwms.feature.putaway.domain.entity.UpdatePreferredInput
 import com.tecnotactil.smartwms.feature.putaway.domain.usecase.ConfirmPutawayUseCase
 import com.tecnotactil.smartwms.feature.putaway.domain.usecase.ListPendingPutawayUseCase
 import com.tecnotactil.smartwms.feature.putaway.domain.usecase.SuggestPutawayUseCase
+import com.tecnotactil.smartwms.feature.putaway.domain.usecase.UpdatePreferredBinUseCase
 import com.tecnotactil.smartwms.infrastructure.api.ApiError
 import com.tecnotactil.smartwms.infrastructure.api.toUserMessage
 import com.tecnotactil.smartwms.infrastructure.db.OutboxFeature
@@ -27,6 +29,7 @@ import kotlinx.serialization.json.Json
 data class PutawayUiState(
     val loading: Boolean = false,
     val confirming: Boolean = false,
+    val updatingPreferred: Boolean = false,
     val items: List<PendingPutawayItem> = emptyList(),
     val selected: PendingPutawayItem? = null,
     val suggestion: PutawaySuggestion? = null,
@@ -41,6 +44,7 @@ class PutawayState(
     private val listPending: ListPendingPutawayUseCase,
     private val suggest: SuggestPutawayUseCase,
     private val confirm: ConfirmPutawayUseCase,
+    private val updatePreferred: UpdatePreferredBinUseCase,
     private val warehouseContext: WarehouseContext,
     private val outbox: OutboxRepository,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -110,10 +114,56 @@ class PutawayState(
         }
     }
 
+    /** Sets the current to-bin as primary preferred for the selected item. */
+    fun setPreferredFromDestination() {
+        val s = _state.value
+        val item = s.selected ?: return
+        if (s.updatingPreferred || s.confirming) return
+        val binId = s.toBinIdText.toIntOrNull()
+        if (binId == null || binId <= 0) {
+            _state.update { it.copy(error = "toBinId must be a positive integer") }
+            return
+        }
+        scope.launch {
+            _state.update {
+                it.copy(updatingPreferred = true, error = null, successMessage = null)
+            }
+            try {
+                warehouseContext.requireWarehouseId()
+                val result = updatePreferred.execute(
+                    UpdatePreferredInput(
+                        itemId = item.itemId,
+                        binId = binId,
+                        setAsPrimary = true,
+                    ),
+                )
+                _state.update {
+                    it.copy(
+                        updatingPreferred = false,
+                        successMessage = result.message,
+                    )
+                }
+                // Refresh suggestion so preferred reflects the new primary.
+                try {
+                    val suggestion = suggest.execute(item.itemId)
+                    _state.update { it.copy(suggestion = suggestion) }
+                } catch (_: Throwable) {
+                }
+            } catch (e: Throwable) {
+                _state.update {
+                    it.copy(
+                        updatingPreferred = false,
+                        error = toUserMessage(e, "No se pudo actualizar preferred bin"),
+                    )
+                }
+            }
+        }
+    }
+
     fun confirmSelected() {
         val s = _state.value
         val item = s.selected ?: return
-        if (s.confirming) return
+        if (s.confirming || s.updatingPreferred) return
         val toBinId = s.toBinIdText.toIntOrNull()
         val qty = s.qtyText.toDoubleOrNull()
         if (toBinId == null || toBinId <= 0) {

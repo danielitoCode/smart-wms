@@ -44,3 +44,17 @@ data class ConfirmPutawayResult(
     val toBin: String,
     val quantity: Double,
 )
+
+/** POST /api/putaway/update-preferred */
+data class UpdatePreferredInput(
+    val itemId: Int,
+    val binId: Int,
+    val setAsPrimary: Boolean = true,
+)
+
+data class UpdatePreferredResult(
+    val message: String,
+    val itemId: Int,
+    val binId: Int,
+    val binCode: String,
+)

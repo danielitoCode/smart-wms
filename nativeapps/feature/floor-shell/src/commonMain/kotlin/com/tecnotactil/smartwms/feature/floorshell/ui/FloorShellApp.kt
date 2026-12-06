@@ -52,6 +52,7 @@ import com.tecnotactil.smartwms.feature.picking.ui.state.PickingState
 import com.tecnotactil.smartwms.feature.putaway.domain.usecase.ConfirmPutawayUseCase
 import com.tecnotactil.smartwms.feature.putaway.domain.usecase.ListPendingPutawayUseCase
 import com.tecnotactil.smartwms.feature.putaway.domain.usecase.SuggestPutawayUseCase
+import com.tecnotactil.smartwms.feature.putaway.domain.usecase.UpdatePreferredBinUseCase
 import com.tecnotactil.smartwms.feature.putaway.ui.screens.PutawayScreen
 import com.tecnotactil.smartwms.feature.putaway.ui.state.PutawayState
 import com.tecnotactil.smartwms.feature.receiving.domain.usecase.LookupPurchaseOrderUseCase
@@ -203,8 +204,18 @@ private fun FloorNavHost(
                 val listPending: ListPendingPutawayUseCase = koinInject()
                 val suggestUc: SuggestPutawayUseCase = koinInject()
                 val confirmUc: ConfirmPutawayUseCase = koinInject()
-                val st = remember(listPending, suggestUc, confirmUc, warehouseContext, outbox) {
-                    PutawayState(listPending, suggestUc, confirmUc, warehouseContext, outbox)
+                val updatePreferredUc: UpdatePreferredBinUseCase = koinInject()
+                val st = remember(
+                    listPending, suggestUc, confirmUc, updatePreferredUc, warehouseContext, outbox,
+                ) {
+                    PutawayState(
+                        listPending = listPending,
+                        suggest = suggestUc,
+                        confirm = confirmUc,
+                        updatePreferred = updatePreferredUc,
+                        warehouseContext = warehouseContext,
+                        outbox = outbox,
+                    )
                 }
                 PutawayScreen(
                     stateHolder = st,

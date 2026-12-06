@@ -4,10 +4,12 @@ import com.tecnotactil.smartwms.feature.putaway.data.dto.ConfirmPutawayResponseD
 import com.tecnotactil.smartwms.feature.putaway.data.dto.PendingPutawayItemDto
 import com.tecnotactil.smartwms.feature.putaway.data.dto.SuggestResponseDto
 import com.tecnotactil.smartwms.feature.putaway.data.dto.SuggestedBinDto
+import com.tecnotactil.smartwms.feature.putaway.data.dto.UpdatePreferredResponseDto
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.ConfirmPutawayResult
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.PendingPutawayItem
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.PutawaySuggestion
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.SuggestedBin
+import com.tecnotactil.smartwms.feature.putaway.domain.entity.UpdatePreferredResult
 
 object PutawayMapper {
     fun toPending(dto: PendingPutawayItemDto) = PendingPutawayItem(
@@ -47,5 +49,12 @@ object PutawayMapper {
         fromBin = dto.fromBin,
         toBin = dto.toBin,
         quantity = dto.quantity,
+    )
+
+    fun toUpdatePreferredResult(dto: UpdatePreferredResponseDto) = UpdatePreferredResult(
+        message = dto.message,
+        itemId = dto.itemId,
+        binId = dto.binId,
+        binCode = dto.binCode,
     )
 }

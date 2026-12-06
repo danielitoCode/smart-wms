@@ -4,7 +4,10 @@ import com.tecnotactil.smartwms.feature.putaway.data.dto.ConfirmPutawayRequestDt
 import com.tecnotactil.smartwms.feature.putaway.data.dto.ConfirmPutawayResponseDto
 import com.tecnotactil.smartwms.feature.putaway.data.dto.PendingPutawayItemDto
 import com.tecnotactil.smartwms.feature.putaway.data.dto.SuggestResponseDto
+import com.tecnotactil.smartwms.feature.putaway.data.dto.UpdatePreferredRequestDto
+import com.tecnotactil.smartwms.feature.putaway.data.dto.UpdatePreferredResponseDto
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.ConfirmPutawayInput
+import com.tecnotactil.smartwms.feature.putaway.domain.entity.UpdatePreferredInput
 import com.tecnotactil.smartwms.infrastructure.api.ApiClient
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -47,6 +50,16 @@ class PutawayRemoteDataSource(
                 toBinId = input.toBinId,
                 quantity = input.quantity,
                 lotNumber = input.lotNumber,
+            ),
+        )
+
+    suspend fun updatePreferred(input: UpdatePreferredInput): UpdatePreferredResponseDto =
+        api.post(
+            "/api/putaway/update-preferred",
+            body = UpdatePreferredRequestDto(
+                itemId = input.itemId,
+                binId = input.binId,
+                setAsPrimary = input.setAsPrimary,
             ),
         )
 }
