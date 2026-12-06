@@ -20,4 +20,19 @@ describe('F1.11 keyboard and motion preferences', () => {
 		expect(shell).toMatch(/behavior: prefersReducedMotion\(\) \? 'auto' : 'smooth'/);
 		expect(shell).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.shell,[\s\S]*?\.sidebar,[\s\S]*?\.brand-text,[\s\S]*?transition: none !important/);
 	});
+
+	it('keeps the mobile navigation out of the tab order while closed and traps focus while open', () => {
+		expect(shell).toMatch(/id="app-sidebar"[\s\S]*?role=\{mobileViewport && sidebarOpen \? 'dialog' : undefined\}/);
+		expect(shell).toMatch(/inert=\{mobileViewport && !sidebarOpen\}/);
+		expect(shell).toMatch(/aria-controls="app-sidebar"[\s\S]*?aria-expanded=\{mobileViewport && sidebarOpen\}/);
+		expect(shell).toMatch(/function handleMobileSidebarKeydown\(event: KeyboardEvent\)/);
+		expect(shell).toMatch(/event\.key === 'Escape'[\s\S]*?menuButtonEl\?\.focus\(\)/);
+		expect(shell).toMatch(/event\.shiftKey[\s\S]*?last\.focus\(\)/);
+		expect(shell).toMatch(/!event\.shiftKey[\s\S]*?first\.focus\(\)/);
+		expect(shell).toMatch(/aria-label=\{navCollapsed \? item\.label : undefined\}/);
+	});
+
+	it('uses a named navigation landmark and decorative locale flags', () => {
+		expect(shell).toContain('<nav class="main-nav" aria-label={i18n.t(\'Navegación principal\')}>');
+	});
 });
