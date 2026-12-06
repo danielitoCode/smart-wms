@@ -73,6 +73,7 @@ object InventoryMapper {
         when (raw.uppercase()) {
             "IN_PROGRESS", "INPROGRESS" -> CycleCountStatus.IN_PROGRESS
             "COMPLETED", "COMPLETE" -> CycleCountStatus.COMPLETED
+            "VARIANCE" -> CycleCountStatus.VARIANCE
             "CANCELLED", "CANCELED" -> CycleCountStatus.CANCELLED
             else -> CycleCountStatus.PENDING
         }
@@ -95,7 +96,7 @@ object InventoryMapper {
             sku = dto.sku,
             itemName = dto.itemName,
             upc = dto.upc,
-            expectedQuantity = dto.expectedQuantity,
+            expectedQuantity = dto.expectedQuantity ?: 0.0,
             countedQuantity = dto.countedQuantity,
             variance = dto.variance,
             scanned = dto.scanned,
