@@ -56,7 +56,8 @@ class DirectAdjustmentStateTest {
         repo.lookupResult = FakeInventoryRepository.sampleLookup()
         state.onScanInputChange(code)
         state.lookup()
-        advanceUntilIdle()
+        // Helper is not a TestScope receiver; drive the shared test dispatcher explicitly.
+        testScope.advanceUntilIdle()
         assertNotNull(state.state.value.lookup)
     }
 
