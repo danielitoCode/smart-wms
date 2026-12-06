@@ -30,6 +30,7 @@
 		footer
 	}: Props = $props();
 
+	const dialogId = $props.id();
 	let dialogEl = $state<HTMLDialogElement | null>(null);
 	let previousFocus = $state<HTMLElement | null>(null);
 	const i18n = getContext<I18nState | undefined>('i18n');
@@ -79,7 +80,8 @@
 	class="ui-dialog"
 	class:ui-dialog--sm={size === 'sm'}
 	class:ui-dialog--lg={size === 'lg'}
-	aria-label={title}
+	aria-labelledby={`${dialogId}-title`}
+	aria-describedby={description ? `${dialogId}-description` : undefined}
 	aria-modal="true"
 	oncancel={handleCancel}
 	onclose={handleClose}
@@ -88,8 +90,8 @@
 	<section class="ui-dialog__surface" aria-busy={busy}>
 		<header class="ui-dialog__header">
 			<div class="ui-dialog__heading">
-				<h2 tabindex="-1" autofocus>{title}</h2>
-				{#if description}<p>{description}</p>{/if}
+				<h2 id={`${dialogId}-title`} tabindex="-1" autofocus>{title}</h2>
+				{#if description}<p id={`${dialogId}-description`}>{description}</p>{/if}
 			</div>
 			<button
 				type="button"
