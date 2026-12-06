@@ -32,7 +32,7 @@ describe('F1.11 keyboard and motion preferences', () => {
 		expect(shell).toMatch(/aria-label=\{navCollapsed \? item\.label : undefined\}/);
 	});
 
-	it('uses a named navigation landmark and decorative locale flags', () => {
+	it('uses a named navigation landmark', () => {
 		expect(shell).toContain('<nav class="main-nav" aria-label={i18n.t(\'Navegación principal\')}>');
 	});
 });
