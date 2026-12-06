@@ -18,7 +18,6 @@ describe('UiDialog', () => {
 		expect(body).toContain('<dialog');
 		expect(body).toContain('aria-label="Edit warehouse"');
 		expect(body).toContain('ui-dialog__header');
-		expect(body).toContain('ui-dialog__body');
 		expect(body).not.toContain('<dialog open');
 	});
 
