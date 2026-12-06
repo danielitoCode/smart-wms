@@ -6,6 +6,8 @@ import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitResult
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSummary
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.DirectAdjustmentInput
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.DirectAdjustmentResult
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryPage
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryQuery
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.ItemBarcodeLookup
@@ -45,4 +47,9 @@ class InventoryRepositoryImpl(
         lines: List<CycleCountSubmitLine>,
     ): CycleCountSubmitResult =
         InventoryMapper.toSubmitResult(remote.submitCycleCount(countId, lines))
+
+    override suspend fun createDirectAdjustment(input: DirectAdjustmentInput): DirectAdjustmentResult {
+        // Data layer (DTO + remote POST) lands in the next slice step.
+        throw NotImplementedError("createDirectAdjustment data layer not wired yet")
+    }
 }
