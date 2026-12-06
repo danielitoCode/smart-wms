@@ -6,6 +6,7 @@ enum class CycleCountStatus {
     IN_PROGRESS,
     COMPLETED,
     VARIANCE,
+    CANCELLED,
 }
 
 val SUBMITTABLE_CYCLE_COUNT_STATUSES: Set<CycleCountStatus> =
