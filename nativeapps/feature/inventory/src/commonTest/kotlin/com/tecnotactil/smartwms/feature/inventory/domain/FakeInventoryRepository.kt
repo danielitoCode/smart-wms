@@ -6,6 +6,10 @@ import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountStatus
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitResult
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSummary
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.DirectAdjustmentInput
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.DirectAdjustmentResult
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryAdjustmentStatus
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryAdjustmentType
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryPage
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryQuery
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryStock
@@ -25,6 +29,7 @@ class FakeInventoryRepository : InventoryRepository {
     var lastGetCycleCountId: Int? = null
     var lastSubmitCountId: Int? = null
     var lastSubmitLines: List<CycleCountSubmitLine>? = null
+    var lastDirectAdjustment: DirectAdjustmentInput? = null
 
     var lookupResult: ItemBarcodeLookup = sampleLookup()
     var lookupError: Throwable? = null
@@ -43,6 +48,9 @@ class FakeInventoryRepository : InventoryRepository {
 
     var submitResult: CycleCountSubmitResult = sampleSubmitResult()
     var submitError: Throwable? = null
+
+    var directAdjustmentResult: DirectAdjustmentResult = sampleDirectAdjustmentResult()
+    var directAdjustmentError: Throwable? = null
 
     override suspend fun lookupBarcode(barcode: String): ItemBarcodeLookup {
         lastLookupBarcode = barcode
@@ -84,6 +92,12 @@ class FakeInventoryRepository : InventoryRepository {
         lastSubmitLines = lines
         submitError?.let { throw it }
         return submitResult
+    }
+
+    override suspend fun createDirectAdjustment(input: DirectAdjustmentInput): DirectAdjustmentResult {
+        lastDirectAdjustment = input
+        directAdjustmentError?.let { throw it }
+        return directAdjustmentResult
     }
 
     companion object {
@@ -189,6 +203,33 @@ class FakeInventoryRepository : InventoryRepository {
             totalLines = 1,
             linesMatched = 1,
             linesWithVariance = 0,
+        )
+
+        fun sampleDirectAdjustmentResult(
+            adjustmentId: Int = 55,
+            status: InventoryAdjustmentStatus = InventoryAdjustmentStatus.APPROVED,
+            quantityChange: Int = 3,
+        ): DirectAdjustmentResult = DirectAdjustmentResult(
+            adjustmentId = adjustmentId,
+            status = status,
+            quantityChange = quantityChange,
+            message = "Adjustment applied",
+        )
+
+        fun sampleDirectInput(
+            itemId: Int = 42,
+            binId: Int = 7,
+            warehouseId: Int = 1,
+            type: InventoryAdjustmentType = InventoryAdjustmentType.ADD,
+            quantity: Int = 3,
+            reason: String = "Found stock",
+        ): DirectAdjustmentInput = DirectAdjustmentInput(
+            itemId = itemId,
+            binId = binId,
+            warehouseId = warehouseId,
+            type = type,
+            quantity = quantity,
+            reason = reason,
         )
     }
 }
