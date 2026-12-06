@@ -16,7 +16,11 @@ describe('LocaleSwitcher accessibility', () => {
 		expect(body).toContain('aria-label="Idioma: Italiano"');
 		expect(body).toContain('aria-expanded="false"');
 		expect(body).toContain('aria-controls="locale-menu"');
-		expect(body).not.toContain('aria-haspopup="listbox"');
+		expect(body).toContain('id="locale-menu"');
+		expect(body).toContain('role="group"');
+		expect(body).toContain('hidden');
+		expect(body).not.toContain('role="listbox"');
+		expect(body).not.toContain('role="option"');
 	});
 
 	it('keeps the language trigger as a native keyboard-operable button', () => {
