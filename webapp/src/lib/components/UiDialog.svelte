@@ -12,7 +12,7 @@
 		busy?: boolean;
 		size?: 'sm' | 'md' | 'lg';
 		onOpenChange?: (open: boolean) => void;
-		children: Snippet;
+		children?: Snippet;
 		footer?: Snippet;
 	};
 
@@ -103,9 +103,11 @@
 				</svg>
 			</button>
 		</header>
-		<div class="ui-dialog__body">
-			{@render children()}
-		</div>
+		{#if children}
+			<div class="ui-dialog__body">
+				{@render children()}
+			</div>
+		{/if}
 		{#if footer}
 			<footer class="ui-dialog__footer">
 				{@render footer()}
