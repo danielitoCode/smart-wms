@@ -3,7 +3,6 @@
 	 * Lab — Rare-style toasts (squircle + glyph + promise).
 	 */
 	import { toast } from '../../../lib/components/toast/toast.store';
-	import Toaster from '../../../lib/components/toast/Toaster.svelte';
 
 	function runPromise() {
 		toast.promise(
@@ -76,7 +75,6 @@
 	</div>
 </section>
 
-<Toaster position="bottom-right" />
 
 <style>
 	.detail-intro { margin-bottom: 1.75rem; }
