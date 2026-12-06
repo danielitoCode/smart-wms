@@ -10,13 +10,17 @@ describe('UiDialog', () => {
 		const { body } = render(UiDialog, {
 			props: {
 				title: 'Edit warehouse',
+				description: 'Change warehouse details',
 				open: false
 			},
 			context: new Map([['i18n', i18n]])
 		});
 
 		expect(body).toContain('<dialog');
-		expect(body).toContain('aria-label="Edit warehouse"');
+		expect(body).toMatch(/aria-labelledby="[^"]+-title"/);
+		expect(body).toMatch(/aria-describedby="[^"]+-description"/);
+		expect(body).toContain('id="');
+		expect(body).toContain('Change warehouse details');
 		expect(body).toContain('ui-dialog__header');
 		expect(body).not.toContain('<dialog open');
 	});
