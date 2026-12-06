@@ -13,6 +13,7 @@
 		action?: ToastAction;
 		dismissible?: boolean;
 		class?: string;
+	dismissLabel?: string;
 	}
 
 	let {
@@ -22,7 +23,8 @@
 		description,
 		action,
 		dismissible = true,
-		class: className = ''
+		class: className = '',
+	dismissLabel = 'Close'
 	}: Props = $props();
 
 	const PADDING = 10;
@@ -50,8 +52,11 @@
 	});
 
 	function onAction() {
-		action?.onClick();
-		toast.dismiss(toastId);
+		try {
+			action?.onClick();
+		} finally {
+			toast.dismiss(toastId);
+		}
 	}
 </script>
 
@@ -59,8 +64,8 @@
 	class="tc {className}"
 	data-slot="toast"
 	data-type={type}
-	role="status"
-	aria-live="polite"
+	role={type === 'error' ? 'alert' : 'status'}
+	aria-live={type === 'error' ? 'assertive' : 'polite'}
 >
 	<div
 		bind:this={cardEl}
@@ -109,7 +114,7 @@
 		<button
 			type="button"
 			class="tc-close"
-			aria-label="Cerrar"
+			aria-label={dismissLabel}
 			data-slot="toast-close"
 			onclick={() => toast.dismiss(toastId)}
 		>
@@ -268,7 +273,7 @@
 	:global(html.dark) .tc-close:hover { color: #fff; }
 
 	@media (hover: none) {
-		.tc-close { display: none; }
+		.tc-close { opacity: 1; }
 	}
 
 	@media (prefers-reduced-motion: reduce) {
