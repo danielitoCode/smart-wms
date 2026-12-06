@@ -316,7 +316,7 @@
 					</svg>
 				</button>
 			</div>
-			<nav class="main-nav">
+			<nav class="main-nav" aria-label={i18n.t('Navegación principal')}>
 				{#each navGroups as group, gi}
 					{#if group.items.some(canSeeNavItem)}
 						<p class="group-label" style="--stagger: {gi}">{group.label}</p>
