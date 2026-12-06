@@ -39,6 +39,10 @@
 		error: errorLabel ?? i18n?.t('No se pudo completar la operación. Inténtalo de nuevo.') ?? 'No se pudo completar la operación. Inténtalo de nuevo.'
 	});
 
+	$effect(() => {
+		if (open) failed = false;
+	});
+
 	async function confirm() {
 		if (busy || !open) return;
 		busy = true;
