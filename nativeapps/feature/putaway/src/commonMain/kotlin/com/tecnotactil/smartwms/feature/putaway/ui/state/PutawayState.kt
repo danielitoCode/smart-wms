@@ -1,6 +1,7 @@
 package com.tecnotactil.smartwms.feature.putaway.ui.state
 
 import com.tecnotactil.smartwms.feature.putaway.data.dto.ConfirmPutawayRequestDto
+import com.tecnotactil.smartwms.feature.putaway.data.dto.UpdatePreferredRequestDto
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.ConfirmPutawayInput
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.PendingPutawayItem
 import com.tecnotactil.smartwms.feature.putaway.domain.entity.PutawaySuggestion
@@ -124,19 +125,23 @@ class PutawayState(
             _state.update { it.copy(error = "toBinId must be a positive integer") }
             return
         }
+        val input = UpdatePreferredInput(
+            itemId = item.itemId,
+            binId = binId,
+            setAsPrimary = true,
+        )
         scope.launch {
             _state.update {
-                it.copy(updatingPreferred = true, error = null, successMessage = null)
+                it.copy(
+                    updatingPreferred = true,
+                    error = null,
+                    successMessage = null,
+                    queuedOffline = false,
+                )
             }
             try {
                 warehouseContext.requireWarehouseId()
-                val result = updatePreferred.execute(
-                    UpdatePreferredInput(
-                        itemId = item.itemId,
-                        binId = binId,
-                        setAsPrimary = true,
-                    ),
-                )
+                val result = updatePreferred.execute(input)
                 _state.update {
                     it.copy(
                         updatingPreferred = false,
@@ -150,11 +155,35 @@ class PutawayState(
                 } catch (_: Throwable) {
                 }
             } catch (e: Throwable) {
-                _state.update {
-                    it.copy(
-                        updatingPreferred = false,
-                        error = toUserMessage(e, "No se pudo actualizar preferred bin"),
+                if (e is ApiError && e.isNetwork) {
+                    val payload = json.encodeToString(
+                        UpdatePreferredRequestDto(
+                            itemId = input.itemId,
+                            binId = input.binId,
+                            setAsPrimary = input.setAsPrimary,
+                        ),
                     )
+                    outbox.enqueue(
+                        feature = OutboxFeature.PUTAWAY,
+                        operation = OutboxOperation.UPDATE_PREFERRED,
+                        payloadJson = payload,
+                        warehouseId = warehouseContext.activeWarehouseId,
+                    )
+                    _state.update {
+                        it.copy(
+                            updatingPreferred = false,
+                            queuedOffline = true,
+                            successMessage = "Sin red · preferred bin encolado para sync",
+                            error = null,
+                        )
+                    }
+                } else {
+                    _state.update {
+                        it.copy(
+                            updatingPreferred = false,
+                            error = toUserMessage(e, "No se pudo actualizar preferred bin"),
+                        )
+                    }
                 }
             }
         }
