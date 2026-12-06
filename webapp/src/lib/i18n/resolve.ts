@@ -9,9 +9,9 @@ import { gapTranslations } from './translations.gap';
 export type { Locale, TranslationCoverage };
 
 export function translate(locale: Locale, source: string): string {
-	if (locale === 'es') return source;
 	const gap = gapTranslations[locale]?.[source];
 	if (gap) return gap;
+	if (locale === 'es') return source;
 	return baseTranslate(locale, source);
 }
 
