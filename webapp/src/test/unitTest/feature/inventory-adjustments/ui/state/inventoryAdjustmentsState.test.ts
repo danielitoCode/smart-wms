@@ -140,7 +140,7 @@ describe('Inventory adjustments state — duplicate mutation guard', () => {
 		const request = deferred<void>();
 		dependencies.createDirect.execute.mockReturnValueOnce(request.promise);
 		const state = createInventoryAdjustmentsState();
-		const input = { itemId: 2, binId: 3, type: 'REMOVE' as const, quantityChange: -2, reasonCode: 'DAMAGE', reasonDetail: 'Damaged' };
+		const input = { itemId: 2, binId: 3, warehouseId: 1, type: 'REMOVE' as const, quantity: 2, reason: 'DAMAGE' };
 
 		const first = state.createDirect(input, 1);
 		expect(await state.createDirect(input, 1)).toBe(false);
