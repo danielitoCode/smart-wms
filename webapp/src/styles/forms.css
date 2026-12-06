@@ -111,7 +111,6 @@ body .login select:focus,
 body .login select:focus-visible {
 	border: var(--field-focus-border) !important;
 	box-shadow: var(--field-focus-ring) !important;
-	outline: none !important;
 }
 
 body input:disabled,
