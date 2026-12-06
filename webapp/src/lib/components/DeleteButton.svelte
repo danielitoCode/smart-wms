@@ -3,7 +3,9 @@
 	 * DeleteButton — trash that expands to confirm/cancel.
 	 * Port Svelte 5 del DeleteButton React (CSS + rAF, sin Motion).
 	 */
+	import { getContext } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
+	import type { I18nState } from '../i18n/i18n.svelte';
 
 	type Status = 'idle' | 'deleted' | 'kept';
 
@@ -34,6 +36,15 @@
 	let status = $state<Status>('idle');
 	let reduced = $state(false);
 	let triggerEl = $state<HTMLButtonElement | null>(null);
+	let confirmEl = $state<HTMLButtonElement | null>(null);
+	const i18n = getContext<I18nState | undefined>('i18n');
+	const labels = $derived({
+		delete: i18n?.t('Eliminar') ?? 'Eliminar',
+		confirm: i18n?.t('Confirmar eliminación') ?? 'Confirmar eliminación',
+		cancel: i18n?.t('Cancelar') ?? 'Cancelar',
+		deleted: i18n?.t('Eliminado') ?? 'Eliminado',
+		kept: i18n?.t('Conservado') ?? 'Conservado'
+	});
 	let wallTop = $state(WALL_TOP);
 	let settleScale = $state(1);
 	let checkProgress = $state(0);
@@ -51,6 +62,10 @@
 		apply();
 		mq.addEventListener('change', apply);
 		return () => mq.removeEventListener('change', apply);
+	});
+
+	$effect(() => {
+		if (open) confirmEl?.focus();
 	});
 
 	// Animate wall top when open changes
@@ -154,7 +169,7 @@
 	<button
 		bind:this={triggerEl}
 		type="button"
-		aria-label="Delete"
+		aria-label={labels.delete}
 		aria-expanded={open}
 		class="db-trigger relative z-10 grid h-12 w-12 place-items-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#868593]"
 		onclick={onTriggerClick}
@@ -203,12 +218,14 @@
 	</button>
 
 	<span role="status" aria-live="polite" class="sr-only">
-		{status === 'deleted' ? 'Deleted' : status === 'kept' ? 'Kept' : ''}
+		{status === 'deleted' ? labels.deleted : status === 'kept' ? labels.kept : ''}
 	</span>
 
 	{#if open}
 		<div
 			class="db-panel absolute inset-y-0 right-0 flex items-center justify-center gap-2 rounded-2xl"
+			role="group"
+			aria-label={labels.confirm}
 			style="width: {PANEL}px;"
 		>
 			<span
@@ -217,8 +234,9 @@
 			></span>
 
 			<button
+				bind:this={confirmEl}
 				type="button"
-				aria-label="Confirm delete"
+				aria-label={labels.confirm}
 				class="db-circle"
 				onclick={() => resolve('deleted')}
 			>
@@ -239,7 +257,7 @@
 
 			<button
 				type="button"
-				aria-label="Cancel"
+				aria-label={labels.cancel}
 				class="db-circle"
 				onclick={() => resolve('kept')}
 			>
