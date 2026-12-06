@@ -28,8 +28,13 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(translate('it', 'Lote de trabajo')).toBe('Lotto di lavoro');
 	});
 
-	it('treats Spanish as complete canonical source (identity)', () => {
+	it('uses Spanish source copy with explicit overrides for English source labels', () => {
 		expect(translate('es', 'Recepción')).toBe('Recepción');
+		expect(translate('es', 'Dashboard')).toBe('Panel');
+		expect(translate('es', 'Consumer groups')).toBe('Grupos de consumidores');
+		expect(translate('es', 'Imports')).toBe('Importaciones');
+		expect(translate('es', 'Audit log')).toBe('Registro de auditoría');
+		expect(translate('es', 'Items')).toBe('Artículos');
 		const es = getTranslationCoverage('es', sourceKeys);
 		expect(es.percentage).toBe(100);
 		expect(es.missing).toEqual([]);
@@ -41,14 +46,10 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		// Core catalog must stay complete; gaps are filled via gapTranslations modules.
 		expect(italian.total).toBeGreaterThan(0);
 		expect(english.total).toBeGreaterThan(0);
-		// Soft gate while gap dictionaries finish native copy: no regression below half of literals.
-		expect(italian.percentage).toBeGreaterThanOrEqual(40);
-		expect(english.percentage).toBeGreaterThanOrEqual(40);
-		if (italian.missing.length || english.missing.length) {
-			console.warn(
-				`[i18n gap] IT missing ${italian.missing.length}, EN missing ${english.missing.length}`
-			);
-		}
+		// Baseline regression guard: every newly introduced literal key must be translated
+		// or explicitly reviewed before it can increase the known gap inventory.
+		expect(italian.missing.length).toBeLessThanOrEqual(722);
+		expect(english.missing.length).toBeLessThanOrEqual(721);
 	});
 
 	it('falls back to source copy for an unknown phrase', () => {
