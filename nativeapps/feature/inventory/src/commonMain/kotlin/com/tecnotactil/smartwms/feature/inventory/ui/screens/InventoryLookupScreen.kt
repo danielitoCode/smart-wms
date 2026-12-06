@@ -69,7 +69,7 @@ fun InventoryLookupScreen(
 
         ui.result?.let { item ->
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.itemName, style = MaterialTheme.typography.titleMedium)
                     Text("SKU: ${item.sku}")
                     Text("Item ID: ${item.itemId}")
@@ -94,7 +94,7 @@ fun InventoryLookupScreen(
                 ) {
                     items(item.locations, key = { "${it.binId}-${it.lotNumber}" }) { loc ->
                         Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier = Modifier.padding(12.dp)) {
+                            Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
                                     loc.binCode,
                                     style = MaterialTheme.typography.titleSmall,
