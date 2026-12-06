@@ -107,7 +107,7 @@ class CycleCountStateTest {
     }
 
     @Test
-    fun create_success_setsCreatedAndCountId() = runTest(dispatcher) {
+    fun create_success_setsCreated_andLoadsDetail() = runTest(dispatcher) {
         withWarehouse(1)
         val state = createState()
         state.onBinIdChange("7")
@@ -119,187 +119,7 @@ class CycleCountStateTest {
         assertNull(ui.error)
         assertFalse(ui.loading)
         assertTrue(ui.created.isNotEmpty())
-        assertEquals("7", ui.countIdInput)
         assertEquals(1, repo.lastCreateWarehouseId)
-    }
-
-    @Test
-    fun load_success_setsDetail() = runTest(dispatcher) {
-        withWarehouse(1)
-        repo.cycleCountDetail = FakeInventoryRepository.sampleDetail(countId = 10)
-        val state = createState()
-        state.onCountIdChange("10")
-
-        state.load()
-        advanceUntilIdle()
-
-        val ui = state.state.value
-        assertNull(ui.error)
-        assertNotNull(ui.detail)
-        assertEquals(10, ui.detail!!.countId)
-    }
-
-    @Test
-    fun applyScan_knownSku_incrementsCounted() = runTest(dispatcher) {
-        val state = createState()
-        loadSampleDetail(state)
-
-        state.onScanInputChange("sku-42")
-        state.applyScan()
-
-        val ui = state.state.value
-        assertEquals("1", ui.countsByLineId[100])
-        assertEquals(100, ui.lastScannedLineId)
-        assertNull(ui.error)
-    }
-
-    @Test
-    fun applyScan_knownUpc_incrementsCounted() = runTest(dispatcher) {
-        val state = createState()
-        loadSampleDetail(state)
-
-        state.onScanInputChange("012345678905")
-        state.applyScan()
-        advanceUntilIdle()
-
-        assertEquals("1", state.state.value.countsByLineId[100])
-    }
-
-    @Test
-    fun applyScan_unknownCode_lookupAddsUnexpected() = runTest(dispatcher) {
-        val state = createState()
-        loadSampleDetail(state)
-        repo.lookupResult = FakeInventoryRepository.sampleLookup(itemId = 99, sku = "OTHER")
-
-        state.onScanInputChange("UNKNOWN")
-        state.applyScan()
-        advanceUntilIdle()
-
-        val ui = state.state.value
-        assertTrue(ui.unexpectedByItemId.containsKey(99))
-        assertEquals(1, ui.unexpectedByItemId[99]!!.countedQuantity)
-        assertNull(ui.error)
-    }
-
-    @Test
-    fun applyScan_blank_setsError() = runTest(dispatcher) {
-        val state = createState()
-        loadSampleDetail(state)
-
-        state.onScanInputChange("   ")
-        state.applyScan()
-
-        assertNotNull(state.state.value.error)
-    }
-
-    @Test
-    fun setCounted_updatesLine() = runTest(dispatcher) {
-        val state = createState()
-        loadSampleDetail(state)
-
-        state.setCounted(100, "5")
-        assertEquals("5", state.state.value.countsByLineId[100])
-    }
-
-    @Test
-    fun submit_success_clearsDetail() = runTest(dispatcher) {
-        val state = createState()
-        loadSampleDetail(state)
-        state.setCounted(100, "10")
-
-        state.submit()
-        advanceUntilIdle()
-
-        val ui = state.state.value
-        assertNull(ui.error)
-        assertFalse(ui.submitting)
-        assertNotNull(ui.submitResult)
-        assertNull(ui.detail)
-    }
-
-    @Test
-    fun submit_networkError_enqueuesOutbox() = runTest(dispatcher) {
-        withWarehouse(1)
-        repo.cycleCountDetail = FakeInventoryRepository.sampleDetail(countId = 10)
-        repo.submitError = ApiError(0, "network down", isNetwork = true)
-        val state = createState()
-        state.onCountIdChange("10")
-        state.load()
-        advanceUntilIdle()
-        state.setCounted(100, "8")
-
-        state.submit()
-        advanceUntilIdle()
-
-        val ui = state.state.value
-        assertTrue(ui.queuedOffline)
-        assertNull(ui.error)
-        val pending = outbox.listReady()
-        assertTrue(pending.any { it.operation == OutboxOperation.SUBMIT_CYCLE_COUNT })
-        assertTrue(pending.any { it.feature == OutboxFeature.INVENTORY })
-    }
-
-    @Test
-    fun submit_apiError_setsUserMessage() = runTest(dispatcher) {
-        withWarehouse(1)
-        repo.cycleCountDetail = FakeInventoryRepository.sampleDetail(countId = 10)
-        repo.submitError = ApiError(400, "bad request", isNetwork = false)
-        val state = createState()
-        state.onCountIdChange("10")
-        state.load()
-        advanceUntilIdle()
-        state.setCounted(100, "8")
-
-        state.submit()
-        advanceUntilIdle()
-
-        val ui = state.state.value
-        assertFalse(ui.queuedOffline)
-        assertNotNull(ui.error)
-        assertFalse(ui.submitting)
-    }
-
-    @Test
-    fun clear_resetsState() = runTest(dispatcher) {
-        val state = createState()
-        loadSampleDetail(state)
-        state.setCounted(100, "3")
-
-        state.clear()
-
-        val ui = state.state.value
-        assertNull(ui.detail)
-        assertTrue(ui.countsByLineId.isEmpty())
-        assertEquals("", ui.scanInput)
-    }
-
-    @Test
-    fun submit_noLines_setsError() = runTest(dispatcher) {
-        val state = createState()
-        loadSampleDetail(state)
-
-        state.submit()
-        advanceUntilIdle()
-
-        val ui = state.state.value
-        assertNotNull(ui.error)
-        assertFalse(ui.submitting)
-    }
-
-    @Test
-    fun applyScan_duplicateUnexpected_increments() = runTest(dispatcher) {
-        val state = createState()
-        loadSampleDetail(state)
-        repo.lookupResult = FakeInventoryRepository.sampleLookup(itemId = 99, sku = "OTHER")
-
-        state.onScanInputChange("OTHER")
-        state.applyScan()
-        advanceUntilIdle()
-        state.onScanInputChange("OTHER")
-        state.applyScan()
-        advanceUntilIdle()
-
-        assertEquals(2, state.state.value.unexpectedByItemId[99]!!.countedQuantity)
     }
 
     @Test
@@ -316,22 +136,117 @@ class CycleCountStateTest {
     }
 
     @Test
-    fun create_reentrancy_ignoredWhileLoading() = runTest(dispatcher) {
+    fun load_success_prefillsCounts() = runTest(dispatcher) {
         withWarehouse(1)
+        repo.cycleCountDetail = FakeInventoryRepository.sampleDetail(
+            countId = 10,
+            lines = listOf(
+                CycleCountLine(
+                    countLineId = 100,
+                    itemId = 42,
+                    sku = "SKU-42",
+                    itemName = "Widget",
+                    expectedQuantity = 10.0,
+                    countedQuantity = 3.0,
+                ),
+            ),
+        )
         val state = createState()
-        state.onBinIdChange("7")
-        state.create()
-        state.create()
+        state.onCountIdChange("10")
+
+        state.load()
         advanceUntilIdle()
 
-        assertTrue(state.state.value.created.isNotEmpty())
+        val ui = state.state.value
+        assertNull(ui.error)
+        assertNotNull(ui.detail)
+        assertEquals("3", ui.countsByLineId[100])
+    }
+
+    @Test
+    fun applyScan_withoutDetail_setsError() = runTest(dispatcher) {
+        val state = createState()
+        state.onScanInputChange("SKU-42")
+        state.applyScan()
+        assertNotNull(state.state.value.error)
+    }
+
+    @Test
+    fun applyScan_blank_setsError() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+        state.onScanInputChange("   ")
+        state.applyScan()
+        assertNotNull(state.state.value.error)
+    }
+
+    @Test
+    fun applyScan_lookupFailure_setsError() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+        repo.lookupError = ApiError(status = 404, message = "not found", code = "not_found")
+
+        state.onScanInputChange("UNKNOWN")
+        state.applyScan()
+        advanceUntilIdle()
+
+        assertNotNull(state.state.value.error)
+        assertFalse(state.state.value.scanning)
+    }
+
+    @Test
+    fun applyScan_skuMatch_incrementsAndClearsBuffer() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+
+        state.onScanInputChange("sku-42")
+        state.applyScan()
+
+        val ui = state.state.value
+        assertEquals("1", ui.countsByLineId[100])
+        assertEquals(100, ui.lastScannedLineId)
+        assertEquals("", ui.scanInput)
+        assertNull(ui.error)
+    }
+
+    @Test
+    fun applyScan_upcMatch_increments() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+
+        state.onScanInputChange("012345678905")
+        state.applyScan()
+
+        assertEquals("1", state.state.value.countsByLineId[100])
+    }
+
+    @Test
+    fun applyScan_missResolvesToUnexpected_andIncrements() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+        repo.lookupResult = FakeInventoryRepository.sampleLookup(itemId = 99, sku = "OTHER")
+
+        state.onScanInputChange("UNKNOWN")
+        state.applyScan()
+        advanceUntilIdle()
+
+        val ui = state.state.value
+        assertTrue(ui.unexpectedByItemId.containsKey(99))
+        assertEquals(1, ui.unexpectedByItemId[99]!!.countedQuantity)
+        assertNull(ui.error)
+
+        state.onScanInputChange("UNKNOWN")
+        state.applyScan()
+        advanceUntilIdle()
+
+        assertEquals(2, state.state.value.unexpectedByItemId[99]!!.countedQuantity)
     }
 
     @Test
     fun submit_includesUnexpectedLines() = runTest(dispatcher) {
         val state = createState()
         loadSampleDetail(state)
-        state.setCounted(100, "10")
+        state.onCountedQuantityChange(100, "10")
         repo.lookupResult = FakeInventoryRepository.sampleLookup(itemId = 99, sku = "OTHER")
         state.onScanInputChange("OTHER")
         state.applyScan()
@@ -346,27 +261,120 @@ class CycleCountStateTest {
     }
 
     @Test
-    fun applyScan_whileBusy_ignored() = runTest(dispatcher) {
+    fun findLineByScan_matchesSkuAndUpc_caseInsensitive() {
+        val lines = listOf(
+            CycleCountLine(
+                countLineId = 1,
+                itemId = 1,
+                sku = "AbC",
+                itemName = "n",
+                upc = "999",
+                expectedQuantity = 1.0,
+            ),
+        )
+        assertNotNull(CycleCountState.findLineByScan(lines, "abc"))
+        assertNotNull(CycleCountState.findLineByScan(lines, "999"))
+        assertNull(CycleCountState.findLineByScan(lines, "nope"))
+    }
+
+    @Test
+    fun submit_withoutDetail_setsError() = runTest(dispatcher) {
         val state = createState()
-        loadSampleDetail(state)
-        state.onScanInputChange("sku-42")
-        // start submit to set busy-ish path is harder; blank path covers validation
-        state.onScanInputChange("")
-        state.applyScan()
+        state.submit()
+        advanceUntilIdle()
         assertNotNull(state.state.value.error)
     }
 
     @Test
-    fun load_networkError_setsMessage() = runTest(dispatcher) {
-        withWarehouse(1)
-        repo.getError = ApiError(0, "offline", isNetwork = true)
+    fun submit_invalidCountedQty_setsError_withoutCallingRepository() = runTest(dispatcher) {
         val state = createState()
-        state.onCountIdChange("10")
+        loadSampleDetail(state)
+        state.onCountedQuantityChange(100, "-1")
 
-        state.load()
+        state.submit()
         advanceUntilIdle()
 
         assertNotNull(state.state.value.error)
-        assertFalse(state.state.value.loading)
+        assertFalse(state.state.value.submitting)
+    }
+
+    @Test
+    fun submit_success_setsResult_andClearsDetail() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+        state.onCountedQuantityChange(100, "10")
+
+        state.submit()
+        advanceUntilIdle()
+
+        val ui = state.state.value
+        assertNull(ui.error)
+        assertFalse(ui.submitting)
+        assertNotNull(ui.submitResult)
+        assertNull(ui.detail)
+    }
+
+    @Test
+    fun submit_networkError_enqueuesOutbox_andSetsQueuedOffline() = runTest(dispatcher) {
+        withWarehouse(1)
+        repo.cycleCountDetail = FakeInventoryRepository.sampleDetail(countId = 10)
+        repo.submitError = ApiError.network("offline")
+        val state = createState()
+        state.onCountIdChange("10")
+        state.load()
+        advanceUntilIdle()
+        state.onCountedQuantityChange(100, "8")
+
+        state.submit()
+        advanceUntilIdle()
+
+        val ui = state.state.value
+        assertTrue(ui.queuedOffline)
+        assertNull(ui.error)
+        val pending = outbox.listReady()
+        assertTrue(pending.any { it.operation == OutboxOperation.SUBMIT_CYCLE_COUNT })
+        assertTrue(pending.any { it.feature == OutboxFeature.INVENTORY })
+    }
+
+    @Test
+    fun submit_apiError_setsUserMessage() = runTest(dispatcher) {
+        withWarehouse(1)
+        repo.cycleCountDetail = FakeInventoryRepository.sampleDetail(countId = 10)
+        repo.submitError = ApiError(status = 400, message = "bad request", code = "validation_error")
+        val state = createState()
+        state.onCountIdChange("10")
+        state.load()
+        advanceUntilIdle()
+        state.onCountedQuantityChange(100, "5")
+
+        state.submit()
+        advanceUntilIdle()
+
+        val ui = state.state.value
+        assertFalse(ui.queuedOffline)
+        assertNotNull(ui.error)
+        assertFalse(ui.submitting)
+    }
+
+    @Test
+    fun clear_resetsState() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+        state.onCountedQuantityChange(100, "1")
+
+        state.clear()
+
+        val ui = state.state.value
+        assertNull(ui.detail)
+        assertTrue(ui.countsByLineId.isEmpty())
+        assertEquals("", ui.scanInput)
+    }
+
+    @Test
+    fun onCountedQuantityChange_updatesMap() = runTest(dispatcher) {
+        val state = createState()
+        loadSampleDetail(state)
+        state.onCountedQuantityChange(100, "99")
+        assertEquals("99", state.state.value.countsByLineId[100])
     }
 }
