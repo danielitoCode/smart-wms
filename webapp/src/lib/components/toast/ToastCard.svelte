@@ -277,6 +277,11 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.tc { animation: none; }
+		.tc,
+		.tc-action,
+		.tc-close {
+			animation: none !important;
+			transition: none !important;
+		}
 	}
 </style>
