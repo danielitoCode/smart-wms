@@ -5,12 +5,15 @@ import com.tecnotactil.smartwms.feature.inventory.data.dto.CreateCycleCountRespo
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountDetailDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountSubmitRequestDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountSubmitResponseDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.DirectAdjustmentRequestDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.DirectAdjustmentResponseDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.InventoryOverviewDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.ItemBarcodeLookupDto
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.DirectAdjustmentInput
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryAdjustmentType
 import com.tecnotactil.smartwms.infrastructure.api.ApiClient
 import io.ktor.http.encodeURLPathPart
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
@@ -75,4 +78,20 @@ class InventoryRemoteDataSource(
             body = CycleCountSubmitRequestDto(countId = countId, lines = payloadLines),
         )
     }
+
+    suspend fun createDirectAdjustment(input: DirectAdjustmentInput): DirectAdjustmentResponseDto =
+        api.post(
+            "/api/admin/adjustments/direct",
+            body = DirectAdjustmentRequestDto(
+                itemId = input.itemId,
+                binId = input.binId,
+                warehouseId = input.warehouseId,
+                adjustmentType = when (input.type) {
+                    InventoryAdjustmentType.ADD -> "ADD"
+                    InventoryAdjustmentType.REMOVE -> "REMOVE"
+                },
+                quantity = input.quantity,
+                reason = input.reason,
+            ),
+        )
 }
