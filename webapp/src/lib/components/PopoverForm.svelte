@@ -4,7 +4,8 @@
 	 * Port Svelte 5 del patrón React PopoverForm (cutouts, separator, spring open).
 	 * Tokens Abellis (navy / gold / ink).
 	 */
-	import type { Snippet } from 'svelte';
+	import { getContext, type Snippet } from 'svelte';
+	import type { I18nState } from '../i18n/i18n.svelte';
 
 	type FormState = 'idle' | 'loading' | 'success';
 
@@ -37,6 +38,10 @@
 	}: Props = $props();
 
 	let rootEl = $state<HTMLDivElement | null>(null);
+	let triggerEl = $state<HTMLButtonElement | null>(null);
+	let panelEl = $state<HTMLDivElement | null>(null);
+	const i18n = getContext<I18nState | undefined>('i18n');
+	const closeLabel = $derived(i18n?.t('Cerrar diálogo') ?? 'Cerrar diálogo');
 
 	function setOpen(next: boolean) {
 		open = next;
@@ -47,21 +52,25 @@
 		setOpen(!open);
 	}
 
-	function close() {
+	function close(restoreFocus = false) {
 		setOpen(false);
+		if (restoreFocus) triggerEl?.focus();
 	}
 
 	function onKey(e: KeyboardEvent) {
 		if (e.key === 'Escape' && open) {
 			e.preventDefault();
-			close();
+			e.stopPropagation();
+			close(true);
 		}
 	}
 
 	$effect(() => {
-		if (typeof window === 'undefined') return;
-		window.addEventListener('keydown', onKey);
-		return () => window.removeEventListener('keydown', onKey);
+		if (!open || !panelEl) return;
+		const firstField = panelEl.querySelector<HTMLElement>(
+			'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+		);
+		firstField?.focus();
 	});
 
 	$effect(() => {
@@ -78,7 +87,7 @@
 </script>
 
 <div class="pf {className}" bind:this={rootEl} data-open={open || undefined} data-success={showSuccess || undefined}>
-	<button type="button" class="pf-trigger" aria-expanded={open} onclick={toggle}>
+	<button bind:this={triggerEl} type="button" class="pf-trigger" aria-haspopup="dialog" aria-expanded={open} onclick={toggle}>
 		<span class="pf-trigger__label">{triggerLabel ?? title}</span>
 		<svg class="pf-trigger__chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
 			{#if open}
@@ -91,15 +100,18 @@
 
 	{#if open}
 		<div
+			bind:this={panelEl}
 			class="pf-panel"
 			role="dialog"
+			aria-modal="false"
 			aria-label={title}
+			onkeydown={onKey}
 			style="width: {width}; {height ? `min-height: ${height};` : ''}"
 		>
 			<div class="pf-panel__chrome">
 				<span class="pf-panel__title">{title}</span>
 				{#if showCloseButton && !showSuccess}
-					<button type="button" class="pf-panel__close" aria-label="Cerrar" onclick={close}>
+					<button type="button" class="pf-panel__close" aria-label={closeLabel} onclick={() => close(true)}>
 						<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 							<path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
 						</svg>
