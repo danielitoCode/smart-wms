@@ -21,7 +21,7 @@ const listeners = new Set<Listener>();
 
 function sanitizeDiagnosticPath(path: string): string {
 	const pathname = path.split(/[?#]/, 1)[0] || '/';
-	if (!/^[a-z][a-z\\d+.-]*:\/\//i.test(pathname)) return pathname;
+	if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(pathname)) return pathname;
 	try {
 		return new URL(pathname).pathname || '/';
 	} catch {
