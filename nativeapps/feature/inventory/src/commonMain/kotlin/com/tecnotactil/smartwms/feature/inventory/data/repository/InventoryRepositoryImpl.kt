@@ -48,8 +48,6 @@ class InventoryRepositoryImpl(
     ): CycleCountSubmitResult =
         InventoryMapper.toSubmitResult(remote.submitCycleCount(countId, lines))
 
-    override suspend fun createDirectAdjustment(input: DirectAdjustmentInput): DirectAdjustmentResult {
-        // Data layer (DTO + remote POST) lands in the next slice step.
-        throw NotImplementedError("createDirectAdjustment data layer not wired yet")
-    }
+    override suspend fun createDirectAdjustment(input: DirectAdjustmentInput): DirectAdjustmentResult =
+        InventoryMapper.toDirectAdjustmentResult(remote.createDirectAdjustment(input))
 }
