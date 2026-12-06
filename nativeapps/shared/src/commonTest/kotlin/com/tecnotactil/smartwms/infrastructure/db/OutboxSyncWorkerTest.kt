@@ -31,6 +31,10 @@ class OutboxSyncWorkerTest {
         assertEquals("/api/picking/complete-batch", OutboxSyncWorker.resolvePath(OutboxOperation.COMPLETE_BATCH))
         assertEquals("/api/receiving/receive", OutboxSyncWorker.resolvePath(OutboxOperation.RECEIVE))
         assertEquals("/api/putaway/confirm", OutboxSyncWorker.resolvePath(OutboxOperation.CONFIRM_PUTAWAY))
+        assertEquals(
+            "/api/putaway/update-preferred",
+            OutboxSyncWorker.resolvePath(OutboxOperation.UPDATE_PREFERRED),
+        )
         assertEquals("/api/packing/verify", OutboxSyncWorker.resolvePath(OutboxOperation.VERIFY_PACK))
         assertEquals("/api/packing/complete", OutboxSyncWorker.resolvePath(OutboxOperation.COMPLETE_PACK))
         assertEquals("/api/shipping/fulfill", OutboxSyncWorker.resolvePath(OutboxOperation.FULFILL_SHIPMENT))
@@ -75,6 +79,28 @@ class OutboxSyncWorkerTest {
 
         val remaining = outbox.listReady()
         assertTrue(remaining.none { it.id == id }, "DONE rows must not appear in listReady")
+    }
+
+    @Test
+    fun syncOnce_updatePreferred_postsPutawayPathAndMarksDone() = runBlocking {
+        val outbox = InMemoryOutboxRepository()
+        val payload = """{"item_id":9,"bin_id":12,"set_as_primary":true}"""
+        val id = outbox.enqueue(
+            feature = OutboxFeature.PUTAWAY,
+            operation = OutboxOperation.UPDATE_PREFERRED,
+            payloadJson = payload,
+            warehouseId = 1,
+        )
+        val transport = FakeTransport()
+        val worker = OutboxSyncWorker(outbox, transport)
+
+        val result = worker.syncOnce()
+
+        assertEquals(1, result.processed)
+        assertEquals(1, result.succeeded)
+        assertEquals(0, result.failed)
+        assertEquals(listOf("/api/putaway/update-preferred"), transport.paths)
+        assertTrue(outbox.listReady().none { it.id == id })
     }
 
     @Test
