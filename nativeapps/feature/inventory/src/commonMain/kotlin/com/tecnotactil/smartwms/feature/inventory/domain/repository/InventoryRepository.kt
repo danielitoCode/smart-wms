@@ -4,6 +4,8 @@ import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitResult
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSummary
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.DirectAdjustmentInput
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.DirectAdjustmentResult
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryPage
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryQuery
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.ItemBarcodeLookup
@@ -16,4 +18,7 @@ interface InventoryRepository {
     suspend fun createCycleCounts(warehouseId: Int, binIds: List<Int>): List<CycleCountSummary>
     suspend fun getCycleCount(countId: Int): CycleCountDetail
     suspend fun submitCycleCount(countId: Int, lines: List<CycleCountSubmitLine>): CycleCountSubmitResult
+
+    /** POST /api/admin/adjustments/direct */
+    suspend fun createDirectAdjustment(input: DirectAdjustmentInput): DirectAdjustmentResult
 }
