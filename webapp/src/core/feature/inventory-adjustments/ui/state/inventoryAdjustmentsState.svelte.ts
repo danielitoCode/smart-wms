@@ -66,6 +66,7 @@ export function createInventoryAdjustmentsState() {
 	}
 
 	async function createDirect(input: CreateInventoryAdjustment, warehouseId: number | null) {
+		if (saving) return false;
 		saving = true;
 		error = null;
 		try {
@@ -81,6 +82,7 @@ export function createInventoryAdjustmentsState() {
 	}
 
 	async function review(decision: InventoryAdjustmentDecision, warehouseId: number | null) {
+		if (saving) return false;
 		saving = true;
 		error = null;
 		try {
