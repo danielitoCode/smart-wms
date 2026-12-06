@@ -13,6 +13,7 @@
 
 	let open = $state(false);
 	let rootEl: HTMLDivElement | undefined = $state();
+	let triggerEl: HTMLButtonElement | undefined = $state();
 
 	const current = $derived(locales.find((l) => l.code === i18n.locale) ?? locales[0]);
 
@@ -24,6 +25,7 @@
 	function select(code: string) {
 		i18n.setLocale(code);
 		open = false;
+		triggerEl?.focus();
 	}
 
 	function onDocClick(e: MouseEvent) {
@@ -32,7 +34,10 @@
 	}
 
 	function onKey(e: KeyboardEvent) {
-		if (e.key === 'Escape') open = false;
+		if (e.key === 'Escape' && open) {
+			open = false;
+			triggerEl?.focus();
+		}
 	}
 
 	onMount(() => {
@@ -47,11 +52,12 @@
 
 <div class="locale" bind:this={rootEl}>
 	<button
+		bind:this={triggerEl}
 		type="button"
 		class="trigger"
-		aria-haspopup="listbox"
 		aria-expanded={open}
-		aria-label={i18n.t('Idioma')}
+		aria-controls="locale-menu"
+		aria-label={`${i18n.t('Idioma')}: ${current.label}`}
 		onclick={() => (open = !open)}
 	>
 		<img
@@ -69,13 +75,14 @@
 	</button>
 
 	{#if open}
-		<ul class="menu" role="listbox" aria-label={i18n.t('Idioma')}>
+		<div id="locale-menu" class="menu" role="group" aria-label={i18n.t('Idioma')}>
 			{#each locales as loc}
-				<li role="option" aria-selected={loc.code === i18n.locale}>
+				<div class="option-row">
 					<button
 						type="button"
 						class="option"
 						class:active={loc.code === i18n.locale}
+						aria-pressed={loc.code === i18n.locale}
 						onclick={() => select(loc.code)}
 					>
 						<img
@@ -93,9 +100,9 @@
 							<span class="check" aria-hidden="true">✓</span>
 						{/if}
 					</button>
-				</li>
+				</div>
 			{/each}
-		</ul>
+		</div>
 	{/if}
 </div>
 
@@ -157,13 +164,14 @@
 		min-width: 11.5rem;
 		margin: 0;
 		padding: 0.35rem;
-		list-style: none;
 		border: 1px solid var(--line);
 		border-radius: 12px;
 		background: var(--surface);
 		box-shadow: var(--shadow-2);
 		animation: menu-in var(--motion-base, 200ms) var(--ease-out, ease) both;
 	}
+
+	.option-row { display: block; }
 
 	.option {
 		width: 100%;
