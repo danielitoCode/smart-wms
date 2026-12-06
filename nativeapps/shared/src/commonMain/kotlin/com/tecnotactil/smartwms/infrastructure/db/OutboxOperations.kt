@@ -19,6 +19,7 @@ object OutboxOperation {
     const val COMPLETE_BATCH = "complete_batch"
     const val RECEIVE = "receive"
     const val CONFIRM_PUTAWAY = "confirm_putaway"
+    const val UPDATE_PREFERRED = "update_preferred"
     const val VERIFY_PACK = "verify_pack"
     const val COMPLETE_PACK = "complete_pack"
     const val FULFILL_SHIPMENT = "fulfill_shipment"
