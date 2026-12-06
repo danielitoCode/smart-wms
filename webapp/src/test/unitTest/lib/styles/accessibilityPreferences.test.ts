@@ -29,7 +29,7 @@ describe('F1.11 keyboard and motion preferences', () => {
 		expect(shell).toMatch(/event\.key === 'Escape'[\s\S]*?menuButtonEl\?\.focus\(\)/);
 		expect(shell).toMatch(/event\.shiftKey[\s\S]*?last\.focus\(\)/);
 		expect(shell).toMatch(/!event\.shiftKey[\s\S]*?first\.focus\(\)/);
-		expect(shell).toMatch(/aria-label=\{navCollapsed \? item\.label : undefined\}/);
+		expect(shell).toMatch(/title=\{item\.label\}[\s\S]*?aria-label=\{navCollapsed \? item\.label : undefined\}/);
 	});
 
 	it('uses a named navigation landmark', () => {
