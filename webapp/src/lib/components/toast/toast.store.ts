@@ -1,5 +1,9 @@
 /**
  * Toast queue — API compatible con el export `toast` del componente React (Sonner-like).
+ *
+ * Deduplicación explícita: usa `dedupeKey` para actualizar una notificación activa
+ * sin crear una segunda tarjeta. Los temporizadores pertenecen al ID y se reinician
+ * en cada actualización para que un timeout anterior no cierre el toast nuevo.
  */
 export type ToastType = 'default' | 'success' | 'error' | 'warning' | 'info' | 'loading';
 
@@ -14,6 +18,8 @@ export type ToastOptions = {
 	duration?: number;
 	dismissible?: boolean;
 	id?: string | number;
+	/** Clave estable para actualizar una notificación activa en lugar de duplicarla. */
+	dedupeKey?: string;
 };
 
 export type ToastItem = {
@@ -38,9 +44,12 @@ type Listener = () => void;
 let seq = 0;
 let items: ToastItem[] = [];
 const listeners = new Set<Listener>();
+const timers = new Map<string | number, ReturnType<typeof setTimeout>>();
+const dedupeIds = new Map<string, string | number>();
+const dedupeKeysById = new Map<string | number, string>();
 
 function emit() {
-	for (const l of listeners) l();
+	for (const listener of listeners) listener();
 }
 
 function nextId() {
@@ -49,7 +58,7 @@ function nextId() {
 }
 
 export function getToasts(): ToastItem[] {
-	return items;
+	return [...items];
 }
 
 export function subscribeToasts(fn: Listener): () => void {
@@ -59,8 +68,22 @@ export function subscribeToasts(fn: Listener): () => void {
 
 const DEFAULT_DURATION = 4200;
 
+function clearTimer(id: string | number) {
+	const timer = timers.get(id);
+	if (timer !== undefined) {
+		clearTimeout(timer);
+		timers.delete(id);
+	}
+}
+
+function clearDedupeKey(id: string | number) {
+	const key = dedupeKeysById.get(id);
+	if (key !== undefined && dedupeIds.get(key) === id) dedupeIds.delete(key);
+	dedupeKeysById.delete(id);
+}
+
 function upsert(partial: Omit<ToastItem, 'createdAt'> & { createdAt?: number }) {
-	const existing = items.findIndex((t) => t.id === partial.id);
+	const existing = items.findIndex((toast) => toast.id === partial.id);
 	const item: ToastItem = {
 		...partial,
 		createdAt: partial.createdAt ?? Date.now()
@@ -75,9 +98,17 @@ function upsert(partial: Omit<ToastItem, 'createdAt'> & { createdAt?: number }) 
 }
 
 function show(type: ToastType, title: string, options: ToastOptions = {}) {
-	const id = options.id ?? nextId();
+	const dedupeId = options.dedupeKey ? dedupeIds.get(options.dedupeKey) : undefined;
+	const id = options.id ?? dedupeId ?? nextId();
 	const duration =
 		options.duration ?? (type === 'loading' ? Number.POSITIVE_INFINITY : DEFAULT_DURATION);
+
+	clearTimer(id);
+	if (options.dedupeKey) {
+		clearDedupeKey(id);
+		dedupeIds.set(options.dedupeKey, id);
+		dedupeKeysById.set(id, options.dedupeKey);
+	}
 
 	upsert({
 		id,
@@ -89,10 +120,9 @@ function show(type: ToastType, title: string, options: ToastOptions = {}) {
 		duration
 	});
 
-	if (Number.isFinite(duration) && duration > 0) {
-		window.setTimeout(() => {
-			dismiss(id);
-		}, duration);
+	// Toasts can be created during SSR; timers are only meaningful in the browser.
+	if (typeof window !== 'undefined' && Number.isFinite(duration) && duration > 0) {
+		timers.set(id, setTimeout(() => dismiss(id), duration));
 	}
 
 	return id;
@@ -100,9 +130,14 @@ function show(type: ToastType, title: string, options: ToastOptions = {}) {
 
 function dismiss(id?: string | number) {
 	if (id === undefined) {
+		for (const timerId of timers.keys()) clearTimer(timerId);
 		items = [];
+		dedupeIds.clear();
+		dedupeKeysById.clear();
 	} else {
-		items = items.filter((t) => t.id !== id);
+		clearTimer(id);
+		clearDedupeKey(id);
+		items = items.filter((toast) => toast.id !== id);
 	}
 	emit();
 }
