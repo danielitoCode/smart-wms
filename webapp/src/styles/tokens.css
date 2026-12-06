@@ -39,7 +39,8 @@
 	--danger: #b3322b;
 	--danger-bg: #fdf0ef;
 
-	/* Foco */
+	/* Foco visible: navy sobre superficies claras; oro sobre superficies oscuras. */
+	--focus-outline: #004c8b;
 	--focus: 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent);
 	--focus-ring: 1px solid color-mix(in srgb, var(--gold) 88%, var(--navy));
 
@@ -106,6 +107,7 @@
 		--line-soft: #182b42;
 		--navy-deep: #07182b;
 		--head-ink: #e6edf6;
+		--focus-outline: #e9a50b;
 		--gold-ink: #f2b733;
 		--link: #8cbcec;
 		--success: #5bbe86;
@@ -139,6 +141,7 @@
 	--line-soft: #182b42;
 	--navy-deep: #07182b;
 	--head-ink: #e6edf6;
+	--focus-outline: #e9a50b;
 	--gold-ink: #f2b733;
 	--link: #8cbcec;
 	--success: #5bbe86;
