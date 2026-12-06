@@ -2,7 +2,8 @@
 	/**
 	 * Host de toasts — montar una vez en el layout (fixed, sin portal DOM extra).
 	 */
-	import { onMount } from 'svelte';
+	import { getContext, onMount } from 'svelte';
+	import type { I18nState } from '../../i18n/i18n.svelte';
 	import { getToasts, subscribeToasts, type ToastItem } from './toast.store';
 	import ToastCard from './ToastCard.svelte';
 
@@ -20,6 +21,7 @@
 
 	let { position = 'bottom-right', gap = 10, width = 356 }: Props = $props();
 
+	const i18n = getContext<I18nState | undefined>('i18n');
 	let items = $state<ToastItem[]>([]);
 	let mounted = $state(false);
 
@@ -39,8 +41,8 @@
 		class="tr"
 		data-position={position}
 		style="--tr-gap: {gap}px; --tr-w: {width}px"
-		aria-live="polite"
-		aria-relevant="additions"
+		role="region"
+		aria-label={i18n?.t('Notificaciones') ?? 'Notifications'}
 	>
 		{#each visible as t (t.id)}
 			<div class="tr-item">
@@ -51,6 +53,7 @@
 					description={t.description}
 					action={t.action}
 					dismissible={t.dismissible}
+					dismissLabel={i18n?.t('Cerrar') ?? 'Close'}
 				/>
 			</div>
 		{/each}
