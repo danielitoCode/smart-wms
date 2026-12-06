@@ -24,4 +24,5 @@ object OutboxOperation {
     const val COMPLETE_PACK = "complete_pack"
     const val FULFILL_SHIPMENT = "fulfill_shipment"
     const val SUBMIT_CYCLE_COUNT = "submit_cycle_count"
+    const val CREATE_DIRECT_ADJUSTMENT = "create_direct_adjustment"
 }
