@@ -38,8 +38,13 @@
 	const warehouseSelection = createWarehouseSelectionState();
 	setContext('warehouseSelection', warehouseSelection);
 
+	function prefersReducedMotion() {
+		return typeof window !== 'undefined'
+			&& window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	}
+
 	onNavigate((navigation) => {
-		if (typeof document === 'undefined' || !document.startViewTransition) return;
+		if (prefersReducedMotion() || typeof document === 'undefined' || !document.startViewTransition) return;
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
 				resolve();
@@ -150,7 +155,11 @@
 		if (typeof document === 'undefined') return;
 		const active = document.querySelector('.main-nav a.nav-link.active');
 		if (active instanceof HTMLElement) {
-			active.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+			active.scrollIntoView({
+				block: 'nearest',
+				inline: 'nearest',
+				behavior: prefersReducedMotion() ? 'auto' : 'smooth'
+			});
 		}
 	}
 
@@ -638,6 +647,15 @@
 		background: rgba(15, 23, 42, 0.35);
 		z-index: 90;
 	}
+	@media (prefers-reduced-motion: reduce) {
+		.shell,
+		.sidebar,
+		.brand-text,
+		.nav-collapse-btn .chev {
+			transition: none !important;
+		}
+	}
+
 	@media (max-width: 900px) {
 		.shell {
 			grid-template-columns: 1fr;
