@@ -46,6 +46,8 @@ describe('toast store', () => {
 	});
 
 	it('resets the auto-dismiss timer when an active notification is updated', () => {
+		// The store intentionally skips timers during SSR; emulate a browser for this test.
+		vi.stubGlobal('window', {});
 		toast.info('Initial', { dedupeKey: 'sync', duration: 1000 });
 		vi.advanceTimersByTime(800);
 
