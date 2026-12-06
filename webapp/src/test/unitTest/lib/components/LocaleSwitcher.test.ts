@@ -19,7 +19,7 @@ describe('LocaleSwitcher accessibility', () => {
 		expect(body).toContain('id="locale-menu"');
 		expect(body).toContain('role="group"');
 		expect(body).toContain('hidden');
-		expect(body.match(/alt=""/g)).toHaveLength(2);
+		expect(body.match(/alt=""/g)).toHaveLength(4);
 		expect(body).not.toContain('role="listbox"');
 		expect(body).not.toContain('role="option"');
 	});
