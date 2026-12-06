@@ -6,9 +6,9 @@
 
 	/** ISO 3166-1 alpha-2 de la bandera asociada a cada idioma de la app. */
 	const locales = [
-		{ code: 'it', label: 'Italiano', country: 'it', alt: 'Italia' },
-		{ code: 'es', label: 'Español', country: 'es', alt: 'España' },
-		{ code: 'en', label: 'English', country: 'gb', alt: 'United Kingdom' }
+		{ code: 'it', label: 'Italiano', country: 'it' },
+		{ code: 'es', label: 'Español', country: 'es' },
+		{ code: 'en', label: 'English', country: 'gb' }
 	] as const;
 
 	let open = $state(false);
@@ -66,7 +66,7 @@
 			srcset={`${flagSrc(current.country, 32)} 2x, ${flagSrc(current.country, 48)} 3x`}
 			width="16"
 			height="12"
-			alt={current.alt}
+			alt=""
 			loading="lazy"
 			decoding="async"
 		/>
@@ -90,7 +90,7 @@
 							srcset={`${flagSrc(loc.country, 32)} 2x, ${flagSrc(loc.country, 48)} 3x`}
 							width="16"
 							height="12"
-							alt={loc.alt}
+							alt=""
 							loading="lazy"
 							decoding="async"
 						/>
