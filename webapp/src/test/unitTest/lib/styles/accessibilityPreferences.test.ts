@@ -6,6 +6,8 @@ const appCss = readFileSync(join(process.cwd(), 'src/styles/app.css'), 'utf8');
 const tokensCss = readFileSync(join(process.cwd(), 'src/styles/tokens.css'), 'utf8');
 const shell = readFileSync(join(process.cwd(), 'src/routes/(app)/+layout.svelte'), 'utf8');
 const dialog = readFileSync(join(process.cwd(), 'src/lib/components/UiDialog.svelte'), 'utf8');
+const toastCard = readFileSync(join(process.cwd(), 'src/lib/components/toast/ToastCard.svelte'), 'utf8');
+const statePanel = readFileSync(join(process.cwd(), 'src/lib/components/UiStatePanel.svelte'), 'utf8');
 
 describe('F1.11 keyboard and motion preferences', () => {
 	it('provides a global visible focus indicator for keyboard-operable controls', () => {
@@ -31,6 +33,15 @@ describe('F1.11 keyboard and motion preferences', () => {
 		expect(shell).toMatch(/event\.shiftKey[\s\S]*?last\.focus\(\)/);
 		expect(shell).toMatch(/!event\.shiftKey[\s\S]*?first\.focus\(\)/);
 		expect(shell).toMatch(/title=\{item\.label\}[\s\S]*?aria-label=\{navCollapsed \? item\.label : undefined\}/);
+	});
+
+	it('disables toast animation and transitions for reduced motion', () => {
+		expect(toastCard).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.tc-action[\s\S]*?\.tc-close[\s\S]*?transition: none !important/);
+	});
+
+	it('announces state panels with polite or assertive live semantics', () => {
+		expect(statePanel).toMatch(/busy \|\| kind === 'empty' \|\| kind === 'success' \? 'status' : 'alert'/);
+		expect(statePanel).toMatch(/aria-busy=\{busy\} aria-live=\{live\}/);
 	});
 
 	it('moves initial dialog focus to its heading without autofocus', () => {
