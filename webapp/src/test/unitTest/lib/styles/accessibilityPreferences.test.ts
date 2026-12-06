@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 const appCss = readFileSync(join(process.cwd(), 'src/styles/app.css'), 'utf8');
 const tokensCss = readFileSync(join(process.cwd(), 'src/styles/tokens.css'), 'utf8');
 const shell = readFileSync(join(process.cwd(), 'src/routes/(app)/+layout.svelte'), 'utf8');
+const dialog = readFileSync(join(process.cwd(), 'src/lib/components/UiDialog.svelte'), 'utf8');
 
 describe('F1.11 keyboard and motion preferences', () => {
 	it('provides a global visible focus indicator for keyboard-operable controls', () => {
@@ -30,6 +31,11 @@ describe('F1.11 keyboard and motion preferences', () => {
 		expect(shell).toMatch(/event\.shiftKey[\s\S]*?last\.focus\(\)/);
 		expect(shell).toMatch(/!event\.shiftKey[\s\S]*?first\.focus\(\)/);
 		expect(shell).toMatch(/title=\{item\.label\}[\s\S]*?aria-label=\{navCollapsed \? item\.label : undefined\}/);
+	});
+
+	it('moves initial dialog focus to its heading without autofocus', () => {
+		expect(dialog).toMatch(/element\.showModal\(\)[\s\S]*?querySelector<HTMLElement>\('\.ui-dialog__heading h2'\)\?\.focus\(\)/);
+		expect(dialog).not.toContain('autofocus');
 	});
 
 	it('uses a named navigation landmark', () => {
