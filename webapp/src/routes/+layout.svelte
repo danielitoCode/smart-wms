@@ -59,10 +59,10 @@
 			<main class="runtime-error" role="alert">
 				<section>
 					<p class="eyebrow">ABELLIS · Smart WMS</p>
-					<h1>Ocurrió un error al mostrar esta pantalla</h1>
-					<p>La aplicación encontró un problema inesperado. Puedes volver a intentar cargar la vista.</p>
-					<button type="button" onclick={() => recoverRender(reset)}>Reintentar vista</button>
-					<button type="button" class="secondary" onclick={() => window.location.reload()}>Recargar aplicación</button>
+					<h1>{i18n.t('Ocurrió un error al mostrar esta pantalla')}</h1>
+					<p>{i18n.t('La aplicación encontró un problema inesperado. Puedes volver a intentar cargar la vista.')}</p>
+					<button type="button" onclick={() => recoverRender(reset)}>{i18n.t('Reintentar vista')}</button>
+					<button type="button" class="secondary" onclick={() => window.location.reload()}>{i18n.t('Recargar aplicación')}</button>
 				</section>
 			</main>
 		{/snippet}
