@@ -68,3 +68,22 @@ describe('No hardcoded business labels in screens (spot rules)', () => {
 		expect(src).not.toMatch(/>\s*Usuario\s*</);
 	});
 });
+
+
+describe('F1.11 global shell translations', () => {
+	const keys = [
+		'Ocurrió un error al mostrar esta pantalla',
+		'La aplicación encontró un problema inesperado. Puedes volver a intentar cargar la vista.',
+		'Reintentar vista',
+		'Recargar aplicación',
+		'Ruta de navegación'
+	];
+
+	it('provides native Italian and English copy for the global shell', () => {
+		for (const key of keys) {
+			expect(translate('it', key), `Italian translation missing: ${key}`).not.toBe(key);
+			expect(translate('en', key), `English translation missing: ${key}`).not.toBe(key);
+			expect(translate('es', key)).toBe(key);
+		}
+	});
+});
