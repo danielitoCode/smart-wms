@@ -912,3 +912,6 @@ El 100% se alcanza cuando:
 
 
 **Avance F1.11 — anuncios accesibles y movimiento reducido en toasts (06-12-2026):** tras la validación local reportada del lote anterior (13 pruebas focalizadas, 1.200 unitarias y Playwright 36/36; svelte-check 0 errores/162 warnings) y CI 7/7 SUCCESS en SHA remoto `2e47e972f38ec1a2c2838593630f88830ea95772`, se revisaron `ToastCard` y `UiStatePanel`. Se confirma semántica `status`/`alert`, politeness adecuada y `aria-busy` en estados de carga; se amplía `prefers-reduced-motion` para desactivar también las transiciones de acciones y cierre del toast. Se añaden pruebas estáticas de regresión. **Este lote nuevo requiere validación local y CI**; F1.11 sigue IN_PROGRESS y sin porcentaje acreditado.
+
+
+**Avance F1.11 — primera suite E2E de teclado (06-12-2026):** se añade `webapp/e2e/tests/f1-11-accessibility-keyboard.spec.ts` en commit `20359614c50a22e6989368e34270f61fea40dd3d`. Reutiliza el usuario de prueba `admin` del entorno aislado R2 E2E y cubre interacción real en Chromium del selector de idioma (Enter, Tab, selección, Escape y foco restaurado) y del drawer móvil (modalidad, ciclo Shift+Tab/Tab, Escape y foco devuelto al botón). No cambia backend, fixtures ni datos. **Pendiente de pull y ejecución Playwright local**, además de CI para el SHA resultante; F1.11 sigue IN_PROGRESS y no acredita porcentaje.
