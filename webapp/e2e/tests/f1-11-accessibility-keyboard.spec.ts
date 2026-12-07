@@ -74,13 +74,19 @@ test.describe('F1.11 — interacción accesible por teclado en navegador', () =>
 		const lastNavLink = sidebar.locator('.nav-link').last();
 		await expect(firstNavLink).toBeFocused();
 
-		// Reverse tab from the first navigation link wraps to the last focusable item.
+		const collapseButton = sidebar.locator('.nav-collapse-btn');
+
+		// The collapse control precedes the navigation links in DOM/tab order.
+		await page.keyboard.press('Shift+Tab');
+		await expect(collapseButton).toBeFocused();
+
+		// Reverse tab from the first focusable item wraps to the last navigation link.
 		await page.keyboard.press('Shift+Tab');
 		await expect(lastNavLink).toBeFocused();
 
-		// Forward tab from the last link wraps to the first focusable item (collapse control).
+		// Forward tab from the last link wraps to the first focusable item.
 		await page.keyboard.press('Tab');
-		await expect(sidebar.locator('.nav-collapse-btn')).toBeFocused();
+		await expect(collapseButton).toBeFocused();
 
 		await page.keyboard.press('Escape');
 		await expect(sidebar).not.toHaveAttribute('role', 'dialog');
