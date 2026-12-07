@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getContext, onMount } from 'svelte';
+	import { getContext, onMount, tick } from 'svelte';
 	import type { I18nState } from '../i18n/i18n.svelte';
 
 	const i18n = getContext<I18nState>('i18n');
@@ -20,6 +20,16 @@
 	function flagSrc(country: string, size: 16 | 32 | 48 = 16) {
 		const h = size === 16 ? 12 : size === 32 ? 24 : 36;
 		return `https://flagcdn.com/${size}x${h}/${country}.png`;
+	}
+
+	async function toggleMenu() {
+		if (open) {
+			open = false;
+			return;
+		}
+		open = true;
+		await tick();
+		rootEl?.querySelector<HTMLButtonElement>('.option')?.focus();
 	}
 
 	function select(code: string) {
@@ -58,7 +68,7 @@
 		aria-expanded={open}
 		aria-controls="locale-menu"
 		aria-label={`${i18n.t('Idioma')}: ${current.label}`}
-		onclick={() => (open = !open)}
+		onclick={toggleMenu}
 	>
 		<img
 			class="flag"
