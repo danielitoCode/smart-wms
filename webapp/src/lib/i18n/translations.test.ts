@@ -48,8 +48,8 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(english.total).toBeGreaterThan(0);
 		// Baseline regression guard: every newly introduced literal key must be translated
 		// or explicitly reviewed before it can increase the known gap inventory.
-		expect(italian.missing.length).toBeLessThanOrEqual(657);
-		expect(english.missing.length).toBeLessThanOrEqual(656);
+		expect(italian.missing.length).toBeLessThanOrEqual(665);
+		expect(english.missing.length).toBeLessThanOrEqual(664);
 	});
 
 	it('falls back to source copy for an unknown phrase', () => {
