@@ -42,6 +42,10 @@ class OutboxSyncWorkerTest {
             "/api/inventory/cycle-count/submit",
             OutboxSyncWorker.resolvePath(OutboxOperation.SUBMIT_CYCLE_COUNT),
         )
+        assertEquals(
+            "/api/admin/adjustments/direct",
+            OutboxSyncWorker.resolvePath(OutboxOperation.CREATE_DIRECT_ADJUSTMENT),
+        )
         assertNull(OutboxSyncWorker.resolvePath("unknown_op"))
     }
 
@@ -124,6 +128,57 @@ class OutboxSyncWorkerTest {
         assertEquals(0, result.failed)
         assertEquals(listOf("/api/inventory/cycle-count/submit"), transport.paths)
         assertTrue(outbox.listReady().none { it.id == id })
+    }
+
+    @Test
+    fun syncOnce_createDirectAdjustment_postsAdminPathAndMarksDone() = runBlocking {
+        val outbox = InMemoryOutboxRepository()
+        val payload =
+            """{"item_id":42,"bin_id":7,"warehouse_id":1,"adjustment_type":"ADD","quantity":3,"reason":"Found stock"}"""
+        val id = outbox.enqueue(
+            feature = OutboxFeature.INVENTORY,
+            operation = OutboxOperation.CREATE_DIRECT_ADJUSTMENT,
+            payloadJson = payload,
+            warehouseId = 1,
+        )
+        val transport = FakeTransport()
+        val worker = OutboxSyncWorker(outbox, transport)
+
+        val result = worker.syncOnce()
+
+        assertEquals(1, result.processed)
+        assertEquals(1, result.succeeded)
+        assertEquals(0, result.failed)
+        assertEquals(listOf("/api/admin/adjustments/direct"), transport.paths)
+        assertTrue(outbox.listReady().none { it.id == id })
+    }
+
+    @Test
+    fun syncOnce_createDirectAdjustment_httpError_marksFailed() = runBlocking {
+        val outbox = InMemoryOutboxRepository()
+        outbox.enqueue(
+            feature = OutboxFeature.INVENTORY,
+            operation = OutboxOperation.CREATE_DIRECT_ADJUSTMENT,
+            payloadJson =
+                """{"item_id":42,"bin_id":7,"warehouse_id":1,"adjustment_type":"REMOVE","quantity":1,"reason":"Damaged"}""",
+            warehouseId = 1,
+        )
+        val transport = FakeTransport().apply {
+            failWith = ApiError(status = 400, message = "insufficient stock", code = "validation_error")
+        }
+        val worker = OutboxSyncWorker(outbox, transport)
+
+        val result = worker.syncOnce()
+
+        assertEquals(1, result.processed)
+        assertEquals(0, result.succeeded)
+        assertEquals(1, result.failed)
+        assertEquals(listOf("/api/admin/adjustments/direct"), transport.paths)
+        val ready = outbox.listReady()
+        assertEquals(1, ready.size)
+        assertEquals(OutboxStatus.FAILED, ready[0].status)
+        assertTrue(ready[0].lastError?.contains("insufficient stock") == true)
+        assertEquals(1, ready[0].attempts)
     }
 
     @Test
