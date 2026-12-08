@@ -48,8 +48,8 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(english.total).toBeGreaterThan(0);
 		// Baseline regression guard: every newly introduced literal key must be translated
 		// or explicitly reviewed before it can increase the known gap inventory.
-		expect(italian.missing.length).toBeLessThanOrEqual(698);
-		expect(english.missing.length).toBeLessThanOrEqual(697);
+		expect(italian.missing.length).toBeLessThanOrEqual(657);
+		expect(english.missing.length).toBeLessThanOrEqual(656);
 	});
 
 	it('falls back to source copy for an unknown phrase', () => {
@@ -140,4 +140,59 @@ describe('F1.11 navigation and dashboard translations', () => {
 		expect(translate('es', 'Items')).toBe('Artículos');
 		expect(translate('es', 'Tickets de picking')).toBe('Tickets de picking');
 	});
+});
+
+
+describe('F1.11 inventory, cycle count and receiving translations — batch 2', () => {
+  const keys = [
+    "Buscar SKU",
+    "Buscar producto",
+    "Buscar producto por código",
+    "Cargando bins…",
+    "Cargando conteo",
+    "Cargando historial",
+    "Cargando inventario",
+    "Cargando pedido para despacho",
+    "Cargando pedido para empaque",
+    "Cargando pedidos de venta",
+    "Cargando putaway",
+    "Cargando transferencias",
+    "Cargando órdenes",
+    "Cargando órdenes de compra",
+    "Consultando código…",
+    "Consultando las recepciones registradas.",
+    "Consultando órdenes del almacén seleccionado.",
+    "Consultar bin",
+    "Consultar contenido de ubicación",
+    "Consultar faltantes",
+    "Contenido de ubicación",
+    "Conteo cíclico",
+    "Contado",
+    "Esperado",
+    "Crear conteos",
+    "Enviar conteo",
+    "Busca una orden de compra para comenzar la recepción.",
+    "Buscando orden de compra",
+    "Esta orden todavía no tiene recepciones que puedan revertirse.",
+    "Confirmar recepción",
+    "Anular recepciones",
+    "IDs de recepción a anular",
+    "Número de orden de compra o código de barras",
+    "Orden de compra requerida",
+    "Registrar recepción",
+    "No se pudieron cargar las órdenes de compra",
+    "No hay órdenes de compra",
+    "Buscar número o proveedor",
+    "Cancelar orden",
+    "Cancelar y liberar reserva",
+    "No se encontraron órdenes con los filtros actuales.",
+  ];
+
+  it('provides Italian and English translations for operational inventory and receiving copy', () => {
+    for (const key of keys) {
+      expect(translate('it', key), `Italian translation missing: ${key}`).not.toBe(key);
+      expect(translate('en', key), `English translation missing: ${key}`).not.toBe(key);
+      expect(translate('es', key)).toBe(key);
+    }
+  });
 });
