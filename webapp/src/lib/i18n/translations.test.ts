@@ -48,8 +48,8 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(english.total).toBeGreaterThan(0);
 		// Baseline regression guard: every newly introduced literal key must be translated
 		// or explicitly reviewed before it can increase the known gap inventory.
-		expect(italian.missing.length).toBeLessThanOrEqual(722);
-		expect(english.missing.length).toBeLessThanOrEqual(721);
+		expect(italian.missing.length).toBeLessThanOrEqual(698);
+		expect(english.missing.length).toBeLessThanOrEqual(697);
 	});
 
 	it('falls back to source copy for an unknown phrase', () => {
@@ -86,5 +86,58 @@ describe('F1.11 global shell translations', () => {
 			expect(translate('en', key), `English translation missing: ${key}`).not.toBe(key);
 			expect(translate('es', key)).toBe(key);
 		}
+	});
+});
+
+
+describe('F1.11 navigation and dashboard translations', () => {
+	const keys = [
+		'Dashboard',
+		'Tickets de picking',
+		'Lotes de picking',
+		'Plataforma',
+		'Tokens API',
+		'Canales',
+		'Consumer groups',
+		'Actividad inbound',
+		'Imports',
+		'Audit log',
+		'Datos',
+		'Items',
+		'Maestros',
+		'Expandir menú',
+		'Contraer menú',
+		'Menú',
+		'Contexto de almacén no disponible',
+		'Acceso denegado',
+		'No tienes permiso para ver esta página.',
+		'Productividad, recepción, envíos y recogida local.',
+		'Hasta',
+		'No se pudieron cargar los datos del dashboard',
+		'Cargando dashboard',
+		'Estamos recuperando los indicadores del almacén y período seleccionados.'
+	];
+	const englishCanonical = new Set(['Dashboard', 'Consumer groups', 'Imports', 'Audit log', 'Items']);
+
+	it('provides Italian translations for navigation and dashboard copy', () => {
+		for (const key of keys) {
+			expect(translate('it', key), `Italian translation missing: ${key}`).not.toBe(key);
+		}
+	});
+
+	it('provides English translations while retaining canonical English labels', () => {
+		for (const key of keys) {
+			if (englishCanonical.has(key)) expect(translate('en', key)).toBe(key);
+			else expect(translate('en', key), `English translation missing: ${key}`).not.toBe(key);
+		}
+	});
+
+	it('keeps Spanish source copy and translates English-origin navigation labels', () => {
+		expect(translate('es', 'Dashboard')).toBe('Panel');
+		expect(translate('es', 'Consumer groups')).toBe('Grupos de consumidores');
+		expect(translate('es', 'Imports')).toBe('Importaciones');
+		expect(translate('es', 'Audit log')).toBe('Registro de auditoría');
+		expect(translate('es', 'Items')).toBe('Artículos');
+		expect(translate('es', 'Tickets de picking')).toBe('Tickets de picking');
 	});
 });
