@@ -1,6 +1,7 @@
 package com.tecnotactil.smartwms.feature.inventory.data.mapper
 
 import com.tecnotactil.smartwms.feature.inventory.data.dto.AdjustmentDecisionDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.BinLookupDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountDetailDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountLineDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountSubmitResponseDto
@@ -13,6 +14,8 @@ import com.tecnotactil.smartwms.feature.inventory.data.dto.PendingAdjustmentDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.PendingAdjustmentsResponseDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.ReviewAdjustmentsResponseDto
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewAction
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.BinLookup
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.BinLookupItem
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewDecision
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountLine
@@ -74,6 +77,31 @@ object InventoryMapper {
                     quantityAllocated = loc.quantityAllocated,
                     quantityAvailable = loc.quantityAvailable,
                     lotNumber = loc.lotNumber,
+                )
+            },
+        )
+
+    fun toBinLookup(dto: BinLookupDto): BinLookup =
+        BinLookup(
+            binId = dto.bin.binId,
+            warehouseId = dto.bin.warehouseId,
+            binCode = dto.bin.binCode,
+            binBarcode = dto.bin.binBarcode,
+            binType = dto.bin.binType,
+            zoneName = dto.bin.zoneName,
+            aisle = dto.bin.aisle,
+            rowNum = dto.bin.rowNum,
+            levelNum = dto.bin.levelNum,
+            items = dto.items.map { item ->
+                BinLookupItem(
+                    itemId = item.itemId,
+                    sku = item.sku,
+                    itemName = item.itemName,
+                    upc = item.upc,
+                    quantityOnHand = item.quantityOnHand,
+                    quantityAllocated = item.quantityAllocated,
+                    quantityAvailable = item.quantityAvailable,
+                    lotNumber = item.lotNumber,
                 )
             },
         )
