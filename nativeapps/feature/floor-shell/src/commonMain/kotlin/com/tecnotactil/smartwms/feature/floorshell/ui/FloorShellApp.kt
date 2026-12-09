@@ -31,6 +31,7 @@ import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateDirectAdj
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.GetCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.ListPendingAdjustmentsUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBarcodeUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBinUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.ReviewAdjustmentsUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.SubmitCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.ui.screens.CountApprovalsScreen
@@ -354,10 +355,12 @@ private fun FloorNavHost(
             }
             entry<FloorTransfer> {
                 val lookupUc: LookupBarcodeUseCase = koinInject()
+                val lookupBinUc: LookupBinUseCase = koinInject()
                 val moveUc: MoveInventoryUseCase = koinInject()
-                val st = remember(lookupUc, moveUc, outbox, warehouseContext) {
+                val st = remember(lookupUc, lookupBinUc, moveUc, outbox, warehouseContext) {
                     TransferState(
                         lookupBarcode = lookupUc,
+                        lookupBin = lookupBinUc,
                         moveInventory = moveUc,
                         warehouseContext = warehouseContext,
                         outbox = outbox,
