@@ -48,8 +48,8 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(english.total).toBeGreaterThan(0);
 		// Baseline regression guard: every newly introduced literal key must be translated
 		// or explicitly reviewed before it can increase the known gap inventory.
-		expect(italian.missing.length).toBeLessThanOrEqual(665);
-		expect(english.missing.length).toBeLessThanOrEqual(664);
+		expect(italian.missing.length).toBeLessThanOrEqual(646);
+		expect(english.missing.length).toBeLessThanOrEqual(645);
 	});
 
 	it('falls back to source copy for an unknown phrase', () => {
@@ -192,6 +192,39 @@ describe('F1.11 inventory, cycle count and receiving translations — batch 2', 
     for (const key of keys) {
       expect(translate('it', key), `Italian translation missing: ${key}`).not.toBe(key);
       expect(translate('en', key), `English translation missing: ${key}`).not.toBe(key);
+      expect(translate('es', key)).toBe(key);
+    }
+  });
+});
+
+
+describe('F1.11 outbound fulfillment translations — batch 3', () => {
+  const keys = [
+    "Picking temporalmente bloqueado",
+    "El servidor todavía no garantiza la confirmación atómica entre operadores ni la validación del bin. Puedes validar pedidos y consultar lotes existentes. La creación de olas también permanece bloqueada porque Flask no ofrece replay idempotente; tampoco se pueden confirmar recogidas, faltantes ni completar lotes hasta que el servidor incorpore las garantías transaccionales.",
+    "Validar pedido para picking",
+    "Comprueba que el pedido de venta u orden de traslado esté lista para picking.",
+    "Código de pedido o TO (ej. SO-2026-001)",
+    "Unidades",
+    "Tareas",
+    "Picking al día",
+    "No hay productos pendientes de recoger en el lote activo.",
+    "No se pudo completar la operación de empaque",
+    "Estamos validando el código escaneado.",
+    "Escanea un pedido",
+    "Introduce o escanea el código de barras para cargar el pedido que vas a empacar.",
+    "No repitas el escaneo: primero vuelve a cargar el pedido para reconciliar las cantidades guardadas en el servidor.",
+    "Despacho bloqueado",
+    "Flask todavía no permite validar un paquete físico ni conciliar sus cantidades. El servidor crea un paquete sintético; no se confirmará el fulfillment hasta que exista el contrato de validación de paquete.",
+    "No se pudo completar la operación",
+    "Introduce o escanea el código de barras para cargar el pedido que vas a despachar.",
+    "No repitas el envío: el resultado es incierto y debes reconciliar el pedido antes de volver a intentarlo.",
+  ];
+
+  it('provides Italian and English translations for picking, packing and shipping copy', () => {
+    for (const key of keys) {
+      expect(translate('it', key), 'Italian translation missing: ' + key).not.toBe(key);
+      expect(translate('en', key), 'English translation missing: ' + key).not.toBe(key);
       expect(translate('es', key)).toBe(key);
     }
   });
