@@ -48,8 +48,8 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(english.total).toBeGreaterThan(0);
 		// Baseline regression guard: every newly introduced literal key must be translated
 		// or explicitly reviewed before it can increase the known gap inventory.
-		expect(italian.missing.length).toBeLessThanOrEqual(646);
-		expect(english.missing.length).toBeLessThanOrEqual(645);
+		expect(italian.missing.length).toBeLessThanOrEqual(545);
+		expect(english.missing.length).toBeLessThanOrEqual(544);
 	});
 
 	it('falls back to source copy for an unknown phrase', () => {
@@ -222,6 +222,121 @@ describe('F1.11 outbound fulfillment translations — batch 3', () => {
   ];
 
   it('provides Italian and English translations for picking, packing and shipping copy', () => {
+    for (const key of keys) {
+      expect(translate('it', key), 'Italian translation missing: ' + key).not.toBe(key);
+      expect(translate('en', key), 'English translation missing: ' + key).not.toBe(key);
+      expect(translate('es', key)).toBe(key);
+    }
+  });
+});
+
+
+describe('F1.11 users, permissions and warehouse management translations — batch 4', () => {
+  const keys = [
+  "Buscar por usuario, nombre o rol…",
+  "usuarios",
+  "CUENTA EXISTENTE",
+  "NUEVA CUENTA",
+  "Usuario",
+  "Nueva contraseña (opcional)",
+  "Contraseña",
+  "Almacenes asignados",
+  "Sin almacenes, el usuario no tendrá acceso a operaciones de almacén.",
+  "Cargando almacenes",
+  "Estamos recuperando los almacenes disponibles para asignación.",
+  "Sin almacenes disponibles",
+  "No hay almacenes disponibles para asignar.",
+  "almacenes seleccionados",
+  "Acceso a módulos móviles",
+  "Funciones disponibles en las aplicaciones operativas.",
+  "Ninguno",
+  "Permisos del administrador web",
+  "Acceso a páginas y capacidades especiales.",
+  "ADMIN tiene acceso completo; los permisos individuales no se aplican.",
+  "Cargando permisos",
+  "Estamos recuperando los grants del usuario.",
+  "Cuenta activa",
+  "Las cuentas inactivas no pueden iniciar sesión.",
+  "Exigir cambio de contraseña al iniciar sesión",
+  "El usuario deberá cambiar su contraseña antes de acceder a las demás funciones.",
+  "Guardar usuario",
+  "AUTORIZACIÓN",
+  "ADMIN tiene acceso total.",
+  "Revocar todos",
+  "Cargando usuarios",
+  "Estamos recuperando las cuentas y sus permisos.",
+  "Activo",
+  "Inactivo",
+  "No hay usuarios que coincidan.",
+  "Eliminar usuario",
+  "¿Seguro que deseas eliminar",
+  "Esta acción no se puede deshacer.",
+  "Gestiona los almacenes y consulta su estructura.",
+  "Nuevo almacén",
+  "Estamos recuperando el catálogo de almacenes.",
+  "No se pudieron cargar los almacenes",
+  "Sin almacenes",
+  "No hay almacenes registrados.",
+  "Código",
+  "Zonas y ubicaciones",
+  "Eliminar almacén",
+  "¿Eliminar",
+  "Solo será posible si no tiene inventario, ubicaciones ni zonas asociadas.",
+  "Almacenamiento",
+  "Preparación",
+  "Zona temporal",
+  "Despacho",
+  "Volver a datos maestros",
+  "Cargando almacén",
+  "Estamos recuperando la estructura del almacén.",
+  "No se pudo cargar el almacén",
+  "Nueva zona",
+  "Sin zonas.",
+  "Ubicaciones asociadas",
+  "Ver ubicaciones",
+  "Quitar filtro",
+  "Todas las zonas",
+  "Filtrar por tipo",
+  "Todos los tipos",
+  "Buscar código o código de barras",
+  "Exportando…",
+  "Exportar CSV",
+  "Nueva ubicación",
+  "La creación de ubicaciones requiere permiso de Zonas para seleccionar una zona.",
+  "Actualizando ubicaciones…",
+  "Sin ubicaciones",
+  "No hay ubicaciones para este filtro.",
+  "Código de barras",
+  "Zona",
+  "Pasillo",
+  "Orden de preparación",
+  "Existencias",
+  "asignadas",
+  "Editar zona",
+  "Activa",
+  "Editar ubicación",
+  "Seleccionar zona",
+  "La zona actual se conserva. Cambiarla requiere permiso de Zonas.",
+  "Nivel",
+  "Posición",
+  "Orden de ubicación",
+  "Eliminar zona",
+  "El backend rechazará la operación si aún tiene ubicaciones asociadas.",
+  "Eliminar ubicación",
+  "No puede tener existencias ni referencias de ubicaciones preferidas.",
+  "Asignadas",
+  "Esta ubicación no tiene existencias.",
+  "Disponible",
+  "Datos maestros",
+  "Almacén seleccionado:",
+  "Validando almacén",
+  "Estamos comprobando el contexto operativo seleccionado.",
+  "No se pudo validar el almacén",
+  "Almacén no disponible",
+  "No hay un almacén activo asignado para este usuario."
+];
+
+  it('provides Italian and English translations for user, permission and warehouse workflows', () => {
     for (const key of keys) {
       expect(translate('it', key), 'Italian translation missing: ' + key).not.toBe(key);
       expect(translate('en', key), 'English translation missing: ' + key).not.toBe(key);
