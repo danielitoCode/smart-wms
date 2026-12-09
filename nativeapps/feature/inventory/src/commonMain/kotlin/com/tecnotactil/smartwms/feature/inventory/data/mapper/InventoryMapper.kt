@@ -1,5 +1,6 @@
 package com.tecnotactil.smartwms.feature.inventory.data.mapper
 
+import com.tecnotactil.smartwms.feature.inventory.data.dto.AdjustmentDecisionDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountDetailDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountLineDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountSubmitResponseDto
@@ -8,6 +9,11 @@ import com.tecnotactil.smartwms.feature.inventory.data.dto.DirectAdjustmentRespo
 import com.tecnotactil.smartwms.feature.inventory.data.dto.InventoryOverviewDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.InventoryRowDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.ItemBarcodeLookupDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.PendingAdjustmentDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.PendingAdjustmentsResponseDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.ReviewAdjustmentsResponseDto
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewAction
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewDecision
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountStatus
@@ -20,6 +26,9 @@ import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryPage
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryStock
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.ItemBarcodeLookup
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.ItemStockLocation
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.PendingAdjustment
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.PendingAdjustmentsPage
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.ReviewAdjustmentsResult
 
 object InventoryMapper {
     fun toStock(dto: InventoryRowDto): InventoryStock =
@@ -152,4 +161,56 @@ object InventoryMapper {
             message = dto.message,
         )
     }
+
+    fun toAdjustmentStatus(raw: String): InventoryAdjustmentStatus =
+        when (raw.uppercase()) {
+            "APPROVED" -> InventoryAdjustmentStatus.APPROVED
+            "REJECTED" -> InventoryAdjustmentStatus.REJECTED
+            else -> InventoryAdjustmentStatus.PENDING
+        }
+
+    fun toPendingAdjustment(dto: PendingAdjustmentDto): PendingAdjustment =
+        PendingAdjustment(
+            adjustmentId = dto.adjustmentId,
+            itemId = dto.itemId,
+            binId = dto.binId,
+            warehouseId = dto.warehouseId,
+            quantityChange = dto.quantityChange,
+            expectedQuantity = dto.expectedQuantity,
+            countedQuantity = dto.countedQuantity,
+            reasonCode = dto.reasonCode,
+            reasonDetail = dto.reasonDetail,
+            status = toAdjustmentStatus(dto.status),
+            adjustedBy = dto.adjustedBy,
+            adjustedAt = dto.adjustedAt,
+            cycleCountId = dto.cycleCountId,
+            sku = dto.sku,
+            itemName = dto.itemName,
+            binCode = dto.binCode,
+        )
+
+    fun toPendingAdjustmentsPage(dto: PendingAdjustmentsResponseDto): PendingAdjustmentsPage =
+        PendingAdjustmentsPage(
+            adjustments = dto.adjustments.map(::toPendingAdjustment),
+            total = dto.total,
+            page = dto.page,
+            perPage = dto.perPage,
+            pages = dto.pages,
+        )
+
+    fun toReviewDecisionDto(decision: AdjustmentReviewDecision): AdjustmentDecisionDto =
+        AdjustmentDecisionDto(
+            adjustmentId = decision.adjustmentId,
+            action = when (decision.action) {
+                AdjustmentReviewAction.APPROVE -> "approve"
+                AdjustmentReviewAction.REJECT -> "reject"
+            },
+            rejectionReason = decision.rejectionReason,
+        )
+
+    fun toReviewResult(dto: ReviewAdjustmentsResponseDto): ReviewAdjustmentsResult =
+        ReviewAdjustmentsResult(
+            approved = dto.approved,
+            rejected = dto.rejected,
+        )
 }
