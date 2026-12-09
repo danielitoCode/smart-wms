@@ -60,7 +60,7 @@ test.describe('F1.11 — interacción accesible por teclado en navegador', () =>
 		await page.setViewportSize({ width: 390, height: 844 });
 		await loginAsAdmin(page);
 
-		const menuButton = page.getByRole('button', { name: 'Menú', exact: true });
+		const menuButton = page.getByRole('button', { name: /^(Menu|Menú)$/i });
 		const sidebar = page.locator('#app-sidebar');
 		await expect(menuButton).toBeVisible();
 		await menuButton.focus();
