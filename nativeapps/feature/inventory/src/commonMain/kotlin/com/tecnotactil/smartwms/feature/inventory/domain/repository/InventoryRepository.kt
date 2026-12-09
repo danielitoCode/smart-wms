@@ -1,6 +1,7 @@
 package com.tecnotactil.smartwms.feature.inventory.domain.repository
 
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewDecision
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.BinLookup
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitResult
@@ -15,6 +16,10 @@ import com.tecnotactil.smartwms.feature.inventory.domain.entity.ReviewAdjustment
 
 interface InventoryRepository {
     suspend fun lookupBarcode(barcode: String): ItemBarcodeLookup
+
+    /** GET /api/lookup/bin/{barcode|code} */
+    suspend fun lookupBin(barcodeOrCode: String): BinLookup
+
     suspend fun getOverview(params: InventoryQuery = InventoryQuery()): InventoryPage
     suspend fun getItemInventory(itemId: Int, params: InventoryQuery = InventoryQuery()): InventoryPage
 
