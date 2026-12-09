@@ -48,8 +48,8 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(english.total).toBeGreaterThan(0);
 		// Baseline regression guard: every newly introduced literal key must be translated
 		// or explicitly reviewed before it can increase the known gap inventory.
-		expect(italian.missing.length).toBeLessThanOrEqual(495);
-		expect(english.missing.length).toBeLessThanOrEqual(494);
+		expect(italian.missing.length).toBeLessThanOrEqual(432);
+		expect(english.missing.length).toBeLessThanOrEqual(431);
 	});
 
 	it('falls back to source copy for an unknown phrase', () => {
@@ -464,6 +464,81 @@ describe('F1.11 sales orders translations — batch 6A', () => {
     'pedidas',
     'recogidas',
     '¿Anular este RMA? Esta operación es exclusiva de ADMIN y deja el registro auditado.',
+  ];
+
+  it('provides Italian and English catalog entries and preserves Spanish source copy', () => {
+    expect(getTranslationCoverage('it', keys).missing).toEqual([]);
+    expect(getTranslationCoverage('en', keys).missing).toEqual([]);
+    for (const key of keys) expect(translate('es', key)).toBe(key);
+  });
+});
+
+
+describe('F1.11 backorders and backorder detail translations — batch 6B', () => {
+  const keys = [
+    "No tienes acceso al almacén seleccionado.",
+    "El almacén o la cola seleccionada cambió. Vuelve a abrir la cancelación desde la cola actual.",
+    "El almacén o la cola cambió, o el backorder ya no pertenece al contexto actual o su estado no permite cancelarlo.",
+    "No se pudo cancelar el backorder.",
+    "Backorder marcado como reembolsado. El pedido original no fue cancelado.",
+    "Backorder cancelado. El pedido original no fue modificado.",
+    "Pedidos retenidos por falta de inventario y pedidos que ya pueden continuar a despacho.",
+    "Pedidos en esta cola",
+    "Colas de pedidos pendientes",
+    "Pedido, original, cliente o SKU",
+    "La cola se limita al almacén seleccionado.",
+    "No se pudieron cargar los backorders",
+    "Cargando backorders",
+    "Estamos consultando los pedidos pendientes y su disponibilidad.",
+    "Sin pedidos pendientes",
+    "No hay resultados para este filtro.",
+    "No hay pedidos esperando inventario.",
+    "No hay pedidos listos para despacho.",
+    "Backorder",
+    "Días pendientes",
+    "Disponible desde",
+    "Artículos pendientes",
+    "Fecha estimada",
+    "No se encontró una orden de compra abierta para este artículo en este almacén.",
+    "Cancelar backorder",
+    "Para abrir el detalle o cancelar necesitas el permiso Pedidos de venta.",
+    "Se cancelará únicamente el backorder",
+    "El pedido original",
+    "no se cancelará por esta acción.",
+    "El servidor validará que sea un backorder cancelable, comprobará su pedido original y aplicará la liberación operativa correspondiente. Las órdenes POS sin padre no pueden cancelarse desde esta acción.",
+    "Solicitado por el cliente",
+    "Conservar backorder",
+    "Volver a pedidos pendientes",
+    "Verificando permisos…",
+    "Permiso adicional requerido",
+    "La cola de backorders está disponible, pero el detalle y la cancelación utilizan las operaciones de Sales Orders. Necesitas el permiso Pedidos de venta para continuar.",
+    "Cargando backorder",
+    "Estamos recuperando el pedido pendiente y sus líneas.",
+    "No se pudo cargar el backorder",
+    "Almacén no autorizado",
+    "No tienes acceso al almacén de este pedido.",
+    "Cliente no especificado",
+    "Relación del pedido",
+    "Pedido pendiente",
+    "Abrir pedido original",
+    "Estado del pedido original",
+    "Este pedido no tiene una relación de pedido padre disponible. Puede ser una orden POS retenida por falta de stock y no es cancelable mediante la operación específica de backorders.",
+    "Pendiente desde",
+    "Disponible para despacho desde",
+    "Unidades pendientes",
+    "Unidades resueltas",
+    "El detalle no contiene líneas.",
+    "Reservado",
+    "Resuelto",
+    "El historial de auditoría requiere el permiso Auditoría o Revisión de fraude.",
+    "Este pedido aparece en la cola por falta de inventario, pero no es una orden de tipo backorder con pedido padre. El endpoint de cancelación específica no lo admite.",
+    "El pedido original está cancelado. La cancelación en cascada debe dejar este backorder en estado terminal; no se permite ejecutar otra cancelación.",
+    "Un backorder enviado no puede cancelarse por esta operación.",
+    "Este estado no mantiene reservas de inventario; la cancelación no requiere liberar cantidades recogidas.",
+    "Si existen reservas activas, el servidor liberará las cantidades asignadas y las tareas pendientes.",
+    "El servidor restaurará las cantidades recogidas/empacadas en la ubicación de recepción predeterminada y limpiará el estado operativo de las líneas.",
+    "Backorder no encontrado",
+    "No se encontró el pedido pendiente solicitado.",
   ];
 
   it('provides Italian and English catalog entries and preserves Spanish source copy', () => {
