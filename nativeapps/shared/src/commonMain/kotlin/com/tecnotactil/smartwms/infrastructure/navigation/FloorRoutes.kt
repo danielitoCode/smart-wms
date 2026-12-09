@@ -42,6 +42,9 @@ data object FloorCycleCount : NavKey
 @Serializable
 data object FloorDirectAdjustment : NavKey
 
+@Serializable
+data object FloorCountApprovals : NavKey
+
 /**
  * Required on non-Android targets (desktop JVM, iOS, …).
  * Android also accepts the reflection-only rememberNavBackStack overload;
@@ -60,6 +63,7 @@ val FloorNavSavedStateConfiguration: SavedStateConfiguration =
                 subclass(FloorInventory::class, FloorInventory.serializer())
                 subclass(FloorCycleCount::class, FloorCycleCount.serializer())
                 subclass(FloorDirectAdjustment::class, FloorDirectAdjustment.serializer())
+                subclass(FloorCountApprovals::class, FloorCountApprovals.serializer())
             }
         }
     }
