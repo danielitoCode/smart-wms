@@ -3,6 +3,7 @@ package com.tecnotactil.smartwms.feature.transfer.ui.state
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.ItemBarcodeLookup
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.ItemStockLocation
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBarcodeUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBinUseCase
 import com.tecnotactil.smartwms.feature.transfer.data.dto.MoveRequestDto
 import com.tecnotactil.smartwms.feature.transfer.domain.entity.BinTransferInput
 import com.tecnotactil.smartwms.feature.transfer.domain.entity.BinTransferResult
@@ -30,7 +31,11 @@ data class TransferUiState(
     val lookup: ItemBarcodeLookup? = null,
     val fromBinId: Int? = null,
     val fromBinCode: String? = null,
-    val toBinIdInput: String = "",
+    /** Free text: bin code, barcode, or numeric id. */
+    val toBinScan: String = "",
+    val lookingUpDest: Boolean = false,
+    val toBinId: Int? = null,
+    val toBinCode: String? = null,
     val quantityInput: String = "1",
     val reason: String = "",
     val lotNumber: String = "",
@@ -42,11 +47,12 @@ data class TransferUiState(
 )
 
 /**
- * Floor bin-to-bin move: scan item → select source location → dest bin id → qty → move.
+ * Floor bin-to-bin move: scan item → source location → dest bin (code/barcode) → qty → move.
  * Network failure enqueues [OutboxOperation.MOVE_BIN].
  */
 class TransferState(
     private val lookupBarcode: LookupBarcodeUseCase,
+    private val lookupBin: LookupBinUseCase,
     private val moveInventory: MoveInventoryUseCase,
     private val warehouseContext: WarehouseContext,
     private val outbox: OutboxRepository,
@@ -60,8 +66,15 @@ class TransferState(
         _state.update { it.copy(scanInput = value, error = null) }
     }
 
-    fun onToBinIdChange(value: String) {
-        _state.update { it.copy(toBinIdInput = value.filter { ch -> ch.isDigit() }, error = null) }
+    fun onToBinScanChange(value: String) {
+        _state.update {
+            it.copy(
+                toBinScan = value,
+                toBinId = null,
+                toBinCode = null,
+                error = null,
+            )
+        }
     }
 
     fun onQuantityChange(value: String) {
@@ -92,7 +105,7 @@ class TransferState(
             _state.update { it.copy(error = "Escanea o introduce SKU/UPC") }
             return
         }
-        if (_state.value.lookingUp || _state.value.submitting) return
+        if (_state.value.lookingUp || _state.value.lookingUpDest || _state.value.submitting) return
 
         _state.update {
             it.copy(
@@ -130,9 +143,61 @@ class TransferState(
         }
     }
 
+    fun lookupDestBin() {
+        val code = _state.value.toBinScan.trim()
+        if (code.isEmpty()) {
+            _state.update { it.copy(error = "Escanea o introduce bin destino") }
+            return
+        }
+        if (_state.value.lookingUpDest || _state.value.lookingUp || _state.value.submitting) return
+
+        // Pure numeric input: treat as bin id without network (offline / known id).
+        code.toIntOrNull()?.takeIf { it > 0 }?.let { id ->
+            _state.update {
+                it.copy(
+                    toBinId = id,
+                    toBinCode = "#$id",
+                    error = null,
+                    message = null,
+                )
+            }
+            return
+        }
+
+        _state.update {
+            it.copy(
+                lookingUpDest = true,
+                error = null,
+                message = null,
+                toBinId = null,
+                toBinCode = null,
+            )
+        }
+        scope.launch {
+            try {
+                warehouseContext.requireWarehouseId()
+                val bin = lookupBin.execute(code)
+                _state.update {
+                    it.copy(
+                        lookingUpDest = false,
+                        toBinId = bin.binId,
+                        toBinCode = bin.binCode,
+                    )
+                }
+            } catch (e: Throwable) {
+                _state.update {
+                    it.copy(
+                        lookingUpDest = false,
+                        error = toUserMessage(e, "No se pudo resolver el bin destino"),
+                    )
+                }
+            }
+        }
+    }
+
     fun submit() {
         val ui = _state.value
-        if (ui.submitting || ui.lookingUp) return
+        if (ui.submitting || ui.lookingUp || ui.lookingUpDest) return
         val lookup = ui.lookup
         val fromBinId = ui.fromBinId
         if (lookup == null) {
@@ -143,9 +208,9 @@ class TransferState(
             _state.update { it.copy(error = "Selecciona bin origen") }
             return
         }
-        val toBinId = ui.toBinIdInput.toIntOrNull() ?: 0
-        if (toBinId <= 0) {
-            _state.update { it.copy(error = "Introduce bin destino (id)") }
+        val toBinId = ui.toBinId
+        if (toBinId == null || toBinId <= 0) {
+            _state.update { it.copy(error = "Resuelve bin destino (código o id)") }
             return
         }
         if (toBinId == fromBinId) {
