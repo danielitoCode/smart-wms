@@ -169,3 +169,51 @@ data class DirectAdjustmentResponseDto(
     @SerialName("adjusted_at") val adjustedAt: String? = null,
     val message: String? = null,
 )
+
+/** GET /api/admin/adjustments/pending row. */
+@Serializable
+data class PendingAdjustmentDto(
+    @SerialName("adjustment_id") val adjustmentId: Int,
+    @SerialName("item_id") val itemId: Int,
+    @SerialName("bin_id") val binId: Int,
+    @SerialName("warehouse_id") val warehouseId: Int,
+    @SerialName("quantity_change") val quantityChange: Double = 0.0,
+    @SerialName("expected_quantity") val expectedQuantity: Double? = null,
+    @SerialName("counted_quantity") val countedQuantity: Double? = null,
+    @SerialName("reason_code") val reasonCode: String? = null,
+    @SerialName("reason_detail") val reasonDetail: String? = null,
+    val status: String = "PENDING",
+    @SerialName("adjusted_by") val adjustedBy: String? = null,
+    @SerialName("adjusted_at") val adjustedAt: String? = null,
+    @SerialName("cycle_count_id") val cycleCountId: Int? = null,
+    val sku: String? = null,
+    @SerialName("item_name") val itemName: String? = null,
+    @SerialName("bin_code") val binCode: String? = null,
+)
+
+@Serializable
+data class PendingAdjustmentsResponseDto(
+    val adjustments: List<PendingAdjustmentDto> = emptyList(),
+    val total: Int = 0,
+    val page: Int = 1,
+    @SerialName("per_page") val perPage: Int = 200,
+    val pages: Int = 0,
+)
+
+@Serializable
+data class AdjustmentDecisionDto(
+    @SerialName("adjustment_id") val adjustmentId: Int,
+    val action: String,
+    @SerialName("rejection_reason") val rejectionReason: String? = null,
+)
+
+@Serializable
+data class ReviewAdjustmentsRequestDto(
+    val decisions: List<AdjustmentDecisionDto>,
+)
+
+@Serializable
+data class ReviewAdjustmentsResponseDto(
+    val approved: Int = 0,
+    val rejected: Int = 0,
+)

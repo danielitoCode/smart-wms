@@ -54,16 +54,21 @@ class InventoryRepositoryImpl(
     override suspend fun createDirectAdjustment(input: DirectAdjustmentInput): DirectAdjustmentResult =
         InventoryMapper.toDirectAdjustmentResult(remote.createDirectAdjustment(input))
 
-    // Data layer for pending list / review lands in the next slice step.
     override suspend fun listPendingAdjustments(
         warehouseId: Int?,
         page: Int,
         perPage: Int,
     ): PendingAdjustmentsPage =
-        throw NotImplementedError("listPendingAdjustments remote not wired yet")
+        InventoryMapper.toPendingAdjustmentsPage(
+            remote.listPendingAdjustments(
+                warehouseId = warehouseId,
+                page = page,
+                perPage = perPage,
+            ),
+        )
 
     override suspend fun reviewAdjustments(
         decisions: List<AdjustmentReviewDecision>,
     ): ReviewAdjustmentsResult =
-        throw NotImplementedError("reviewAdjustments remote not wired yet")
+        InventoryMapper.toReviewResult(remote.reviewAdjustments(decisions))
 }

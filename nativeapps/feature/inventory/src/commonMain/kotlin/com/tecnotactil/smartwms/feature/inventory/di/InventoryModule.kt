@@ -7,7 +7,9 @@ import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateCycleCoun
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateDirectAdjustmentUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.GetCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.GetItemInventoryUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.ListPendingAdjustmentsUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBarcodeUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.ReviewAdjustmentsUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.SubmitCycleCountUseCase
 import org.koin.dsl.module
 
@@ -20,4 +22,6 @@ val inventoryModule = module {
     factory { GetCycleCountUseCase(repository = get()) }
     factory { SubmitCycleCountUseCase(repository = get()) }
     factory { CreateDirectAdjustmentUseCase(repository = get()) }
+    factory { ListPendingAdjustmentsUseCase(repository = get()) }
+    factory { ReviewAdjustmentsUseCase(repository = get()) }
 }

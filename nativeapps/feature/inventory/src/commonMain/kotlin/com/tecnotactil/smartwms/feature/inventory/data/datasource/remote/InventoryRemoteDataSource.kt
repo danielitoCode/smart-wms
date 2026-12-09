@@ -1,5 +1,6 @@
 package com.tecnotactil.smartwms.feature.inventory.data.datasource.remote
 
+import com.tecnotactil.smartwms.feature.inventory.data.dto.AdjustmentDecisionDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CreateCycleCountRequestDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CreateCycleCountResponseDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountDetailDto
@@ -9,6 +10,11 @@ import com.tecnotactil.smartwms.feature.inventory.data.dto.DirectAdjustmentReque
 import com.tecnotactil.smartwms.feature.inventory.data.dto.DirectAdjustmentResponseDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.InventoryOverviewDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.ItemBarcodeLookupDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.PendingAdjustmentsResponseDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.ReviewAdjustmentsRequestDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.ReviewAdjustmentsResponseDto
+import com.tecnotactil.smartwms.feature.inventory.data.mapper.InventoryMapper
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewDecision
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.DirectAdjustmentInput
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryAdjustmentType
@@ -92,6 +98,30 @@ class InventoryRemoteDataSource(
                 },
                 quantity = input.quantity,
                 reason = input.reason,
+            ),
+        )
+
+    suspend fun listPendingAdjustments(
+        warehouseId: Int? = null,
+        page: Int = 1,
+        perPage: Int = 200,
+    ): PendingAdjustmentsResponseDto {
+        val params = buildList {
+            if (warehouseId != null) add("warehouse_id" to warehouseId.toString())
+            add("page" to page.toString())
+            add("per_page" to perPage.toString())
+        }
+        val qs = params.joinToString("&") { (k, v) -> "$k=$v" }
+        return api.get("/api/admin/adjustments/pending?$qs")
+    }
+
+    suspend fun reviewAdjustments(
+        decisions: List<AdjustmentReviewDecision>,
+    ): ReviewAdjustmentsResponseDto =
+        api.post(
+            "/api/admin/adjustments/review",
+            body = ReviewAdjustmentsRequestDto(
+                decisions = decisions.map(InventoryMapper::toReviewDecisionDto),
             ),
         )
 }
