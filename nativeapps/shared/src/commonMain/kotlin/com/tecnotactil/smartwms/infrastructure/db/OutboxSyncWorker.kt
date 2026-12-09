@@ -91,6 +91,7 @@ class OutboxSyncWorker(
             OutboxOperation.FULFILL_SHIPMENT -> "/api/shipping/fulfill"
             OutboxOperation.SUBMIT_CYCLE_COUNT -> "/api/inventory/cycle-count/submit"
             OutboxOperation.CREATE_DIRECT_ADJUSTMENT -> "/api/admin/adjustments/direct"
+            OutboxOperation.MOVE_BIN -> "/api/transfers/move"
             else -> null
         }
     }
