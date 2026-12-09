@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -66,16 +65,19 @@ fun TransferScreen(
         }
 
         ui.lookup?.let { item ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(item.itemName, style = MaterialTheme.typography.titleMedium)
-                    Text("SKU: ${item.sku} · ID ${item.itemId}")
-                }
-            }
+            Text(item.itemName, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "SKU: ${item.sku} · ID ${item.itemId}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             Text("Bin origen", style = MaterialTheme.typography.titleSmall)
             if (item.locations.isEmpty()) {
-                Text("Sin ubicaciones", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Sin ubicaciones",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             } else {
                 item.locations.forEach { loc ->
                     val selected = ui.fromBinId == loc.binId
