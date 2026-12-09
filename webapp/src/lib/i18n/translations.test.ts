@@ -48,8 +48,8 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(english.total).toBeGreaterThan(0);
 		// Baseline regression guard: every newly introduced literal key must be translated
 		// or explicitly reviewed before it can increase the known gap inventory.
-		expect(italian.missing.length).toBeLessThanOrEqual(325);
-		expect(english.missing.length).toBeLessThanOrEqual(324);
+		expect(italian.missing.length).toBeLessThanOrEqual(205);
+		expect(english.missing.length).toBeLessThanOrEqual(204);
 	});
 
 	it('falls back to source copy for an unknown phrase', () => {
@@ -787,5 +787,137 @@ describe('F1.11 API tokens and integration platform translations — batch 6E', 
     expect(translate('es', 'Connector Registry')).toBe('Registro de conectores');
     expect(translate('es', 'Consumer Groups')).toBe('Grupos de consumo');
     expect(translate('es', 'Group ID')).toBe('ID del grupo');
+  });
+});
+
+
+describe('F1.11 inventory, POS, settings and administration translations — consolidated batches 6F–6G', () => {
+  const keys = [
+    "Revisión de ajustes",
+    "Revisa las diferencias pendientes antes de modificar las existencias.",
+    "Consulta el historial de ajustes y las decisiones de conteo del almacén.",
+    "Se requiere preview autoritativo del servidor",
+    "Ajuste directo no disponible",
+    "No se pudieron cargar los ajustes",
+    "Ajuste directo temporalmente deshabilitado",
+    "El servidor aplica el ajuste inmediatamente y no ofrece una operación de preview. Para evitar cambios sin revisar su impacto y sin una confirmación respaldada por el servidor, esta acción permanecerá deshabilitada. El historial y la revisión de ajustes de conteo siguen disponibles.",
+    "Pendientes de revisión",
+    "Registro de ajustes",
+    "Aprobados",
+    "Rechazados",
+    "Cargando ajustes",
+    "Estamos recuperando el historial de ajustes del almacén.",
+    "Sin ajustes",
+    "No existen ajustes pendientes en este almacén.",
+    "Prueba otro estado o registra un ajuste directo.",
+    "Diferencia",
+    "Salida",
+    "Código de motivo",
+    "Motivo / justificación",
+    "Rechazar ajuste",
+    "Aprobar y aplicar",
+    "Nuevo producto",
+    "Buscar por SKU, nombre, UPC o MPN…",
+    "Cargando productos",
+    "Estamos recuperando el catálogo de artículos.",
+    "Catálogo vacío",
+    "UPC",
+    "MPN",
+    "Archivado",
+    "Archivar",
+    "Restaurar",
+    "Editar producto",
+    "Descripción",
+    "Peso (lbs)",
+    "Punto de reposición",
+    "Sin configurar",
+    "Cantidad de reposición",
+    "Bin por defecto (ID)",
+    "Cargando detalle",
+    "Estamos recuperando la información del producto.",
+    "Códigos de barras alternativos",
+    "Largo (in)",
+    "Ancho (in)",
+    "Alto (in)",
+    "Control por lote",
+    "Control por número de serie",
+    "Los registros de inventario recibidos no identifican su almacén. No pueden atribuirse al almacén seleccionado ni interpretarse como sus existencias exclusivas.",
+    "Sin existencias.",
+    "Eliminar producto",
+    "El producto y sus datos asociados se eliminarán de forma permanente. No se puede eliminar si tiene inventario o historial de pedidos.",
+    "Resumen de ventas, reembolsos y transacciones del punto de venta.",
+    "Filtrar terminal",
+    "ID de usuario",
+    "Comparación con día anterior",
+    "ventas",
+    "Comparación semanal",
+    "Esta semana",
+    "Semana anterior",
+    "Medios de pago",
+    "Sin datos",
+    "Terminales activas",
+    "Cargando resumen POS",
+    "Estamos calculando el resumen de actividad del punto de venta.",
+    "Cargando transacciones",
+    "Estamos recuperando las transacciones del período.",
+    "Sin transacciones",
+    "Cliente ocasional",
+    "Detalle de transacción",
+    "Tipo / Estado",
+    "Método de pago",
+    "Referencia externa",
+    "Abrir Sales Order",
+    "¿Eliminar esta ubicación preferida?",
+    "No se pudieron cargar las ubicaciones preferidas",
+    "Cargando ubicaciones…",
+    "ubicaciones",
+    "Cargando ubicaciones preferidas",
+    "Estamos recuperando las asignaciones y el catálogo de ubicaciones.",
+    "Sin ubicaciones preferidas",
+    "Parámetros operativos y comportamiento de la plataforma.",
+    "Configuración global del sistema: estos valores no se guardan por almacén.",
+    "Cambios sin guardar",
+    "Descartar",
+    "Ajustes guardados correctamente.",
+    "Cargando configuración",
+    "Estamos recuperando la configuración del sistema.",
+    "No se puede editar la configuración sin cargar primero los valores del servidor.",
+    "Reintentar carga",
+    "Activado",
+    "Desactivado",
+    "ID del bin",
+    "JSON de canales: corrige el formato para continuar",
+    "Origin",
+    "Label",
+    "Añadir canal",
+    "Confirmar cambios sensibles",
+    "Estos cambios pueden alterar el flujo operativo o la visibilidad de funciones. Revisa los ajustes antes de aplicarlos:",
+    "Confirmar y guardar",
+    "Registro de auditoría",
+    "Historial de acciones operativas y de seguridad. Los eventos son de solo lectura.",
+    "Actor / usuario",
+    "Nombre de usuario",
+    "Filas por página",
+    "Cargando auditoría",
+    "Estamos recuperando los eventos de auditoría.",
+    "Sin eventos",
+    "No hay eventos para los filtros seleccionados.",
+    "Actor",
+    "Contexto",
+    "Dispositivo",
+    "Evento de auditoría",
+    "Metadata / contexto",
+    "Los valores sensibles identificados se ocultan antes de mostrarse. El registro no permite modificar ni eliminar eventos.",
+    "No se pudieron cargar los registros",
+    "Cargando registros",
+    "Estamos consultando la operación seleccionada.",
+    "Sin registros",
+    "No hay registros para mostrar con los filtros actuales."
+  ];
+
+  it('provides Italian and English catalog entries and preserves Spanish source copy', () => {
+    expect(getTranslationCoverage('it', keys).missing).toEqual([]);
+    expect(getTranslationCoverage('en', keys).missing).toEqual([]);
+    for (const key of keys) expect(translate('es', key)).toBe(key);
   });
 });
