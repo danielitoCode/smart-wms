@@ -2,6 +2,7 @@ package com.tecnotactil.smartwms.feature.inventory.data.repository
 
 import com.tecnotactil.smartwms.feature.inventory.data.datasource.remote.InventoryRemoteDataSource
 import com.tecnotactil.smartwms.feature.inventory.data.mapper.InventoryMapper
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewDecision
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitResult
@@ -11,6 +12,8 @@ import com.tecnotactil.smartwms.feature.inventory.domain.entity.DirectAdjustment
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryPage
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryQuery
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.ItemBarcodeLookup
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.PendingAdjustmentsPage
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.ReviewAdjustmentsResult
 import com.tecnotactil.smartwms.feature.inventory.domain.repository.InventoryRepository
 
 class InventoryRepositoryImpl(
@@ -50,4 +53,17 @@ class InventoryRepositoryImpl(
 
     override suspend fun createDirectAdjustment(input: DirectAdjustmentInput): DirectAdjustmentResult =
         InventoryMapper.toDirectAdjustmentResult(remote.createDirectAdjustment(input))
+
+    // Data layer for pending list / review lands in the next slice step.
+    override suspend fun listPendingAdjustments(
+        warehouseId: Int?,
+        page: Int,
+        perPage: Int,
+    ): PendingAdjustmentsPage =
+        throw NotImplementedError("listPendingAdjustments remote not wired yet")
+
+    override suspend fun reviewAdjustments(
+        decisions: List<AdjustmentReviewDecision>,
+    ): ReviewAdjustmentsResult =
+        throw NotImplementedError("reviewAdjustments remote not wired yet")
 }
