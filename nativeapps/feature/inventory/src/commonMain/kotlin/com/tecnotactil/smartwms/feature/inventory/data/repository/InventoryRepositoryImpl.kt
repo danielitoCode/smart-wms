@@ -3,6 +3,7 @@ package com.tecnotactil.smartwms.feature.inventory.data.repository
 import com.tecnotactil.smartwms.feature.inventory.data.datasource.remote.InventoryRemoteDataSource
 import com.tecnotactil.smartwms.feature.inventory.data.mapper.InventoryMapper
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewDecision
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.BinLookup
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountSubmitResult
@@ -21,6 +22,9 @@ class InventoryRepositoryImpl(
 ) : InventoryRepository {
     override suspend fun lookupBarcode(barcode: String): ItemBarcodeLookup =
         InventoryMapper.toBarcodeLookup(remote.lookupBarcode(barcode))
+
+    override suspend fun lookupBin(barcodeOrCode: String): BinLookup =
+        InventoryMapper.toBinLookup(remote.lookupBin(barcodeOrCode))
 
     override suspend fun getOverview(params: InventoryQuery): InventoryPage =
         InventoryMapper.toOverview(
