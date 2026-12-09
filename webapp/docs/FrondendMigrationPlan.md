@@ -923,3 +923,6 @@ El 100% se alcanza cuando:
 
 
 **Validación F1.11-E — lote 2 (08-12-2026):** el usuario confirmó la prueba focalizada `translations.test.ts` (10/10), `npm run check` OK, `npm run build` OK y suite Vitest completa OK en SHA `bd10c0a297ad7d96a343309ef25417e65ecb8995`. CI de ese SHA: 7/7 SUCCESS. El lote 2 queda validado; no implica cobertura completa ni cierre de F1.11. La rama avanzó posteriormente con un commit independiente en `nativeapps/` (`c6b5476b4aa07e65c4dc945771106359bf5d5c6c`), fuera del alcance de la migración.
+
+
+**Avance F1.11-E — lote 3 (08-12-2026):** se prepara el lote de traducciones del flujo outbound: picking, packing y shipping. Incluye 19 claves únicas detectadas en seis pantallas; traducciones IT/EN, español canónico y pruebas explícitas de regresión. Los límites de faltantes previstos pasan a IT 646 / EN 645. El contenido y las guardas de operaciones bloqueadas por Flask no cambian. **Estado: publicado, pendiente de validación local y CI.** F1.11 permanece IN_PROGRESS y no acredita porcentaje adicional.
