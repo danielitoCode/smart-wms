@@ -1,6 +1,7 @@
 package com.tecnotactil.smartwms.feature.inventory.data.datasource.remote
 
 import com.tecnotactil.smartwms.feature.inventory.data.dto.AdjustmentDecisionDto
+import com.tecnotactil.smartwms.feature.inventory.data.dto.BinLookupDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CreateCycleCountRequestDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CreateCycleCountResponseDto
 import com.tecnotactil.smartwms.feature.inventory.data.dto.CycleCountDetailDto
@@ -29,6 +30,11 @@ class InventoryRemoteDataSource(
     suspend fun lookupBarcode(barcode: String): ItemBarcodeLookupDto {
         val encoded = barcode.encodeURLPathPart()
         return api.get("/api/lookup/item/$encoded")
+    }
+
+    suspend fun lookupBin(barcodeOrCode: String): BinLookupDto {
+        val encoded = barcodeOrCode.encodeURLPathPart()
+        return api.get("/api/lookup/bin/$encoded")
     }
 
     suspend fun getOverview(
