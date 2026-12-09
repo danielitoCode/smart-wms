@@ -11,6 +11,7 @@ object OutboxFeature {
     const val PACKING = "packing"
     const val SHIPPING = "shipping"
     const val INVENTORY = "inventory"
+    const val TRANSFER = "transfer"
 }
 
 object OutboxOperation {
@@ -25,4 +26,5 @@ object OutboxOperation {
     const val FULFILL_SHIPMENT = "fulfill_shipment"
     const val SUBMIT_CYCLE_COUNT = "submit_cycle_count"
     const val CREATE_DIRECT_ADJUSTMENT = "create_direct_adjustment"
+    const val MOVE_BIN = "move_bin"
 }
