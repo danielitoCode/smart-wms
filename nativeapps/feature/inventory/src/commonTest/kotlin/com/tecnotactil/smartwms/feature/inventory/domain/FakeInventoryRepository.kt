@@ -1,5 +1,7 @@
 package com.tecnotactil.smartwms.feature.inventory.domain
 
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewAction
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewDecision
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountStatus
@@ -15,6 +17,9 @@ import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryQuery
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.InventoryStock
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.ItemBarcodeLookup
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.ItemStockLocation
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.PendingAdjustment
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.PendingAdjustmentsPage
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.ReviewAdjustmentsResult
 import com.tecnotactil.smartwms.feature.inventory.domain.repository.InventoryRepository
 
 /**
@@ -30,6 +35,10 @@ class FakeInventoryRepository : InventoryRepository {
     var lastSubmitCountId: Int? = null
     var lastSubmitLines: List<CycleCountSubmitLine>? = null
     var lastDirectAdjustment: DirectAdjustmentInput? = null
+    var lastPendingWarehouseId: Int? = null
+    var lastPendingPage: Int? = null
+    var lastPendingPerPage: Int? = null
+    var lastReviewDecisions: List<AdjustmentReviewDecision>? = null
 
     var lookupResult: ItemBarcodeLookup = sampleLookup()
     var lookupError: Throwable? = null
@@ -51,6 +60,12 @@ class FakeInventoryRepository : InventoryRepository {
 
     var directAdjustmentResult: DirectAdjustmentResult = sampleDirectAdjustmentResult()
     var directAdjustmentError: Throwable? = null
+
+    var pendingResult: PendingAdjustmentsPage = samplePendingPage()
+    var pendingError: Throwable? = null
+
+    var reviewResult: ReviewAdjustmentsResult = ReviewAdjustmentsResult(approved = 1, rejected = 0)
+    var reviewError: Throwable? = null
 
     override suspend fun lookupBarcode(barcode: String): ItemBarcodeLookup {
         lastLookupBarcode = barcode
@@ -98,6 +113,26 @@ class FakeInventoryRepository : InventoryRepository {
         lastDirectAdjustment = input
         directAdjustmentError?.let { throw it }
         return directAdjustmentResult
+    }
+
+    override suspend fun listPendingAdjustments(
+        warehouseId: Int?,
+        page: Int,
+        perPage: Int,
+    ): PendingAdjustmentsPage {
+        lastPendingWarehouseId = warehouseId
+        lastPendingPage = page
+        lastPendingPerPage = perPage
+        pendingError?.let { throw it }
+        return pendingResult
+    }
+
+    override suspend fun reviewAdjustments(
+        decisions: List<AdjustmentReviewDecision>,
+    ): ReviewAdjustmentsResult {
+        lastReviewDecisions = decisions
+        reviewError?.let { throw it }
+        return reviewResult
     }
 
     companion object {
@@ -230,6 +265,41 @@ class FakeInventoryRepository : InventoryRepository {
             type = type,
             quantity = quantity,
             reason = reason,
+        )
+
+        fun samplePendingAdjustment(
+            adjustmentId: Int = 501,
+            cycleCountId: Int? = 10,
+            quantityChange: Double = -2.0,
+        ): PendingAdjustment = PendingAdjustment(
+            adjustmentId = adjustmentId,
+            itemId = 42,
+            binId = 7,
+            warehouseId = 1,
+            quantityChange = quantityChange,
+            expectedQuantity = 10.0,
+            countedQuantity = 8.0,
+            reasonCode = "CYCLE_COUNT",
+            reasonDetail = "Variance",
+            status = InventoryAdjustmentStatus.PENDING,
+            adjustedBy = "counter",
+            adjustedAt = "2026-12-01T12:00:00Z",
+            cycleCountId = cycleCountId,
+            sku = "SKU-42",
+            itemName = "Widget",
+            binCode = "A-01-01",
+        )
+
+        fun samplePendingPage(
+            adjustments: List<PendingAdjustment> = listOf(samplePendingAdjustment()),
+            page: Int = 1,
+            perPage: Int = 200,
+        ): PendingAdjustmentsPage = PendingAdjustmentsPage(
+            adjustments = adjustments,
+            total = adjustments.size,
+            page = page,
+            perPage = perPage,
+            pages = 1,
         )
     }
 }
