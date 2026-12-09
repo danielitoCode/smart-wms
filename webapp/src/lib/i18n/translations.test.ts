@@ -48,8 +48,8 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(english.total).toBeGreaterThan(0);
 		// Baseline regression guard: every newly introduced literal key must be translated
 		// or explicitly reviewed before it can increase the known gap inventory.
-		expect(italian.missing.length).toBeLessThanOrEqual(595);
-		expect(english.missing.length).toBeLessThanOrEqual(594);
+		expect(italian.missing.length).toBeLessThanOrEqual(569);
+		expect(english.missing.length).toBeLessThanOrEqual(568);
 	});
 
 	it('falls back to source copy for an unknown phrase', () => {
@@ -339,6 +339,46 @@ describe('F1.11 users, permissions and warehouse management translations — bat
   it('provides Italian and English catalog entries for user, permission and warehouse workflows', () => {
     // Some valid translations are identical to their Spanish source (for example, "Zona").
     // Check catalog coverage rather than comparing translated text with the source string.
+    expect(getTranslationCoverage('it', keys).missing).toEqual([]);
+    expect(getTranslationCoverage('en', keys).missing).toEqual([]);
+    for (const key of keys) {
+      expect(translate('es', key)).toBe(key);
+    }
+  });
+});
+
+
+describe('F1.11 purchasing, suppliers and customers translations — batch 5', () => {
+  const keys = [
+    "Estamos consultando las órdenes del almacén seleccionado.",
+    "No hay órdenes que coincidan con los filtros.",
+    "No se pudieron cargar los proveedores",
+    "Nombre del proveedor",
+    "Persona de contacto",
+    "Correo electrónico",
+    "Dirección de envío / Remitente",
+    "Proveedor activo",
+    "Buscar proveedor",
+    "Nombre, contacto o correo",
+    "Cargando proveedores",
+    "Estamos consultando el directorio de proveedores.",
+    "Sin proveedores",
+    "No hay proveedores con estos criterios.",
+    "Desactivar",
+    "proveedores",
+    "Primera",
+    "Última",
+    "Detalle del proveedor",
+    "Desactivar proveedor",
+    "El proveedor dejará de aparecer como activo. Podrás consultarlo en el filtro Inactivos y reactivarlo editándolo.",
+    "Esta acción eliminará permanentemente el proveedor y no se puede deshacer.",
+    "Cargando clientes",
+    "Estamos buscando clientes en los pedidos del almacén autorizado.",
+    "Sin coincidencias",
+    "No hay clientes para estos criterios de búsqueda.",
+  ];
+
+  it('provides Italian and English catalog entries for purchasing, supplier and customer workflows', () => {
     expect(getTranslationCoverage('it', keys).missing).toEqual([]);
     expect(getTranslationCoverage('en', keys).missing).toEqual([]);
     for (const key of keys) {
