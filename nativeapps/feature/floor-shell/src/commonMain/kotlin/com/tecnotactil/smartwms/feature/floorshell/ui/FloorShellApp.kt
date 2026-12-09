@@ -29,11 +29,15 @@ import com.tecnotactil.smartwms.feature.auth.ui.state.LoginState
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateCycleCountUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.CreateDirectAdjustmentUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.GetCycleCountUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.ListPendingAdjustmentsUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.LookupBarcodeUseCase
+import com.tecnotactil.smartwms.feature.inventory.domain.usecase.ReviewAdjustmentsUseCase
 import com.tecnotactil.smartwms.feature.inventory.domain.usecase.SubmitCycleCountUseCase
+import com.tecnotactil.smartwms.feature.inventory.ui.screens.CountApprovalsScreen
 import com.tecnotactil.smartwms.feature.inventory.ui.screens.CycleCountScreen
 import com.tecnotactil.smartwms.feature.inventory.ui.screens.DirectAdjustmentScreen
 import com.tecnotactil.smartwms.feature.inventory.ui.screens.InventoryLookupScreen
+import com.tecnotactil.smartwms.feature.inventory.ui.state.CountApprovalsState
 import com.tecnotactil.smartwms.feature.inventory.ui.state.CycleCountState
 import com.tecnotactil.smartwms.feature.inventory.ui.state.DirectAdjustmentState
 import com.tecnotactil.smartwms.feature.inventory.ui.state.InventoryLookupState
@@ -73,6 +77,7 @@ import com.tecnotactil.smartwms.infrastructure.auth.AuthSession
 import com.tecnotactil.smartwms.infrastructure.db.OutboxRepository
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncScheduler
 import com.tecnotactil.smartwms.infrastructure.db.OutboxSyncWorker
+import com.tecnotactil.smartwms.infrastructure.navigation.FloorCountApprovals
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorCycleCount
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorDirectAdjustment
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorHome
@@ -180,6 +185,7 @@ private fun FloorNavHost(
                     onInventory = { backStack.add(FloorInventory) },
                     onCycleCount = { backStack.add(FloorCycleCount) },
                     onDirectAdjustment = { backStack.add(FloorDirectAdjustment) },
+                    onCountApprovals = { backStack.add(FloorCountApprovals) },
                     onLogout = onLogout,
                 )
             }
@@ -326,6 +332,21 @@ private fun FloorNavHost(
                     onBack = { backStack.removeLastOrNull() },
                 )
             }
+            entry<FloorCountApprovals> {
+                val listPending: ListPendingAdjustmentsUseCase = koinInject()
+                val review: ReviewAdjustmentsUseCase = koinInject()
+                val st = remember(listPending, review, warehouseContext) {
+                    CountApprovalsState(
+                        listPending = listPending,
+                        review = review,
+                        warehouseContext = warehouseContext,
+                    )
+                }
+                CountApprovalsScreen(
+                    stateHolder = st,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
         },
     )
 }
@@ -342,6 +363,7 @@ private fun FloorHomeScreen(
     onInventory: () -> Unit,
     onCycleCount: () -> Unit,
     onDirectAdjustment: () -> Unit,
+    onCountApprovals: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val logout: LogoutUseCase = koinInject()
@@ -393,6 +415,7 @@ private fun FloorHomeScreen(
         Button(onClick = onInventory, modifier = Modifier.fillMaxWidth()) { Text("Inventory lookup") }
         Button(onClick = onCycleCount, modifier = Modifier.fillMaxWidth()) { Text("Cycle count") }
         Button(onClick = onDirectAdjustment, modifier = Modifier.fillMaxWidth()) { Text("Ajuste inventario") }
+        Button(onClick = onCountApprovals, modifier = Modifier.fillMaxWidth()) { Text("Aprobación conteos") }
         Button(onClick = onReceiving, modifier = Modifier.fillMaxWidth()) { Text("Receiving") }
         Button(onClick = onPutaway, modifier = Modifier.fillMaxWidth()) { Text("Putaway") }
         Button(onClick = onPicking, modifier = Modifier.fillMaxWidth()) { Text("Picking") }
