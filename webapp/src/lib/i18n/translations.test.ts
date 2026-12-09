@@ -48,8 +48,8 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(english.total).toBeGreaterThan(0);
 		// Baseline regression guard: every newly introduced literal key must be translated
 		// or explicitly reviewed before it can increase the known gap inventory.
-		expect(italian.missing.length).toBeLessThanOrEqual(385);
-		expect(english.missing.length).toBeLessThanOrEqual(384);
+		expect(italian.missing.length).toBeLessThanOrEqual(297);
+		expect(english.missing.length).toBeLessThanOrEqual(296);
 	});
 
 	it('falls back to source copy for an unknown phrase', () => {
@@ -599,6 +599,106 @@ describe('F1.11 returns/RMA and refunds translations — batch 6C', () => {
     "Valor almacenado",
     "Ya autorizado"
 ];
+
+  it('provides Italian and English catalog entries and preserves Spanish source copy', () => {
+    expect(getTranslationCoverage('it', keys).missing).toEqual([]);
+    expect(getTranslationCoverage('en', keys).missing).toEqual([]);
+    for (const key of keys) expect(translate('es', key)).toBe(key);
+  });
+});
+
+
+describe('F1.11 transfer orders and inter-warehouse transfers translations — batch 6D', () => {
+  const keys = [
+    "Transferencias internas",
+    "Traslada inventario entre almacenes con preparación, revisión y aprobación controladas.",
+    "Nueva transferencia · no disponible",
+    "La ejecución de transferencias está temporalmente deshabilitada. Flask aún no ofrece reserva exacta por línea/bin, despacho, inventario en tránsito, recepción y put-away como operaciones separadas. El historial sigue disponible en modo consulta.",
+    "No se pudieron cargar las transferencias",
+    "Transferencia creada",
+    "líneas registradas",
+    "Se reservaron cantidades parciales por falta de stock disponible. Revisa los faltantes antes de iniciar el picking.",
+    "Comprometido",
+    "Descargar faltantes CSV",
+    "Crear transferencia",
+    "Una orden representa un único almacén origen y un único destino.",
+    "Almacén origen",
+    "Seleccionar origen",
+    "Almacén destino",
+    "Seleccionar destino",
+    "Notas",
+    "Archivo CSV",
+    "columnas: sku, quantity",
+    "Líneas de artículos",
+    "Puedes cargar un CSV o pegar las filas directamente. Se admite encabezado sku,quantity.",
+    "filas detectadas",
+    "Cantidad",
+    "Creando…",
+    "Crear y reservar",
+    "Todos",
+    "Destino",
+    "Órdenes de traslado",
+    "registros",
+    "Página",
+    "Estamos consultando los movimientos entre almacenes.",
+    "Sin transferencias",
+    "No hay transferencias para los filtros seleccionados.",
+    "Orden",
+    "Creada por",
+    "DETALLE DE TRANSFERENCIA",
+    "Hay un envío pendiente de aprobación. Debe aprobarse o rechazarse antes de iniciar otra preparación o enviar más cantidades.",
+    "Eliminar",
+    "Iniciar picking",
+    "Ver progreso de preparación",
+    "Enviar resultado de picking",
+    "Resumen de cantidades",
+    "Recogido",
+    "Aprobado / transferido",
+    "Reserva pendiente de liberar o aprobar",
+    "Recogido pendiente de aprobación",
+    "Faltante inicial",
+    "Líneas de transferencia",
+    "Artículo",
+    "Aprobado",
+    "Reserva pendiente",
+    "Por aprobar",
+    "Acción",
+    "Cerrar faltante",
+    "Progreso del picker",
+    "Envíos para aprobación",
+    "Todavía no hay envíos de picking para revisar.",
+    "Enviado por",
+    "Aprobado por",
+    "Rechazado el",
+    "Cantidades incluidas en esta aprobación",
+    "Snapshot del envío",
+    "El servidor no incluyó lines_snapshot en esta respuesta; no se puede reconstruir el contenido histórico de este envío.",
+    "Aprobar y mover inventario",
+    "Motivo de rechazo (opcional)",
+    "Rechazar",
+    "Movimientos entre almacenes",
+    "Transfiere existencias entre almacenes autorizados con registro transaccional e idempotente.",
+    "La transferencia directa está deshabilitada en este recorrido. El endpoint actual mueve inventario inmediatamente y no mantiene mercancía en tránsito ni ofrece recepción/put-away separados. El historial permanece disponible en consulta.",
+    "No se pudieron cargar los movimientos",
+    "Selecciona un almacén",
+    "Ubicación origen",
+    "Busca código de ubicación",
+    "Buscando ubicaciones…",
+    "No hay ubicaciones coincidentes en este almacén.",
+    "Ubicación destino",
+    "Busca por SKU o nombre (mín. 2 caracteres)",
+    "Buscando productos…",
+    "No se encontraron productos.",
+    "Motivo",
+    "Procesando…",
+    "Transferir inventario",
+    "Todos los almacenes autorizados",
+    "Limpiar filtros",
+    "Cargando movimientos",
+    "Sin movimientos",
+    "No hay movimientos que coincidan con los filtros.",
+    "Responsable",
+  ];
 
   it('provides Italian and English catalog entries and preserves Spanish source copy', () => {
     expect(getTranslationCoverage('it', keys).missing).toEqual([]);
