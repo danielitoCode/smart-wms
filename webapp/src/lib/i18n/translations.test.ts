@@ -48,8 +48,8 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(english.total).toBeGreaterThan(0);
 		// Baseline regression guard: every newly introduced literal key must be translated
 		// or explicitly reviewed before it can increase the known gap inventory.
-		expect(italian.missing.length).toBeLessThanOrEqual(432);
-		expect(english.missing.length).toBeLessThanOrEqual(431);
+		expect(italian.missing.length).toBeLessThanOrEqual(385);
+		expect(english.missing.length).toBeLessThanOrEqual(384);
 	});
 
 	it('falls back to source copy for an unknown phrase', () => {
@@ -540,6 +540,65 @@ describe('F1.11 backorders and backorder detail translations — batch 6B', () =
     "Backorder no encontrado",
     "No se encontró el pedido pendiente solicitado.",
   ];
+
+  it('provides Italian and English catalog entries and preserves Spanish source copy', () => {
+    expect(getTranslationCoverage('it', keys).missing).toEqual([]);
+    expect(getTranslationCoverage('en', keys).missing).toEqual([]);
+    for (const key of keys) expect(translate('es', key)).toBe(key);
+  });
+});
+
+
+describe('F1.11 returns/RMA and refunds translations — batch 6C', () => {
+  const keys = [
+    "Anulada",
+    "Autorizar una devolución",
+    "Busca un pedido enviado. El sistema descuenta las cantidades ya autorizadas en otros RMA; Flask vuelve a validar el límite de forma transaccional.",
+    "Buscar pedidos enviados",
+    "Buscar por número o cliente",
+    "Buscar reembolso",
+    "Cargando devoluciones",
+    "Cargando reembolsos",
+    "Consulta administrativa",
+    "Debe realizarse desde el POS. Esta vista solo consulta el registro administrativo y no modifica pagos ni inventario.",
+    "Detalle de nota de crédito",
+    "Detalle del reembolso",
+    "Devoluciones RMA del pedido original",
+    "Ejecución del reembolso",
+    "El historial de recepciones se oculta a usuarios no ADMIN porque el endpoint Flask no aplica warehouse scope.",
+    "El importe almacenado no tiene el signo o valor esperado",
+    "Esta pantalla no emite ni repite reembolsos. La devolución del dinero debe ejecutarse en el POS mediante el flujo de pago correspondiente.",
+    "Estamos consultando las devoluciones registradas.",
+    "Estamos recuperando las notas de crédito y sus líneas.",
+    "Este RMA está anulado. Las operaciones de recepción y anulación permanecen bloqueadas.",
+    "Fecha registrada",
+    "Filtrar por estado",
+    "Importe del crédito",
+    "Inconsistencia del crédito: el importe debe ser negativo y las cantidades de sus líneas también. Verifica el registro en el POS y el libro contable.",
+    "La cantidad máxima se calcula como enviado menos devoluciones RMA no anuladas.",
+    "La consulta de relaciones entre pedidos está limitada a ADMIN porque el endpoint /related no aplica warehouse scope.",
+    "La creación y recepción de RMA está temporalmente limitada a ADMIN: los endpoints Flask actuales no aplican warehouse scope en esas mutaciones ni en la consulta de relaciones.",
+    "La edición de memo requiere el grant fraud en el contrato Flask actual.",
+    "La recepción física requiere ADMIN hasta que Flask aplique aislamiento por almacén en el endpoint receive-return.",
+    "La relación se establece a través del pedido original; no existe un vínculo directo entre esta nota de crédito y una RMA específica.",
+    "La respuesta de creación fue incierta y el backend no ofrece idempotencia para create-rma. No vuelvas a enviar la solicitud en esta sesión; verifica la lista de RMA antes de reintentar tras recargar.",
+    "Las notas de crédito parciales se relacionan con el pedido original. Se muestran juntas para facilitar la conciliación.",
+    "Líneas de la nota de crédito",
+    "Motivo / nota",
+    "No hay líneas en esta nota de crédito",
+    "No hay otros reembolsos registrados para este pedido",
+    "No hay una RMA asociada al pedido original",
+    "No se encontraron reembolsos",
+    "No se pudieron cargar las devoluciones",
+    "No se pudieron cargar los reembolsos",
+    "RMA",
+    "Recepción y stock: receive-return registra la recepción e incrementa inventario en el bin elegido dentro de la misma operación. El backend no ofrece clasificación vendible/dañado/cuarentena ni descarte independiente; no se ejecutan esas decisiones desde esta pantalla.",
+    "Reembolsos del mismo pedido",
+    "Registro administrativo de notas de crédito generadas por el POS.",
+    "Solicitar",
+    "Valor almacenado",
+    "Ya autorizado"
+];
 
   it('provides Italian and English catalog entries and preserves Spanish source copy', () => {
     expect(getTranslationCoverage('it', keys).missing).toEqual([]);
