@@ -70,6 +70,9 @@ import com.tecnotactil.smartwms.feature.shipping.domain.usecase.FulfillShipmentU
 import com.tecnotactil.smartwms.feature.shipping.domain.usecase.LoadShippingOrderUseCase
 import com.tecnotactil.smartwms.feature.shipping.ui.screens.ShippingScreen
 import com.tecnotactil.smartwms.feature.shipping.ui.state.ShippingState
+import com.tecnotactil.smartwms.feature.transfer.domain.usecase.MoveInventoryUseCase
+import com.tecnotactil.smartwms.feature.transfer.ui.screens.TransferScreen
+import com.tecnotactil.smartwms.feature.transfer.ui.state.TransferState
 import com.tecnotactil.smartwms.feature.warehouses.domain.usecase.ListWarehousesUseCase
 import com.tecnotactil.smartwms.feature.warehouses.ui.screens.WarehousePickerScreen
 import com.tecnotactil.smartwms.feature.warehouses.ui.state.WarehousePickerState
@@ -81,6 +84,7 @@ import com.tecnotactil.smartwms.infrastructure.navigation.FloorCountApprovals
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorCycleCount
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorDirectAdjustment
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorHome
+import com.tecnotactil.smartwms.infrastructure.navigation.FloorTransfer
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorInventory
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorPacking
 import com.tecnotactil.smartwms.infrastructure.navigation.FloorPicking
@@ -186,6 +190,7 @@ private fun FloorNavHost(
                     onCycleCount = { backStack.add(FloorCycleCount) },
                     onDirectAdjustment = { backStack.add(FloorDirectAdjustment) },
                     onCountApprovals = { backStack.add(FloorCountApprovals) },
+                    onTransfer = { backStack.add(FloorTransfer) },
                     onLogout = onLogout,
                 )
             }
@@ -347,6 +352,22 @@ private fun FloorNavHost(
                     onBack = { backStack.removeLastOrNull() },
                 )
             }
+            entry<FloorTransfer> {
+                val lookupUc: LookupBarcodeUseCase = koinInject()
+                val moveUc: MoveInventoryUseCase = koinInject()
+                val st = remember(lookupUc, moveUc, outbox, warehouseContext) {
+                    TransferState(
+                        lookupBarcode = lookupUc,
+                        moveInventory = moveUc,
+                        warehouseContext = warehouseContext,
+                        outbox = outbox,
+                    )
+                }
+                TransferScreen(
+                    stateHolder = st,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
         },
     )
 }
@@ -364,6 +385,7 @@ private fun FloorHomeScreen(
     onCycleCount: () -> Unit,
     onDirectAdjustment: () -> Unit,
     onCountApprovals: () -> Unit,
+    onTransfer: () -> Unit,
     onLogout: () -> Unit,
 ) {
     val logout: LogoutUseCase = koinInject()
@@ -416,6 +438,7 @@ private fun FloorHomeScreen(
         Button(onClick = onCycleCount, modifier = Modifier.fillMaxWidth()) { Text("Cycle count") }
         Button(onClick = onDirectAdjustment, modifier = Modifier.fillMaxWidth()) { Text("Ajuste inventario") }
         Button(onClick = onCountApprovals, modifier = Modifier.fillMaxWidth()) { Text("Aprobación conteos") }
+        Button(onClick = onTransfer, modifier = Modifier.fillMaxWidth()) { Text("Movimiento bins") }
         Button(onClick = onReceiving, modifier = Modifier.fillMaxWidth()) { Text("Receiving") }
         Button(onClick = onPutaway, modifier = Modifier.fillMaxWidth()) { Text("Putaway") }
         Button(onClick = onPicking, modifier = Modifier.fillMaxWidth()) { Text("Picking") }
