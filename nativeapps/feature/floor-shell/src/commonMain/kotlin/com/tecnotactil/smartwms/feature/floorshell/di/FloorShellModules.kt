@@ -7,6 +7,7 @@ import com.tecnotactil.smartwms.feature.picking.di.pickingModule
 import com.tecnotactil.smartwms.feature.putaway.di.putawayModule
 import com.tecnotactil.smartwms.feature.receiving.di.receivingModule
 import com.tecnotactil.smartwms.feature.shipping.di.shippingModule
+import com.tecnotactil.smartwms.feature.transfer.di.transferModule
 import com.tecnotactil.smartwms.feature.warehouses.di.warehousesModule
 import org.koin.core.module.Module
 
@@ -23,4 +24,5 @@ val floorShellFeatureModules: List<Module> = listOf(
     packingModule,
     shippingModule,
     inventoryModule,
+    transferModule,
 )
