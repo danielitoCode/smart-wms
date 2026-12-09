@@ -7,7 +7,7 @@ export const gapEs: Record<string, string> = {
 	'Consumer groups': 'Grupos de consumidores',
 	'Imports': 'Importaciones',
 	'Audit log': 'Registro de auditoría',
-	'Items': 'Artículos'
+	'Items': 'Artículos',
   "Connector Registry": "Registro de conectores",
   "Consumer Groups": "Grupos de consumo",
   "Group ID": "ID del grupo",
