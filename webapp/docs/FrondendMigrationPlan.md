@@ -932,3 +932,6 @@ El 100% se alcanza cuando:
 
 
 **Validación F1.11-E — lote 4 (08-12-2026):** el usuario confirmó `translations.test.ts` 12/12, `npm run check` con 0 errores/162 warnings en 67 archivos, suite Vitest completa 245 archivos/1.208 tests y `npm run build` OK. GitHub Actions: 7/7 SUCCESS en el mismo SHA `9c3350531b0314ccb497da950b4e91b731ebe4e0` (Typecheck · Build · Test, auditorías npm/pip, lockfile-check y Secret scan). El lote 4 queda validado; F1.11 continúa IN_PROGRESS y no acredita porcentaje hasta completar el alcance transversal y la cobertura i18n global.
+
+
+**Avance F1.11-E — lote 5: compras, proveedores y clientes (08-12-2026):** revisión de `PurchaseOrdersScreen`, `VendorsScreen` y `CustomersScreen`: 140 claves literales únicas, con 26 faltantes reales tanto en IT como en EN (2 compras, 20 proveedores, 4 clientes). Se añaden las traducciones y una prueba de cobertura por catálogo; los límites de no-regresión bajan a IT 569 / EN 568. La modificación se limita a `webapp/`; sin cambios Flask/Python, permisos ni contratos. **Pendiente validación local y CI**; no se acredita porcentaje ni cobertura global completa.
