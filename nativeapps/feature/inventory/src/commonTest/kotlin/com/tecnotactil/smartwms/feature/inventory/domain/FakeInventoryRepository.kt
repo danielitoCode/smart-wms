@@ -2,6 +2,7 @@ package com.tecnotactil.smartwms.feature.inventory.domain
 
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewAction
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.AdjustmentReviewDecision
+import com.tecnotactil.smartwms.feature.inventory.domain.entity.BinLookup
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountDetail
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountLine
 import com.tecnotactil.smartwms.feature.inventory.domain.entity.CycleCountStatus
@@ -27,6 +28,7 @@ import com.tecnotactil.smartwms.feature.inventory.domain.repository.InventoryRep
  */
 class FakeInventoryRepository : InventoryRepository {
     var lastLookupBarcode: String? = null
+    var lastBinLookupCode: String? = null
     var lastGetItemId: Int? = null
     var lastGetParams: InventoryQuery? = null
     var lastCreateWarehouseId: Int? = null
@@ -42,6 +44,9 @@ class FakeInventoryRepository : InventoryRepository {
 
     var lookupResult: ItemBarcodeLookup = sampleLookup()
     var lookupError: Throwable? = null
+
+    var binLookupResult: BinLookup = sampleBinLookup()
+    var binLookupError: Throwable? = null
 
     var itemInventoryResult: InventoryPage = samplePage()
     var itemInventoryError: Throwable? = null
@@ -71,6 +76,12 @@ class FakeInventoryRepository : InventoryRepository {
         lastLookupBarcode = barcode
         lookupError?.let { throw it }
         return lookupResult
+    }
+
+    override suspend fun lookupBin(barcodeOrCode: String): BinLookup {
+        lastBinLookupCode = barcodeOrCode
+        binLookupError?.let { throw it }
+        return binLookupResult
     }
 
     override suspend fun getOverview(params: InventoryQuery): InventoryPage {
@@ -136,6 +147,19 @@ class FakeInventoryRepository : InventoryRepository {
     }
 
     companion object {
+        fun sampleBinLookup(
+            binId: Int = 7,
+            warehouseId: Int = 1,
+            binCode: String = "A-01-01",
+        ): BinLookup = BinLookup(
+            binId = binId,
+            warehouseId = warehouseId,
+            binCode = binCode,
+            binBarcode = "BIN-$binCode",
+            binType = "STORAGE",
+            zoneName = "Zone A",
+        )
+
         fun sampleLookup(
             itemId: Int = 42,
             sku: String = "SKU-42",
