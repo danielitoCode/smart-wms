@@ -706,3 +706,86 @@ describe('F1.11 transfer orders and inter-warehouse transfers translations — b
     for (const key of keys) expect(translate('es', key)).toBe(key);
   });
 });
+
+
+describe('F1.11 API tokens and integration platform translations — batch 6E', () => {
+  const keys = [
+    "La rotación invalida el secreto anterior. ¿Continuar?",
+    "La revocación impedirá usar este token. Esta acción no se puede deshacer. ¿Continuar?",
+    "La eliminación borra permanentemente el registro del token. ¿Continuar?",
+    "Emisión, rotación, revocación y control de scopes.",
+    "Nuevo token",
+    "Secreto generado — solo se muestra esta vez",
+    "Cópialo y guárdalo ahora. No puede recuperarse desde el listado; si lo pierdes tendrás que rotar el token.",
+    "Ya lo he guardado · Ocultar",
+    "Crear token",
+    "Expira el (opcional)",
+    "Almacenes autorizados",
+    "Sin almacenes seleccionados, el token no tendrá acceso a ningún almacén.",
+    "No hay almacenes disponibles.",
+    "Tipos de evento",
+    "Lista permitida para eventos salientes.",
+    "Endpoints salientes",
+    "Selecciona al menos un endpoint o configura un origen y recursos entrantes.",
+    "Permisos entrantes",
+    "Ninguno (token solo saliente)",
+    "El origen y los recursos entrantes deben configurarse juntos.",
+    "Permitir mapping overrides",
+    "Cargando tokens",
+    "Estamos consultando los tokens de integración.",
+    "Sin tokens",
+    "No hay tokens registrados.",
+    "Eventos / Endpoints",
+    "Origen entrante",
+    "Expiración",
+    "Rotación",
+    "Último uso",
+    "Rotar",
+    "Canales de integración y su estado operativo.",
+    "Nuevo canal",
+    "No se pudieron cargar los canales",
+    "Crear",
+    "Cargando canales",
+    "Estamos recuperando los canales de integración.",
+    "Sin canales",
+    "Todavía no hay canales de integración registrados.",
+    "Nuevo grupo",
+    "No se pudo cargar la configuración",
+    "Cargando conectores",
+    "Estamos recuperando conectores y consumer groups.",
+    "Nuevo conector",
+    "Sin conectores",
+    "Sin consumer groups",
+    "No hay grupos de consumo registrados.",
+    "Editar conector",
+    "No se pudieron cargar los conectores",
+    "Estamos recuperando la configuración de integración.",
+    "Webhooks de notificación operativa.",
+    "Nueva notificación",
+    "No se pudieron cargar las notificaciones",
+    "URL",
+    "Cargando notificaciones",
+    "Estamos recuperando las notificaciones.",
+    "Sin notificaciones",
+    "No hay notificaciones para mostrar.",
+    "Probar",
+    "No se pudieron cargar las suscripciones",
+    "Cargando webhooks",
+    "Estamos recuperando las suscripciones webhook.",
+    "Sin suscripciones",
+    "No hay suscripciones webhook registradas.",
+    "El lote supera el límite de seguridad. Confirma explícitamente para reintentarlo.",
+  ];
+
+  it('provides Italian and English catalog entries and preserves Spanish source copy', () => {
+    expect(getTranslationCoverage('it', keys).missing).toEqual([]);
+    expect(getTranslationCoverage('en', keys).missing).toEqual([]);
+    for (const key of keys) expect(translate('es', key)).toBe(key);
+  });
+
+  it('translates English-origin connector labels in Spanish', () => {
+    expect(translate('es', 'Connector Registry')).toBe('Registro de conectores');
+    expect(translate('es', 'Consumer Groups')).toBe('Grupos de consumo');
+    expect(translate('es', 'Group ID')).toBe('ID del grupo');
+  });
+});
