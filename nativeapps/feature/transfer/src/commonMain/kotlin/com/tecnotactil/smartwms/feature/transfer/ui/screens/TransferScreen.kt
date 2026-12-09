@@ -27,7 +27,7 @@ fun TransferScreen(
     onBack: () -> Unit = {},
 ) {
     val ui by stateHolder.state.collectAsState()
-    val busy = ui.lookingUp || ui.submitting
+    val busy = ui.lookingUp || ui.lookingUpDest || ui.submitting
 
     Column(
         modifier = Modifier
@@ -60,7 +60,7 @@ fun TransferScreen(
             Text(if (ui.lookingUp) "Buscando…" else "Buscar item")
         }
 
-        if (ui.lookingUp) {
+        if (ui.lookingUp || ui.lookingUpDest) {
             CircularProgressIndicator()
         }
 
@@ -99,13 +99,28 @@ fun TransferScreen(
             }
 
             OutlinedTextField(
-                value = ui.toBinIdInput,
-                onValueChange = stateHolder::onToBinIdChange,
-                label = { Text("Bin destino (id)") },
+                value = ui.toBinScan,
+                onValueChange = stateHolder::onToBinScanChange,
+                label = { Text("Bin destino (código / barcode / id)") },
                 singleLine = true,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth(),
             )
+            Button(
+                onClick = stateHolder::lookupDestBin,
+                enabled = !busy && ui.toBinScan.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (ui.lookingUpDest) "Resolviendo…" else "Resolver destino")
+            }
+            ui.toBinId?.let { id ->
+                Text(
+                    "Destino: ${ui.toBinCode ?: ""} · id $id",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
             OutlinedTextField(
                 value = ui.quantityInput,
                 onValueChange = stateHolder::onQuantityChange,
@@ -133,7 +148,7 @@ fun TransferScreen(
 
             Button(
                 onClick = stateHolder::submit,
-                enabled = !busy,
+                enabled = !busy && ui.toBinId != null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(if (ui.submitting) "Moviendo…" else "Mover")
