@@ -105,6 +105,15 @@ describe('purchaseOrdersState warehouse ownership', () => {
     expect(state.error).toMatch(/otro almacén|almacén activo/i);
   });
 
+  it('keeps the order visible but rejects receipt history from another warehouse', async () => {
+    deps.receipts.execute.mockResolvedValueOnce([{ receiptId: 4, warehouseId: 2 }]);
+    const state = createPurchaseOrdersState();
+    expect(await state.detail(4)).toBe(true);
+    expect(state.selected).toMatchObject({ poId: 4, warehouseId: 1 });
+    expect(state.receipts).toEqual([]);
+    expect(state.receiptsError).toMatch(/otro almacén/i);
+  });
+
   it('blocks mutations when the selected order is not owned by the active warehouse', async () => {
     const state = createPurchaseOrdersState();
     await state.detail(10);
