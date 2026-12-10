@@ -22,6 +22,16 @@ function collectLiteralTranslationKeys(root: string): string[] {
 
 const sourceKeys = collectLiteralTranslationKeys(join(process.cwd(), 'src'));
 
+/**
+ * Only genuinely canonical, user-facing terms may be exempted from translation.
+ * Each exception must explain why the source label is intentionally retained.
+ * Keep this list empty unless the term and its rendered usage have been reviewed.
+ */
+const COVERAGE_EXCEPTIONS: Record<'it' | 'en', Record<string, string>> = {
+	it: {},
+	en: {}
+};
+
 describe('Smart WMS interface translations (F0.5)', () => {
 	it('uses Italian as the primary interface language', () => {
 		expect(translate('it', 'Recepción')).toBe('Ricevimento');
@@ -40,23 +50,37 @@ describe('Smart WMS interface translations (F0.5)', () => {
 		expect(es.missing).toEqual([]);
 	});
 
-	it('reports IT/EN catalog coverage for every literal t() call', () => {
-		const italian = getTranslationCoverage('it', sourceKeys);
-		const english = getTranslationCoverage('en', sourceKeys);
-		console.log('F1_11_I18N_RESIDUAL_AUDIT', JSON.stringify({
-			totalSourceKeys: sourceKeys.length,
-			italian: { missingCount: italian.missing.length, missingKeys: italian.missing },
-			english: { missingCount: english.missing.length, missingKeys: english.missing }
-		}, null, 2));
-		// Core catalog must stay complete; gaps are filled via gapTranslations modules.
-		expect(italian.total).toBeGreaterThan(0);
-		expect(english.total).toBeGreaterThan(0);
-		// Baseline regression guard: every newly introduced literal key must be translated
-		// or explicitly reviewed before it can increase the known gap inventory.
-		expect(italian.missing.length).toBeLessThanOrEqual(205);
-		expect(english.missing.length).toBeLessThanOrEqual(204);
-	});
+	it('requires zero untranslated literal interface keys, except reviewed canonical terms', () => {
+		const coverage = {
+			it: getTranslationCoverage('it', sourceKeys),
+			en: getTranslationCoverage('en', sourceKeys)
+		};
 
+		for (const locale of ['it', 'en'] as const) {
+			const exceptions = COVERAGE_EXCEPTIONS[locale];
+			const staleExceptions = Object.keys(exceptions).filter((key) => !sourceKeys.includes(key));
+			const invalidExceptions = Object.entries(exceptions)
+				.filter(([key, reason]) => !reason.trim() || translate(locale, key) !== key)
+				.map(([key]) => key);
+			const untranslated = coverage[locale].missing.filter((key) => !(key in exceptions));
+
+			expect(
+				staleExceptions,
+				`[${locale}] exception keys must still be used by a literal t() call`
+			).toEqual([]);
+			expect(
+				invalidExceptions,
+				`[${locale}] exceptions need a reason and must intentionally retain the source label`
+			).toEqual([]);
+			expect(
+				untranslated,
+				`[${locale}] visible literal keys without a translation (add a justified exception only for canonical terms)`
+			).toEqual([]);
+		}
+
+		expect(coverage.it.total).toBeGreaterThan(0);
+		expect(coverage.en.total).toBeGreaterThan(0);
+	});
 	it('falls back to source copy for an unknown phrase', () => {
 		expect(translate('it', 'Unmapped backend status')).toBe('Unmapped backend status');
 	});
