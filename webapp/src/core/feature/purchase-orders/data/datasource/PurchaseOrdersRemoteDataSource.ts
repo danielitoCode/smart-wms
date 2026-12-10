@@ -11,7 +11,7 @@ export class PurchaseOrdersRemoteDataSource {
     dateTo?: string; page?: number; perPage?: number; includeArchived?: boolean;
   } = {}, signal?: AbortSignal): Promise<PurchaseOrderListDto> {
     return this.api.get<PurchaseOrderListDto>('/api/admin/purchase-orders', {
-      signal,
+      ...(signal ? { signal } : {}),
       query: {
         page: params.page ?? 1,
         per_page: params.perPage ?? 50,
@@ -26,15 +26,15 @@ export class PurchaseOrdersRemoteDataSource {
   }
 
   detail(id: number, signal?: AbortSignal): Promise<PurchaseOrderDetailDto> {
-    return this.api.get<PurchaseOrderDetailDto>(`/api/admin/purchase-orders/${id}`, { signal });
+    return this.api.get<PurchaseOrderDetailDto>(`/api/admin/purchase-orders/${id}`, signal ? { signal } : undefined);
   }
 
   create(body: Record<string, unknown>, signal?: AbortSignal): Promise<PurchaseOrderDetailDto> {
-    return this.api.post<PurchaseOrderDetailDto>('/api/admin/purchase-orders', body, { signal });
+    return this.api.post<PurchaseOrderDetailDto>('/api/admin/purchase-orders', body, signal ? { signal } : undefined);
   }
 
   async update(id: number, body: Record<string, unknown>, signal?: AbortSignal): Promise<void> {
-    await this.api.put(`/api/admin/purchase-orders/${id}`, body, { signal });
+    await this.api.put(`/api/admin/purchase-orders/${id}`, body, signal ? { signal } : undefined);
   }
 
   async addLine(id: number, body: Record<string, unknown>, signal?: AbortSignal): Promise<void> {
@@ -43,7 +43,7 @@ export class PurchaseOrdersRemoteDataSource {
 
   async updateLine(id: number, lineId: number, quantityOrdered: number, signal?: AbortSignal): Promise<void> {
     await this.api.request(`/api/admin/purchase-orders/${id}/lines/${lineId}`, {
-      method: 'PATCH', body: { quantity_ordered: quantityOrdered }, signal
+      method: 'PATCH', body: { quantity_ordered: quantityOrdered }, ...(signal ? { signal } : {})
     });
   }
 
@@ -56,7 +56,7 @@ export class PurchaseOrdersRemoteDataSource {
   }
 
   async close(id: number, signal?: AbortSignal): Promise<void> {
-    await this.api.post(`/api/admin/purchase-orders/${id}/close`, undefined, { signal });
+    await this.api.post(`/api/admin/purchase-orders/${id}/close`, undefined, signal ? { signal } : undefined);
   }
 
   async reopen(id: number, signal?: AbortSignal): Promise<void> {
