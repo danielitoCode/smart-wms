@@ -83,7 +83,7 @@ test.describe('F1.4-B — gestión de usuarios y ciclo de vida de grants', () =>
 
 		await row.locator('.row-actions button').first().click();
 		await expect(form).toBeVisible();
-		await expect(form.getByText(/ADMIN ha accesso completo|ADMIN tiene acceso completo|ADMIN has full access/i)).toBeVisible();
+		await expect(form.getByText(/ADMIN dispone di accesso completo|ADMIN ha accesso completo|ADMIN tiene acceso completo|ADMIN has full access/i)).toBeVisible();
 		await form.locator('.form-grid select').selectOption('USER');
 		await form.locator('button[type="submit"]').click();
 		await expect(form).toHaveCount(0, { timeout: 10_000 });
