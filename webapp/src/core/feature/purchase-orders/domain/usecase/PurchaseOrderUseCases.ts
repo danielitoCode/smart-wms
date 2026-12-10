@@ -29,13 +29,14 @@ export class ListPurchaseOrdersUseCase {
     if (input.dateFrom && input.dateTo && input.dateFrom > input.dateTo) {
       throw new Error('dateFrom cannot be after dateTo');
     }
-    return this.repository.list({ ...input, search: input.search?.trim() || undefined }, signal);
+    const params = { ...input, search: input.search?.trim() || undefined };
+    return signal ? this.repository.list(params, signal) : this.repository.list(params);
   }
 }
 
 export class GetPurchaseOrderUseCase {
   constructor(private readonly repository: PurchaseOrdersRepository) {}
-  execute(id: number, signal?: AbortSignal) { assertId(id, 'purchaseOrderId'); return this.repository.detail(id, signal); }
+  execute(id: number, signal?: AbortSignal) { assertId(id, 'purchaseOrderId'); return signal ? this.repository.detail(id, signal) : this.repository.detail(id); }
 }
 
 export class CreatePurchaseOrderUseCase {
@@ -52,7 +53,8 @@ export class CreatePurchaseOrderUseCase {
       if (itemIds.has(line.itemId)) throw new Error(`duplicate itemId: ${line.itemId}`);
       itemIds.add(line.itemId);
     }
-    return this.repository.create({ ...input, poNumber: input.poNumber.trim() }, signal);
+    const normalized = { ...input, poNumber: input.poNumber.trim() };
+    return signal ? this.repository.create(normalized, signal) : this.repository.create(normalized);
   }
 }
 
@@ -62,7 +64,7 @@ export class UpdatePurchaseOrderUseCase {
     assertId(id, 'purchaseOrderId');
     if (!Object.keys(input).length) throw new Error('At least one purchase order field is required');
     if (input.poNumber !== undefined && !input.poNumber.trim()) throw new Error('poNumber is required');
-    return this.repository.update(id, input, signal);
+    return signal ? this.repository.update(id, input, signal) : this.repository.update(id, input);
   }
 }
 
@@ -71,7 +73,7 @@ export class AddPurchaseOrderLineUseCase {
   execute(id: number, input: AddPurchaseOrderLine, signal?: AbortSignal) {
     assertId(id, 'purchaseOrderId'); assertId(input.itemId, 'itemId');
     assertQuantity(input.quantityOrdered); assertUnitCost(input.unitCost);
-    return this.repository.addLine(id, input, signal);
+    return signal ? this.repository.addLine(id, input, signal) : this.repository.addLine(id, input);
   }
 }
 
@@ -79,7 +81,7 @@ export class UpdatePurchaseOrderLineUseCase {
   constructor(private readonly repository: PurchaseOrdersRepository) {}
   execute(id: number, lineId: number, input: UpdatePurchaseOrderLine, signal?: AbortSignal) {
     assertId(id, 'purchaseOrderId'); assertId(lineId, 'poLineId'); assertQuantity(input.quantityOrdered);
-    return this.repository.updateLine(id, lineId, input, signal);
+    return signal ? this.repository.updateLine(id, lineId, input, signal) : this.repository.updateLine(id, lineId, input);
   }
 }
 
@@ -87,21 +89,21 @@ export class DeletePurchaseOrderLineUseCase {
   constructor(private readonly repository: PurchaseOrdersRepository) {}
   execute(id: number, lineId: number, signal?: AbortSignal) {
     assertId(id, 'purchaseOrderId'); assertId(lineId, 'poLineId');
-    return this.repository.deleteLine(id, lineId, signal);
+    return signal ? this.repository.deleteLine(id, lineId, signal) : this.repository.deleteLine(id, lineId);
   }
 }
 
 export class ListPurchaseOrderReceiptsUseCase {
   constructor(private readonly repository: PurchaseOrdersRepository) {}
-  execute(id: number, signal?: AbortSignal) { assertId(id, 'purchaseOrderId'); return this.repository.listReceipts(id, signal); }
+  execute(id: number, signal?: AbortSignal) { assertId(id, 'purchaseOrderId'); return signal ? this.repository.listReceipts(id, signal) : this.repository.listReceipts(id); }
 }
 
 export class ClosePurchaseOrderUseCase {
   constructor(private readonly repository: PurchaseOrdersRepository) {}
-  execute(id: number, signal?: AbortSignal) { assertId(id, 'purchaseOrderId'); return this.repository.close(id, signal); }
+  execute(id: number, signal?: AbortSignal) { assertId(id, 'purchaseOrderId'); return signal ? this.repository.close(id, signal) : this.repository.close(id); }
 }
 
 export class ReopenPurchaseOrderUseCase {
   constructor(private readonly repository: PurchaseOrdersRepository) {}
-  execute(id: number, signal?: AbortSignal) { assertId(id, 'purchaseOrderId'); return this.repository.reopen(id, signal); }
+  execute(id: number, signal?: AbortSignal) { assertId(id, 'purchaseOrderId'); return signal ? this.repository.reopen(id, signal) : this.repository.reopen(id); }
 }
