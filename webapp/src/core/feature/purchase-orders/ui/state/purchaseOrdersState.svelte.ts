@@ -106,12 +106,18 @@ export function createPurchaseOrdersState() {
       if (!isCurrent(scope, activeId) || requestId !== detailRequestId) return false;
       if (result.warehouseId !== activeId) throw new Error('La orden no pertenece al almacén activo.');
       selected = result;
-      const history = await dependencies.receipts.execute(id, scope.signal);
-      if (!isCurrent(scope, activeId) || requestId !== detailRequestId) return false;
-      if (history.some(receipt => receipt.warehouseId !== activeId)) {
-        throw new Error('El historial contiene recepciones de otro almacén.');
+      try {
+        const history = await dependencies.receipts.execute(id, scope.signal);
+        if (!isCurrent(scope, activeId) || requestId !== detailRequestId) return false;
+        if (history.some(receipt => receipt.warehouseId !== activeId)) {
+          throw new Error('El historial contiene recepciones de otro almacén.');
+        }
+        receipts = history;
+      } catch (cause) {
+        if (!isCurrent(scope, activeId) || requestId !== detailRequestId) return false;
+        receipts = [];
+        receiptsError = toUserMessage(cause, 'No se pudo cargar el historial de recepciones');
       }
-      receipts = history;
       return true;
     } catch (cause) {
       if (!isCurrent(scope, activeId) || requestId !== detailRequestId) return false;
@@ -170,7 +176,11 @@ export function createPurchaseOrdersState() {
       error = toUserMessage(cause, 'Selecciona un almacén autorizado.');
       return false;
     }
-    return perform(signal => dependencies.create.execute(input, signal), 'No se pudo crear la orden');
+    const activeId = requireActiveWarehouse();
+    return perform(async signal => {
+      const created = await dependencies.create.execute(input, signal);
+      if (created.warehouseId !== activeId) throw new Error('La orden creada no pertenece al almacén activo.');
+    }, 'No se pudo crear la orden');
   }
   async function update(id: number, input: UpdatePurchaseOrder) {
     return perform(signal => dependencies.update.execute(id, input, signal), 'No se pudo actualizar la orden', id);
