@@ -712,10 +712,6 @@ Los pesos por recorrido suman 43%. Cada recorrido se desglosa en la matriz de op
 **Registro de ejecución R0 (10-12-2026):** iniciado el Lote 1 de Purchase Orders para cerrar su integración con el contexto de almacén compartido. La implementación propaga `AbortSignal` por las capas de datos, valida la propiedad del almacén en listados/detalles/recibos/mutaciones y limpia el detalle al cambiar de almacén. SHA de implementación: `c6256b001d8779429d582f8227107703cbab1646`. **Estado: IMPLEMENTED_PENDING_LOCAL_VALIDATION**; pendiente de Vitest, check, build, E2E aplicables y CI sobre el SHA definitivo. No se acredita porcentaje ni se cierra R0. Evidencia: [R0-Platform-Contracts.md](./R0-Platform-Contracts.md), sección 0.1.
 
 
-- [ ] Roles, grants, permisos por ruta y acción.
-- [ ] Perfil, contexto de usuario y restricciones por almacén.
-- [ ] Paridad de denegaciones y redirecciones frente a React.
-
 **F2.1 — R1 Catálogos y datos maestros (4%)**
 - [ ] Inventario de entidades, listados, detalle y búsqueda.
 - [ ] Crear/editar/activar/desactivar según contratos reales.
