@@ -4,7 +4,7 @@ const authTimeout = 15_000;
 
 async function loginAsAdmin(page: Page) {
 	await page.goto('/login', { waitUntil: 'domcontentloaded' });
-	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready');
+	await expect(page.locator('html')).toHaveAttribute('data-app-state', 'ready', { timeout: authTimeout });
 	await page.locator('#login-username').fill('admin');
 	await page.locator('#login-password').fill('admin');
 	const submit = page.getByRole('main').getByRole('button');
