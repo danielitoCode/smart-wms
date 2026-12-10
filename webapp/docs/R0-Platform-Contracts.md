@@ -4,12 +4,29 @@
 - **Fecha de revisión:** 2026-11-19
 - **Rama:** `svelte-webapp`
 - **Alcance:** frontend `webapp/`, frontend React `admin/` y contratos Flask `api/`.
-- **Último commit de código de esta intervención:** `21782ec3a5908cb7640525504dbb510f905ba512`
+- **Último commit de código de esta intervención:** `c6256b001d8779429d582f8227107703cbab1646`
 - **Regla:** no se modificó Flask ni se cambió la semántica de autorización del servidor.
 
 Este documento registra evidencia comprobada y cambios realizados para R0. No certifica todavía el cierre del recorrido completo.
 
 Auditoría ampliada de rutas React/Svelte, llamadas HTTP, mutaciones y warehouse scope: [R0-Routes-Authorization-Warehouse-Audit.md](./R0-Routes-Authorization-Warehouse-Audit.md). Se encontraron brechas críticas de aislamiento en inventory, picking active-batch, Purchase Orders y varias mutaciones de Sales Orders; discrepancias de grants en datos maestros y mutaciones operativas sin enforcement general de allowed_functions. R0 permanece abierto.
+
+---
+
+## 0.1 Actualización R0 — Lote 1: Purchase Orders y contexto de almacén (10-12-2026)
+
+- **Estado:** `IMPLEMENTED_PENDING_LOCAL_VALIDATION`.
+- **SHA de implementación:** `c6256b001d8779429d582f8227107703cbab1646`.
+- **Archivos:** estado y pantalla de Purchase Orders; casos de uso, contrato de repositorio, repositorio y datasource; pruebas unitarias del estado y datasource.
+- La pantalla vuelve a consultar al cambiar el almacén activo y cierra el formulario/detalle anterior.
+- El estado consume `WarehouseSelectionState.requireWarehouseId()` y `beginScopedRequest()`; rechaza listados, detalles y recibos cuya entidad devuelta no corresponda al almacén activo.
+- Las operaciones de creación/edición/líneas/cierre/reapertura exigen contexto vigente y orden seleccionada perteneciente al almacén activo. La creación exige que el payload use el almacén activo.
+- Los `AbortSignal` se propagan por UseCase → Repository → RemoteDataSource → `ApiClient`; el cambio de almacén invalida y aborta solicitudes pendientes, y las respuestas tardías no actualizan la UI.
+- Se añadieron pruebas de propiedad de almacén, respuestas tardías, cancelación, detalle/recibos fuera de contexto y bloqueo de mutaciones.
+- **Pendiente:** el usuario debe ejecutar pruebas focalizadas, suite Vitest completa, `npm run check`, `npm run build` y E2E aplicables; después se verificará CI sobre el SHA exacto. No se declara todavía validación ni cierre.
+- **Límite de seguridad:** abortar una petición desde el navegador no garantiza que Flask no haya procesado ya una mutación. El aislamiento y autorización server-side siguen siendo responsabilidad de Flask. No se modificó backend ni se inventó un contrato nuevo.
+
+Esta actualización corrige la vigencia de los hallazgos históricos sobre Purchase Orders: F1.8 había documentado la invalidación de detalle/receipts, pero la implementación auditada en el HEAD de inicio de R0 no tenía integración directa con el contexto compartido ni propagación de señales de cancelación a través de toda la capa de datos. El hallazgo queda actualizado con el cambio de este lote; el resto de la auditoría R0 permanece abierto.
 
 ---
 
