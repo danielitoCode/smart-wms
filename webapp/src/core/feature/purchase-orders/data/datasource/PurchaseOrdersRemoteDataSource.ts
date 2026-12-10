@@ -9,8 +9,9 @@ export class PurchaseOrdersRemoteDataSource {
   async list(params: {
     warehouseId?: number | null; search?: string; status?: string; dateFrom?: string;
     dateTo?: string; page?: number; perPage?: number; includeArchived?: boolean;
-  } = {}): Promise<PurchaseOrderListDto> {
+  } = {}, signal?: AbortSignal): Promise<PurchaseOrderListDto> {
     return this.api.get<PurchaseOrderListDto>('/api/admin/purchase-orders', {
+      signal,
       query: {
         page: params.page ?? 1,
         per_page: params.perPage ?? 50,
@@ -24,41 +25,41 @@ export class PurchaseOrdersRemoteDataSource {
     });
   }
 
-  detail(id: number): Promise<PurchaseOrderDetailDto> {
-    return this.api.get<PurchaseOrderDetailDto>(`/api/admin/purchase-orders/${id}`);
+  detail(id: number, signal?: AbortSignal): Promise<PurchaseOrderDetailDto> {
+    return this.api.get<PurchaseOrderDetailDto>(`/api/admin/purchase-orders/${id}`, { signal });
   }
 
-  create(body: Record<string, unknown>): Promise<PurchaseOrderDetailDto> {
-    return this.api.post<PurchaseOrderDetailDto>('/api/admin/purchase-orders', body);
+  create(body: Record<string, unknown>, signal?: AbortSignal): Promise<PurchaseOrderDetailDto> {
+    return this.api.post<PurchaseOrderDetailDto>('/api/admin/purchase-orders', body, { signal });
   }
 
-  async update(id: number, body: Record<string, unknown>): Promise<void> {
-    await this.api.put(`/api/admin/purchase-orders/${id}`, body);
+  async update(id: number, body: Record<string, unknown>, signal?: AbortSignal): Promise<void> {
+    await this.api.put(`/api/admin/purchase-orders/${id}`, body, { signal });
   }
 
-  async addLine(id: number, body: Record<string, unknown>): Promise<void> {
-    await this.api.post(`/api/admin/purchase-orders/${id}/lines`, body);
+  async addLine(id: number, body: Record<string, unknown>, signal?: AbortSignal): Promise<void> {
+    await this.api.post(`/api/admin/purchase-orders/${id}/lines`, body, { signal });
   }
 
-  async updateLine(id: number, lineId: number, quantityOrdered: number): Promise<void> {
+  async updateLine(id: number, lineId: number, quantityOrdered: number, signal?: AbortSignal): Promise<void> {
     await this.api.request(`/api/admin/purchase-orders/${id}/lines/${lineId}`, {
-      method: 'PATCH', body: { quantity_ordered: quantityOrdered }
+      method: 'PATCH', body: { quantity_ordered: quantityOrdered }, signal
     });
   }
 
-  async deleteLine(id: number, lineId: number): Promise<void> {
-    await this.api.delete(`/api/admin/purchase-orders/${id}/lines/${lineId}`);
+  async deleteLine(id: number, lineId: number, signal?: AbortSignal): Promise<void> {
+    await this.api.delete(`/api/admin/purchase-orders/${id}/lines/${lineId}`, { signal });
   }
 
-  async listReceipts(id: number): Promise<PurchaseOrderReceiptsDto> {
-    return this.api.get<PurchaseOrderReceiptsDto>(`/api/admin/purchase-orders/${id}/receipts`);
+  async listReceipts(id: number, signal?: AbortSignal): Promise<PurchaseOrderReceiptsDto> {
+    return this.api.get<PurchaseOrderReceiptsDto>(`/api/admin/purchase-orders/${id}/receipts`, { signal });
   }
 
-  async close(id: number): Promise<void> {
-    await this.api.post(`/api/admin/purchase-orders/${id}/close`);
+  async close(id: number, signal?: AbortSignal): Promise<void> {
+    await this.api.post(`/api/admin/purchase-orders/${id}/close`, undefined, { signal });
   }
 
-  async reopen(id: number): Promise<void> {
-    await this.api.post(`/api/admin/purchase-orders/${id}/reopen`);
+  async reopen(id: number, signal?: AbortSignal): Promise<void> {
+    await this.api.post(`/api/admin/purchase-orders/${id}/reopen`, undefined, { signal });
   }
 }
