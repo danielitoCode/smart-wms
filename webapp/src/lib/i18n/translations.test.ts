@@ -43,6 +43,11 @@ describe('Smart WMS interface translations (F0.5)', () => {
 	it('reports IT/EN catalog coverage for every literal t() call', () => {
 		const italian = getTranslationCoverage('it', sourceKeys);
 		const english = getTranslationCoverage('en', sourceKeys);
+		console.log('F1_11_I18N_RESIDUAL_AUDIT', JSON.stringify({
+			totalSourceKeys: sourceKeys.length,
+			italian: { missingCount: italian.missing.length, missingKeys: italian.missing },
+			english: { missingCount: english.missing.length, missingKeys: english.missing }
+		}, null, 2));
 		// Core catalog must stay complete; gaps are filled via gapTranslations modules.
 		expect(italian.total).toBeGreaterThan(0);
 		expect(english.total).toBeGreaterThan(0);
