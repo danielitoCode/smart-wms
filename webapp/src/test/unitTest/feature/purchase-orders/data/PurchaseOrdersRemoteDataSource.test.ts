@@ -37,3 +37,16 @@ describe('PurchaseOrdersRemoteDataSource', () => {
     });
   });
 });
+
+describe('PurchaseOrdersRemoteDataSource cancellation', () => {
+  it('forwards the active warehouse request signal to list and mutation endpoints', async () => {
+    const get = vi.fn().mockResolvedValue({ purchase_orders: [], total: 0, page: 1, per_page: 50, pages: 1 });
+    const post = vi.fn().mockResolvedValue({});
+    const source = new PurchaseOrdersRemoteDataSource({ get, post } as unknown as ApiClient);
+    const controller = new AbortController();
+    await source.list({ warehouseId: 4 }, controller.signal);
+    await source.close(12, controller.signal);
+    expect(get).toHaveBeenCalledWith('/api/admin/purchase-orders', expect.objectContaining({ signal: controller.signal }));
+    expect(post).toHaveBeenCalledWith('/api/admin/purchase-orders/12/close', undefined, { signal: controller.signal });
+  });
+});
