@@ -1,13 +1,14 @@
 <script lang="ts">
 	import UiStatePanel from '#lib/components/UiStatePanel.svelte';
-  import { onMount, getContext } from 'svelte';
+  import { getContext } from 'svelte';
   import { page as route } from '$app/state';
   import type { I18nState } from '../../../../../lib/i18n/i18n.svelte';
   import { createPurchaseOrdersState } from '../state/purchaseOrdersState.svelte';
   import type { CreatePurchaseOrder, CreatePurchaseOrderLine, UpdatePurchaseOrder } from '../../domain/entity/PurchaseOrder';
+  import type { WarehouseSelectionState } from '../../../warehouses/ui/state/warehouseSelectionState.svelte';
 
   const i18n = getContext<I18nState>('i18n');
-  const selection = getContext<{ warehouseId: number | null }>('warehouseSelection');
+  const selection = getContext<WarehouseSelectionState>('warehouseSelection');
   const vm = createPurchaseOrdersState();
 
   let createOpen = $state(false);
@@ -23,9 +24,16 @@
   let newLine = $state({ itemId: '', quantity: '1', unitCost: '' });
   let quantityEdits = $state<Record<number, string>>({});
 
-  onMount(() => {
-    vm.setFilter('search', route.url.searchParams.get('q') ?? '');
-    void vm.load(selection?.warehouseId ?? null);
+  vm.setFilter('search', route.url.searchParams.get('q') ?? '');
+  let lastWarehouseId: number | null | undefined = undefined;
+  $effect(() => {
+    const warehouseId = selection?.warehouseId ?? null;
+    if (lastWarehouseId !== warehouseId) {
+      lastWarehouseId = warehouseId;
+      createOpen = false;
+      vm.clearSelected();
+      void vm.load(warehouseId);
+    }
   });
 
   function resetCreate() {
@@ -50,7 +58,10 @@
   }
 
   async function openDetail(id: number) {
+    const requestedWarehouseId = selection?.warehouseId ?? null;
+    if (requestedWarehouseId == null) return;
     await vm.detail(id);
+    if (selection?.warehouseId !== requestedWarehouseId) return;
     if (vm.selected) {
       editHeader = {
         poNumber: vm.selected.poNumber, vendorName: vm.selected.vendorName ?? '',
@@ -117,8 +128,12 @@
   <header class="page-header">
     <div><p class="eyebrow">SMART WMS · COMPRAS</p><h1>{i18n.t('Órdenes de compra')}</h1>
       <p>{i18n.t('Planifica pedidos, controla cantidades pendientes y consulta sus recepciones.')}</p></div>
-    <button class="primary" onclick={() => createOpen = !createOpen}>{i18n.t('Nueva orden')}</button>
+    <button class="primary" disabled={!selection?.warehouseId} onclick={() => createOpen = !createOpen}>{i18n.t('Nueva orden')}</button>
   </header>
+
+  {#if !selection?.warehouseId}
+    <UiStatePanel kind="empty" title={i18n.t('Selecciona un almacén')} message={i18n.t('Las órdenes de compra solo se consultan y gestionan para el almacén activo.')} />
+  {/if}
 
   {#if vm.error}<UiStatePanel kind="error" title={i18n.t('No se pudieron cargar las órdenes de compra')} message={vm.error ?? ''} />{/if}
 
@@ -178,7 +193,7 @@
     </div>
   {/if}
 
-  {#if vm.selected}
+  {#if vm.selected && vm.selected.warehouseId === selection?.warehouseId}
     <section class="panel detail">
       <div class="detail-heading"><div><p class="eyebrow">{i18n.t('DETALLE DE ORDEN')}</p><h2>{vm.selected.poNumber}</h2>
         <p class="muted">{vm.selected.vendorName ?? '—'} · {vm.selected.status} · WH {vm.selected.warehouseId}</p></div>
@@ -189,7 +204,7 @@
           <label>{i18n.t('Proveedor')}<input bind:value={editHeader.vendorName} /></label>
           <label>{i18n.t('Fecha prevista')}<input type="date" bind:value={editHeader.expectedDate} /></label>
           <label>{i18n.t('Notas')}<input bind:value={editHeader.notes} /></label>
-          <button class="primary" disabled={vm.saving}>{i18n.t('Guardar cambios')}</button>
+          <button class="primary" disabled={vm.saving || vm.selected.warehouseId !== selection?.warehouseId}>{i18n.t('Guardar cambios')}</button>
         </form>
       {/if}
 
@@ -199,7 +214,7 @@
           <tr><td>{line.sku ?? line.itemId}</td><td>{line.itemName ?? '—'}</td>
             <td><input class="qty" type="number" min={line.quantityReceived > 0 ? line.quantityReceived : 1} max="1000000" step="1" value={quantityEdits[line.poLineId] ?? String(line.quantityOrdered)} oninput={e => quantityEdits = { ...quantityEdits, [line.poLineId]: e.currentTarget.value }} /></td>
             <td>{line.quantityReceived}</td><td>{line.quantityRemaining}</td><td>{line.unitCost ?? '—'}</td>
-            <td><button disabled={vm.saving || vm.selected.status === 'CLOSED' || vm.selected.status === 'ARCHIVED'} onclick={() => void saveLine(line.poLineId)}>{i18n.t('Actualizar')}</button>
+            <td><button disabled={vm.saving || vm.selected.warehouseId !== selection?.warehouseId || vm.selected.status === 'CLOSED' || vm.selected.status === 'ARCHIVED'} onclick={() => void saveLine(line.poLineId)}>{i18n.t('Actualizar')}</button>
               <button disabled={vm.saving || line.quantityReceived > 0 || vm.selected.status === 'CLOSED' || vm.selected.status === 'ARCHIVED'} onclick={() => void removeLine(line.poLineId)}>{i18n.t('Eliminar')}</button></td></tr>
         {:else}<tr><td colspan="7">{i18n.t('Esta orden no tiene líneas.')}</td></tr>{/each}</tbody>
       </table></div>
@@ -210,7 +225,7 @@
           <label>{i18n.t('ID de producto')}<input type="number" min="1" required bind:value={newLine.itemId} /></label>
           <label>{i18n.t('Cantidad')}<input type="number" min="1" max="1000000" step="1" required bind:value={newLine.quantity} /></label>
           <label>{i18n.t('Costo unitario')}<input type="number" min="0" step="0.01" bind:value={newLine.unitCost} /></label>
-          <button class="primary" disabled={vm.saving}>{i18n.t('Añadir')}</button>
+          <button class="primary" disabled={vm.saving || vm.selected.warehouseId !== selection?.warehouseId}>{i18n.t('Añadir')}</button>
         </form>
       {/if}
 
