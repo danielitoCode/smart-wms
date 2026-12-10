@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const warehouse = vi.hoisted(() => ({ id: 1, generation: 0 }));
 const deps = vi.hoisted(() => ({
   list: { execute: vi.fn() },
   detail: { execute: vi.fn() },
@@ -11,6 +12,26 @@ const deps = vi.hoisted(() => ({
   deleteLine: { execute: vi.fn() },
   close: { execute: vi.fn() },
   reopen: { execute: vi.fn() }
+}));
+
+vi.mock('svelte', () => ({
+  getContext: () => ({
+    get warehouseId() { return warehouse.id; },
+    requireWarehouseId: () => {
+      if (warehouse.id == null) throw new Error('No active warehouse');
+      return warehouse.id;
+    },
+    beginScopedRequest: () => {
+      const controller = new AbortController();
+      const generation = warehouse.generation;
+      return {
+        signal: controller.signal,
+        generation,
+        isCurrent: () => generation === warehouse.generation,
+        release: () => undefined
+      };
+    }
+  })
 }));
 
 vi.mock('../../../../../core/feature/purchase-orders/di/purchaseOrders.dependencies', () => ({
@@ -25,60 +46,89 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function order(id: number) {
-  return { id, purchaseOrderId: id, orderNumber: `PO-${id}` } as never;
+function order(id: number, warehouseId = 1) {
+  return { poId: id, warehouseId, poNumber: `PO-${id}`, lines: [] } as never;
+}
+function switchWarehouse(id: number | null) {
+  warehouse.id = id;
+  warehouse.generation += 1;
 }
 
-describe('purchaseOrdersState request ownership', () => {
+describe('purchaseOrdersState warehouse ownership', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    switchWarehouse(1);
     deps.list.execute.mockResolvedValue({ items: [], total: 0, page: 1, perPage: 50, pages: 1 });
     deps.detail.execute.mockImplementation(async (id: number) => order(id));
     deps.receipts.execute.mockResolvedValue([]);
   });
 
   it('does not let an older detail or receipt request replace the newest selection', async () => {
-    const firstReceipts = deferred<Array<{ id: number }>>();
+    const firstReceipts = deferred<Array<{ receiptId: number; warehouseId: number }>>();
     deps.detail.execute.mockResolvedValueOnce(order(1)).mockResolvedValueOnce(order(2));
-    deps.receipts.execute.mockReturnValueOnce(firstReceipts.promise).mockResolvedValueOnce([{ id: 2 }]);
-
+    deps.receipts.execute.mockReturnValueOnce(firstReceipts.promise).mockResolvedValueOnce([]);
     const state = createPurchaseOrdersState();
     const first = state.detail(1);
     await Promise.resolve();
     const second = state.detail(2);
     await second;
-    firstReceipts.resolve([{ id: 1 }]);
+    firstReceipts.resolve([{ receiptId: 1, warehouseId: 1 }]);
     await first;
-
-    expect(state.selected).toMatchObject({ id: 2 });
-    expect(state.receipts).toEqual([{ id: 2 }]);
+    expect(state.selected).toMatchObject({ poId: 2 });
+    expect(state.receipts).toEqual([]);
     expect(state.loading).toBe(false);
   });
 
-  it('clears and invalidates detail when the warehouse context changes', async () => {
+  it('aborts and discards detail work after the active warehouse changes', async () => {
     const pendingDetail = deferred<never>();
     deps.detail.execute.mockReturnValueOnce(pendingDetail.promise);
     const state = createPurchaseOrdersState();
     const pending = state.detail(7);
-
+    switchWarehouse(4);
     await state.load(4);
-    pendingDetail.resolve(order(7));
+    pendingDetail.resolve(order(7, 1));
     await pending;
-
     expect(state.selected).toBeNull();
     expect(state.receipts).toEqual([]);
+    expect(deps.detail.execute.mock.calls[0][1]).toBeInstanceOf(AbortSignal);
+    expect((deps.detail.execute.mock.calls[0][1] as AbortSignal).aborted).toBe(true);
+  });
+
+  it('rejects an order whose warehouse differs from the active warehouse', async () => {
+    deps.detail.execute.mockResolvedValueOnce(order(9, 4));
+    const state = createPurchaseOrdersState();
+    expect(await state.detail(9)).toBe(false);
+    expect(state.selected).toBeNull();
+    expect(state.error).toMatch(/otro almacén|almacén activo/i);
+  });
+
+  it('blocks mutations when the selected order is not owned by the active warehouse', async () => {
+    const state = createPurchaseOrdersState();
+    await state.detail(10);
+    switchWarehouse(2);
+    expect(await state.update(10, { notes: 'blocked' })).toBe(false);
+    expect(deps.update.execute).not.toHaveBeenCalled();
+  });
+
+  it('rejects list responses containing orders from another warehouse', async () => {
+    deps.list.execute.mockResolvedValueOnce({
+      items: [order(4, 2)], total: 1, page: 1, perPage: 50, pages: 1
+    });
+    const state = createPurchaseOrdersState();
+    expect(await state.load(1)).toBe(false);
+    expect(state.rows).toEqual([]);
+    expect(state.error).toMatch(/otro almacén/i);
   });
 
   it('does not allow an older receipt request to publish after selection is cleared', async () => {
-    const pendingReceipts = deferred<Array<{ id: number }>>();
+    const pendingReceipts = deferred<Array<{ receiptId: number; warehouseId: number }>>();
     deps.receipts.execute.mockReturnValueOnce(pendingReceipts.promise);
     const state = createPurchaseOrdersState();
     const pending = state.detail(3);
     await Promise.resolve();
     state.clearSelected();
-    pendingReceipts.resolve([{ id: 3 }]);
+    pendingReceipts.resolve([{ receiptId: 3, warehouseId: 1 }]);
     await pending;
-
     expect(state.selected).toBeNull();
     expect(state.receipts).toEqual([]);
   });
