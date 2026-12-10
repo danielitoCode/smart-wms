@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const warehouse = vi.hoisted(() => ({ id: 1, generation: 0 }));
+const warehouse = vi.hoisted(() => ({ id: 1 as number | null, generation: 0, controllers: [] as AbortController[] }));
 const deps = vi.hoisted(() => ({
   list: { execute: vi.fn() },
   detail: { execute: vi.fn() },
@@ -24,6 +24,7 @@ vi.mock('svelte', () => ({
     beginScopedRequest: () => {
       const controller = new AbortController();
       const generation = warehouse.generation;
+      warehouse.controllers.push(controller);
       return {
         signal: controller.signal,
         generation,
@@ -52,6 +53,8 @@ function order(id: number, warehouseId = 1) {
 function switchWarehouse(id: number | null) {
   warehouse.id = id;
   warehouse.generation += 1;
+  for (const controller of warehouse.controllers) controller.abort();
+  warehouse.controllers = [];
 }
 
 describe('purchaseOrdersState warehouse ownership', () => {
