@@ -10,17 +10,17 @@ export class PurchaseOrdersRepositoryImpl implements PurchaseOrdersRepository {
   constructor(private readonly remote: PurchaseOrdersRemoteDataSource) {}
 
   async list(params: ListPurchaseOrdersParams = {}, signal?: AbortSignal): Promise<PurchaseOrderPage> {
-    const result = await signal ? this.remote.list(params, signal) : this.remote.list(params);
+    const result = await (signal ? this.remote.list(params, signal) : this.remote.list(params));
     return mapper.toPage(result);
   }
 
   async detail(id: number, signal?: AbortSignal): Promise<PurchaseOrder> {
-    const result = await signal ? this.remote.detail(id, signal) : this.remote.detail(id);
+    const result = await (signal ? this.remote.detail(id, signal) : this.remote.detail(id));
     return mapper.header(result.purchase_order, result.lines);
   }
 
   async create(input: CreatePurchaseOrder, signal?: AbortSignal): Promise<PurchaseOrder> {
-    const result = await signal ? this.remote.create(mapper.create(input), signal) : this.remote.create(mapper.create(input));
+    const result = await (signal ? this.remote.create(mapper.create(input), signal) : this.remote.create(mapper.create(input)));
     return mapper.header(result.purchase_order, result.lines);
   }
 
@@ -41,7 +41,7 @@ export class PurchaseOrdersRepositoryImpl implements PurchaseOrdersRepository {
   }
 
   async listReceipts(id: number, signal?: AbortSignal): Promise<PurchaseOrderReceipt[]> {
-    const result = await signal ? this.remote.listReceipts(id, signal) : this.remote.listReceipts(id);
+    const result = await (signal ? this.remote.listReceipts(id, signal) : this.remote.listReceipts(id));
     return result.receipts.map(mapper.receipt);
   }
 
