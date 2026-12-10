@@ -1,13 +1,13 @@
 # R0 — Auditoría de rutas, llamadas HTTP, autorización y warehouse scope
 
 - **Estado:** `IN_PROGRESS`
-- **Fecha:** 2026-11-19
+- **Fecha de actualización:** 2026-12-10
 - **Rama:** `svelte-webapp`
 - **Alcance solicitado:** rutas React ↔ Svelte ↔ Flask; llamadas HTTP en UI; mutaciones, autorización y contexto de almacén.
 - **Resultado:** se encontraron discrepancias funcionales y brechas de autorización/aislamiento que impiden cerrar R0.
-- **Cambios funcionales:** ninguno en esta auditoría. Se documentan hallazgos antes de alterar contratos o rutas.
+- **Cambios funcionales:** se actualizó el contexto Purchase Orders en el Lote 1 R0; la validación local y CI siguen pendientes.
 
-> Este informe separa evidencia confirmada de cobertura todavía incompleta. El conector de GitHub permitió leer archivos conocidos, pero no expuso un listado recursivo del árbol ni una búsqueda de código operativa en la rama. Por eso no se afirma que todos los archivos `.svelte` o todos los casos de uso del repositorio hayan sido enumerados. Los hallazgos reproducibles que siguen sí están respaldados por archivos y líneas concretas.
+> **Vigencia:** los hallazgos detallados en las secciones siguientes se originaron en la auditoría del 19-11-2026. En la revisión del 10-12-2026 se obtuvo el árbol Git recursivo completo del commit base (1.149 archivos bajo `webapp/src/`, sin truncamiento). La búsqueda remota de código no devolvió resultados, por lo que la verificación se realizó mediante inventario de rutas y lectura directa de archivos conocidos. Los hallazgos históricos no se consideran automáticamente vigentes: cada uno debe reconciliarse con el código actual antes de convertirse en trabajo pendiente. El hallazgo de Purchase Orders se actualizó en [R0-Platform-Contracts.md, sección 0.1](./R0-Platform-Contracts.md).
 
 ---
 
