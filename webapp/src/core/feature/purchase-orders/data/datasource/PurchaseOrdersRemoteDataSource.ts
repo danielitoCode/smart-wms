@@ -1,6 +1,6 @@
 import type { ApiClient } from '../../../../infrastructure/api/ApiClient';
 import type {
-  PurchaseOrderDetailDto, PurchaseOrderDto, PurchaseOrderListDto, PurchaseOrderReceiptsDto
+  PurchaseOrderDetailDto, PurchaseOrderListDto, PurchaseOrderReceiptsDto
 } from '../dto/PurchaseOrderDto';
 
 export class PurchaseOrdersRemoteDataSource {
@@ -38,7 +38,7 @@ export class PurchaseOrdersRemoteDataSource {
   }
 
   async addLine(id: number, body: Record<string, unknown>, signal?: AbortSignal): Promise<void> {
-    await this.api.post(`/api/admin/purchase-orders/${id}/lines`, body, { signal });
+    await this.api.post(`/api/admin/purchase-orders/${id}/lines`, body, signal ? { signal } : undefined);
   }
 
   async updateLine(id: number, lineId: number, quantityOrdered: number, signal?: AbortSignal): Promise<void> {
@@ -48,11 +48,11 @@ export class PurchaseOrdersRemoteDataSource {
   }
 
   async deleteLine(id: number, lineId: number, signal?: AbortSignal): Promise<void> {
-    await this.api.delete(`/api/admin/purchase-orders/${id}/lines/${lineId}`, { signal });
+    await this.api.delete(`/api/admin/purchase-orders/${id}/lines/${lineId}`, signal ? { signal } : undefined);
   }
 
   async listReceipts(id: number, signal?: AbortSignal): Promise<PurchaseOrderReceiptsDto> {
-    return this.api.get<PurchaseOrderReceiptsDto>(`/api/admin/purchase-orders/${id}/receipts`, { signal });
+    return this.api.get<PurchaseOrderReceiptsDto>(`/api/admin/purchase-orders/${id}/receipts`, signal ? { signal } : undefined);
   }
 
   async close(id: number, signal?: AbortSignal): Promise<void> {
@@ -60,6 +60,6 @@ export class PurchaseOrdersRemoteDataSource {
   }
 
   async reopen(id: number, signal?: AbortSignal): Promise<void> {
-    await this.api.post(`/api/admin/purchase-orders/${id}/reopen`, undefined, { signal });
+    await this.api.post(`/api/admin/purchase-orders/${id}/reopen`, undefined, signal ? { signal } : undefined);
   }
 }
